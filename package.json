@@ -30,7 +30,6 @@
   },
   "dependencies": {
     "@adobe/aio-cli-plugin-commerce-app": "^0.1.0",
-    "@adobe/aio-cli-plugin-commerce-instance": "^0.1.0",
     "@oclif/core": "^4.14.0"
   },
   "devDependencies": {
@@ -45,7 +44,6 @@
     "bin": "aio",
     "commands": "./dist/commands",
     "plugins": [
-      "@adobe/aio-cli-plugin-commerce-instance",
       "@adobe/aio-cli-plugin-commerce-app"
     ],
     "topicSeparator": " "

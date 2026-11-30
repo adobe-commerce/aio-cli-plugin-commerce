@@ -6,7 +6,6 @@ settings:
 
 overrides:
   '@adobe/aio-cli-plugin-commerce-app': link:../aio-commerce-sdk/cli/aio-cli-plugin-commerce-app
-  '@adobe/aio-cli-plugin-commerce-instance': link:../aio-commerce-sdk/cli/aio-cli-plugin-commerce-instance
 
 importers:
 
@@ -15,9 +14,6 @@ importers:
       '@adobe/aio-cli-plugin-commerce-app':
         specifier: link:../aio-commerce-sdk/cli/aio-cli-plugin-commerce-app
         version: link:../aio-commerce-sdk/cli/aio-cli-plugin-commerce-app
-      '@adobe/aio-cli-plugin-commerce-instance':
-        specifier: link:../aio-commerce-sdk/cli/aio-cli-plugin-commerce-instance
-        version: link:../aio-commerce-sdk/cli/aio-cli-plugin-commerce-instance
       '@oclif/core':
         specifier: ^4.14.0
         version: 4.14.0
