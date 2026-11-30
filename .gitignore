@@ -1,0 +1,10 @@
+node_modules
+dist
+oclif.manifest.json
+*.log
+*.tsbuildinfo
+coverage
+.DS_Store
+.env
+.idea
+.local
