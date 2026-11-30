@@ -1,2 +1,2 @@
 overrides:
-  "@adobe/aio-cli-plugin-commerce-app": file:../aio-commerce-sdk/.local-testing/adobe-aio-cli-plugin-commerce-app-0.0.0.tgz
+  "@adobe/aio-cli-plugin-commerce-app": link:../aio-commerce-sdk/cli/aio-cli-plugin-commerce-app

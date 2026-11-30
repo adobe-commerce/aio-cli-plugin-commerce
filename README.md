@@ -21,13 +21,12 @@ The app plugin is not published yet, so you test the packed tarballs of both plu
 Run `pnpm run local:install`. It does this:
 
 1. Builds and packs the app plugin into `aio-commerce-sdk/.local-testing/`.
-2. Installs the dependencies here. `pnpm-workspace.yaml` overrides the app plugin with that tarball.
-3. Builds and packs this plugin into `.local-testing/`.
-4. Runs `aio plugins install file:<tarball>` for the app plugin and then for this plugin. Install the app plugin first. npm finds it already installed and does not look for it on the registry, where it does not exist.
+2. Builds and packs this plugin into `.local-testing/`.
+3. Runs `aio plugins install file:<tarball>` for the app plugin and then for this plugin. Install the app plugin first. npm finds it already installed and does not look for it on the registry, where it does not exist.
 
 Run it again after every change. `aio plugins` lists both plugins without `(link)`. `./bin/dev.js commerce ...` runs the plugin from source without installing it.
 
-Remove the `overrides` block from `pnpm-workspace.yaml` and the app plugin install step once the app plugin is published. Until then, `pnpm-lock.yaml` records the integrity of the tarball you built last, so `local:install` installs with `--no-lockfile` and leaves the file alone.
+For `pnpm install`, `pnpm-workspace.yaml` overrides the app plugin with a `link:` path to its source folder, so the type checks see it. `aio` never reads that override. Remove the override and the app plugin install step once the app plugin is published.
 
 ## Add a command
 

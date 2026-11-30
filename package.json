@@ -28,7 +28,7 @@
     "format": "vp fmt",
     "check": "vp check && vp test run",
     "pack": "pnpm pack --pack-destination .local-testing",
-    "local:install": "pnpm -C ../aio-commerce-sdk/cli/aio-cli-plugin-commerce-app run build && pnpm -C ../aio-commerce-sdk/cli/aio-cli-plugin-commerce-app run pack && pnpm install --no-lockfile && pnpm build && pnpm run pack && aio plugins install file:$PWD/../aio-commerce-sdk/.local-testing/adobe-aio-cli-plugin-commerce-app-0.0.0.tgz && aio plugins install file:$PWD/.local-testing/adobe-aio-cli-plugin-commerce-0.0.0.tgz"
+    "local:install": "pnpm -C ../aio-commerce-sdk/cli/aio-cli-plugin-commerce-app run build && pnpm -C ../aio-commerce-sdk/cli/aio-cli-plugin-commerce-app run pack && pnpm build && pnpm run pack && aio plugins install file:$PWD/../aio-commerce-sdk/.local-testing/adobe-aio-cli-plugin-commerce-app-0.0.0.tgz && aio plugins install file:$PWD/.local-testing/adobe-aio-cli-plugin-commerce-0.0.0.tgz"
   },
   "dependencies": {
     "@adobe/aio-cli-plugin-commerce-app": "^0.0.0",
