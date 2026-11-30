@@ -5,15 +5,15 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@adobe/aio-cli-plugin-commerce-app': link:../aio-commerce-sdk/cli/aio-cli-plugin-commerce-app
+  '@adobe/aio-cli-plugin-commerce-app': file:../aio-commerce-sdk/.local-testing/adobe-aio-cli-plugin-commerce-app-0.0.0.tgz
 
 importers:
 
   .:
     dependencies:
       '@adobe/aio-cli-plugin-commerce-app':
-        specifier: link:../aio-commerce-sdk/cli/aio-cli-plugin-commerce-app
-        version: link:../aio-commerce-sdk/cli/aio-cli-plugin-commerce-app
+        specifier: file:../aio-commerce-sdk/.local-testing/adobe-aio-cli-plugin-commerce-app-0.0.0.tgz
+        version: file:../aio-commerce-sdk/.local-testing/adobe-aio-cli-plugin-commerce-app-0.0.0.tgz
       '@oclif/core':
         specifier: ^4.14.0
         version: 4.14.0
@@ -38,6 +38,12 @@ importers:
         version: 1.8.0(@types/node@24.19.4)(@vitest/ui@5.1.1)(oxlint-tsgolint@7.0.2008)(typescript@7.0.2)(yaml@2.9.1)
 
 packages:
+
+  '@adobe/aio-cli-plugin-commerce-app@file:../aio-commerce-sdk/.local-testing/adobe-aio-cli-plugin-commerce-app-0.0.0.tgz':
+    resolution: {integrity: sha512-+3tf5iJZiXJxsmkXZbcxLwZxfsBSRH5UovMyBZHaBJO4KSc9N+1Zxose29SR3uspPv1ffeVfZ1X45Y2ky7TTag==, tarball: file:../aio-commerce-sdk/.local-testing/adobe-aio-cli-plugin-commerce-app-0.0.0.tgz}
+    version: 0.0.0
+    engines: {node: '>=22 <=26'}
+    hasBin: true
 
   '@babel/code-frame@7.29.7':
     resolution: {integrity: sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw==}
@@ -1755,6 +1761,10 @@ packages:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
 snapshots:
+
+  '@adobe/aio-cli-plugin-commerce-app@file:../aio-commerce-sdk/.local-testing/adobe-aio-cli-plugin-commerce-app-0.0.0.tgz':
+    dependencies:
+      '@oclif/core': 4.14.0
 
   '@babel/code-frame@7.29.7':
     dependencies:

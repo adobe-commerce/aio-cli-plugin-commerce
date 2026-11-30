@@ -10,7 +10,7 @@ aio plugins install @adobe/aio-cli-plugin-commerce
 
 ## Develop locally
 
-The app plugin is not published yet. `pnpm-workspace.yaml` overrides it with a `link:` path to the `aio-commerce-sdk` checkout next to this one:
+The app plugin is not published yet, so you test the packed tarballs of both plugins instead of linking them. The `aio-commerce-sdk` checkout must sit next to this one:
 
 ```text
 <workspace>/
@@ -18,14 +18,16 @@ The app plugin is not published yet. `pnpm-workspace.yaml` overrides it with a `
   aio-commerce-sdk/cli/aio-cli-plugin-commerce-app/
 ```
 
-1. Build the app plugin in `aio-commerce-sdk`: `pnpm build` in its folder.
-2. Run `pnpm install` and `pnpm build` here.
-3. Run `aio plugins link .` here, then `aio commerce --help`.
-4. When you finish, run `aio plugins unlink @adobe/aio-cli-plugin-commerce`.
+Run `pnpm run local:install`. It does this:
 
-`./bin/dev.js commerce ...` runs the plugin without linking it.
+1. Builds and packs the app plugin into `aio-commerce-sdk/.local-testing/`.
+2. Installs the dependencies here. `pnpm-workspace.yaml` overrides the app plugin with that tarball.
+3. Builds and packs this plugin into `.local-testing/`.
+4. Runs `aio plugins install file:<tarball>` for the app plugin and then for this plugin. Install the app plugin first. npm finds it already installed and does not look for it on the registry, where it does not exist.
 
-Remove the `overrides` block from `pnpm-workspace.yaml` once the app plugin is published.
+Run it again after every change. `aio plugins` lists both plugins without `(link)`. `./bin/dev.js commerce ...` runs the plugin from source without installing it.
+
+Remove the `overrides` block from `pnpm-workspace.yaml` and the app plugin install step once the app plugin is published. Until then, `pnpm-lock.yaml` records the integrity of the tarball you built last, so `local:install` installs with `--no-lockfile` and leaves the file alone.
 
 ## Add a command
 
@@ -36,4 +38,4 @@ Add a file under `src/commands/`. The path becomes the command, so `src/commands
 - `pnpm check` runs formatting, lint, type checks and tests.
 - `pnpm format` and `pnpm lint` run them one at a time.
 - `pnpm build` bundles the commands with `vp pack`.
-- `pnpm pack` writes `oclif.manifest.json` before packing and removes it afterwards.
+- `pnpm run pack` packs the plugin into `.local-testing/`. It writes `oclif.manifest.json` before packing and removes it afterwards.
