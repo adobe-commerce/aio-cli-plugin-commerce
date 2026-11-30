@@ -1,0 +1,57 @@
+{
+  "name": "@adobe/aio-cli-plugin-commerce",
+  "version": "0.0.0",
+  "description": "aio CLI plugin that adds the `aio commerce` commands by bringing the Adobe Commerce sub-plugins together",
+  "keywords": [
+    "adobe-commerce",
+    "adobe-io",
+    "aio",
+    "oclif-plugin"
+  ],
+  "license": "Apache-2.0",
+  "author": "Adobe Inc.",
+  "files": [
+    "bin",
+    "dist",
+    "oclif.manifest.json",
+    "README.md"
+  ],
+  "type": "module",
+  "imports": {
+    "#source/*": "./src/*.ts"
+  },
+  "scripts": {
+    "build": "node tooling/build.ts",
+    "postpack": "node tooling/manifest.ts remove",
+    "prepack": "node tooling/manifest.ts write",
+    "lint": "vp lint",
+    "format": "vp fmt",
+    "check": "vp check && vp test run"
+  },
+  "dependencies": {
+    "@adobe/aio-cli-plugin-commerce-app": "^0.1.0",
+    "@adobe/aio-cli-plugin-commerce-instance": "^0.1.0",
+    "@oclif/core": "^4.14.0"
+  },
+  "devDependencies": {
+    "@interfere/landmines": "0.3.1",
+    "@types/node": "24.19.4",
+    "oxlint-tsgolint": "7.0.2008",
+    "typescript": "7.0.2",
+    "ultracite": "8.3.1",
+    "vite-plus": "1.8.0"
+  },
+  "oclif": {
+    "bin": "aio",
+    "commands": "./dist/commands",
+    "plugins": [
+      "@adobe/aio-cli-plugin-commerce-instance",
+      "@adobe/aio-cli-plugin-commerce-app"
+    ],
+    "topicSeparator": " "
+  },
+  "engines": {
+    "node": "^22.23.4 || ^24.22.1 || ^26.12.1"
+  },
+  "packageManager": "pnpm@11.10.0"
+}

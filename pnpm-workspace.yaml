@@ -1,0 +1,3 @@
+overrides:
+  "@adobe/aio-cli-plugin-commerce-app": link:../aio-commerce-sdk/cli/aio-cli-plugin-commerce-app
+  "@adobe/aio-cli-plugin-commerce-instance": link:../aio-commerce-sdk/cli/aio-cli-plugin-commerce-instance

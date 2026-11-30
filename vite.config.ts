@@ -1,0 +1,67 @@
+import ultracite from "ultracite/oxfmt";
+import antiSlop from "ultracite/oxlint/anti-slop";
+import core from "ultracite/oxlint/core";
+import vitest from "ultracite/oxlint/vitest";
+import { defineConfig } from "vite-plus";
+
+export default defineConfig({
+  fmt: {
+    ...ultracite,
+    ignorePatterns: [
+      ...(ultracite.ignorePatterns ?? []),
+      "bin/**",
+      "CODE_OF_CONDUCT.md",
+    ],
+  },
+  lint: {
+    env: core.env,
+    extends: [core, vitest, antiSlop],
+    ignorePatterns: core.ignorePatterns,
+    jsPlugins: [{ name: "landmines", specifier: "@interfere/landmines" }],
+    rules: {
+      "landmines/colocated-tests": "off",
+      "landmines/declared-test-inputs": "error",
+      "landmines/max-exports-per-module": "error",
+      "landmines/max-file-lines": "error",
+      "landmines/max-files-per-directory": "error",
+      "landmines/no-cold-import-in-test": "error",
+      "landmines/no-cold-start-in-test": "error",
+      "landmines/no-comments": "off",
+      "landmines/no-conditional-expect": "error",
+      "landmines/no-elapsed-time-bound": "error",
+      "landmines/no-explicit-return-types": "error",
+      "landmines/no-fixed-sleep": "error",
+      "landmines/no-flake-masking": "error",
+      "landmines/no-github-scripts": "error",
+      "landmines/no-imported-mutation": "error",
+      "landmines/no-inline-hex-encoding": "error",
+      "landmines/no-parameter-branch": "error",
+      "landmines/no-prefix-cluster": "error",
+      "landmines/no-project-max-workers": "error",
+      "landmines/no-scripts-directory": "error",
+      "landmines/no-shared-signal": "error",
+      "landmines/no-silent-catch": "error",
+      "landmines/no-test-doubles": "error",
+      "landmines/no-unsignaled-poll": "error",
+      "landmines/package-exports": "error",
+      "landmines/package-scripts": "off",
+      "landmines/padding-between-statements": "error",
+      "landmines/strict-msw": "error",
+      "landmines/test-dir-only-cross-functional": "off",
+      "landmines/test-file-names": "error",
+    },
+    options: { typeAware: true, typeCheck: true },
+  },
+  pack: {
+    dts: false,
+    entry: ["./src/commands/**/*.ts"],
+    failOnWarn: "ci-only",
+    format: "esm",
+    outDir: "./dist",
+    platform: "node",
+    root: "./src",
+    treeshake: true,
+    unbundle: true,
+  },
+  test: { passWithNoTests: true },
+});
