@@ -21,7 +21,7 @@
     "#source/*": "./src/*.ts"
   },
   "scripts": {
-    "build": "node tooling/build.ts",
+    "build": "vp pack",
     "postpack": "node tooling/manifest.ts remove",
     "prepack": "node tooling/manifest.ts write",
     "lint": "vp lint",

@@ -32,7 +32,7 @@ Remove the `overrides` block from `pnpm-workspace.yaml` once the sub-plugins are
 
 ## Add a command
 
-Add a file under `src/commands/`. The path becomes the command, so `src/commands/commerce/where.ts` is `aio commerce where`. `pnpm build` writes one file per command to `dist/commands/`. Until the first command exists, `pnpm build` does nothing.
+Add a file under `src/commands/`. The path becomes the command, so `src/commands/commerce/where.ts` is `aio commerce where`. `pnpm build` writes one file per command to `dist/commands/`.
 
 ## Scripts
 
