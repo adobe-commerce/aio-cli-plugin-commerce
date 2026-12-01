@@ -1,13 +1,10 @@
 # aio commerce CLI conventions
 
-The contract between the two plugins of the new `aio commerce` CLI:
+The contract every `aio commerce` plugin and command follows, where a rule applies to it. Today the plugins are the facade, `@adobe/aio-cli-plugin-commerce` (this repository, `aio commerce instance ...`), and `@adobe/aio-cli-plugin-commerce-app` (repository `adobe/aio-commerce-sdk`, `aio commerce app ...`); the examples below name their commands.
 
-- the facade, `@adobe/aio-cli-plugin-commerce` (this repository), with the `aio commerce instance ...` commands;
-- the app plugin, `@adobe/aio-cli-plugin-commerce-app` (repository `adobe/aio-commerce-sdk`, folder `cli/aio-cli-plugin-commerce-app`), with the `aio commerce app ...` commands.
+There is no shared package and no call between plugins: each plugin has its own base command that applies these rules, and the only shared state is the global instance default in aio's config (section 7).
 
-There is no shared package and no call between the plugins: each plugin has its own base command that applies these rules, and the only shared state is the global instance default in aio's config (section 7).
-
-Read it before you add or change a command in either plugin, and change it here, not in a copy, when a rule changes.
+Read it before you add or change a command in any plugin, and change it here, not in a copy, when a rule changes.
 
 ## 1. `--json`
 
@@ -72,6 +69,7 @@ Nowhere shared. This document is the contract. Each plugin's base command applie
 
 ## 8. Output
 
-- Everything a person reads goes through `@clack/prompts`: prompts, `log.info/success/warn/error/step`, `spinner` for `--follow` progress, `note`. consola is not used in the plugins.
+- Every plugin uses `@clack/prompts` for everything a person reads and `tslog` for diagnostics. Apart from the `--json` document the base command prints, nothing else writes to stdout or stderr: no `console.*`, no oclif `this.log`/`this.warn`, no consola.
+- Human output: prompts, `log.info/success/warn/error/step`, `spinner` for `--follow` progress, `note`.
 - Diagnostics go through tslog, on stderr, only with `--verbose` or `DEBUG`. tslog masks secret keys (`token`, `apiKey`, `clientSecret` and similar) in every line.
 - With `--json` the base command never calls clack: no prompts, no spinner, no human lines. stdout holds only the JSON document; tslog stays on stderr.
