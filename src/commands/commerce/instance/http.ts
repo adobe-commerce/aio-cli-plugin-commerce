@@ -1,12 +1,12 @@
 import { Args, Flags } from "@oclif/core";
 
-import { executeRequest, readInput } from "#source/lib/api/request";
+import { executeRequest, readInput } from "#source/lib/instance/api/request";
 import {
   InstanceCommand,
   instanceFlag,
   previewFlag,
-} from "#source/lib/cli/command";
-import { resolveInstance } from "#source/lib/context/resolve";
+} from "#source/lib/instance/command";
+import { resolveInstance } from "#source/lib/instance/context/resolve";
 
 /** Send one authenticated REST or GraphQL request without replaying mutations. */
 export default class Http extends InstanceCommand {

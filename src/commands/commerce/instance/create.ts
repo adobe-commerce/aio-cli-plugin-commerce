@@ -1,12 +1,15 @@
 import { Flags } from "@oclif/core";
 
-import { CcmClient } from "#source/lib/ccm/client";
-import { InstanceCommand, previewFlag } from "#source/lib/cli/command";
-import { preview } from "#source/lib/cli/preview";
-import { getOrgId } from "#source/lib/context/instance";
-import { followFlags, followTenant } from "#source/lib/lifecycle/follow";
-import { creationInput } from "#source/lib/lifecycle/input";
-import { parseTimeout } from "#source/lib/lifecycle/wait";
+import { getOrgId, sessionAuth } from "#source/lib/auth/session";
+import { createCommerceCloudManagerClient } from "#source/lib/commerce-cloud-manager/api-client";
+import { InstanceCommand, previewFlag } from "#source/lib/instance/command";
+import {
+  followFlags,
+  followTenant,
+} from "#source/lib/instance/lifecycle/follow";
+import { creationInput } from "#source/lib/instance/lifecycle/input";
+import { parseTimeout } from "#source/lib/instance/lifecycle/wait";
+import { preview } from "#source/lib/instance/preview";
 
 /** Submit one standalone instance creation, optionally following its exact identity. */
 export default class Create extends InstanceCommand {
@@ -33,11 +36,11 @@ export default class Create extends InstanceCommand {
     const { flags } = await this.parse(Create);
 
     const timeoutMs = parseTimeout(flags.timeout ?? "5m");
-    const client = new CcmClient();
+    const client = createCommerceCloudManagerClient({ auth: sessionAuth });
 
     const request = await creationInput(
       flags,
-      await client.metadata(),
+      await client.getMetadata(),
       this.jsonEnabled()
     );
 
@@ -53,7 +56,10 @@ export default class Create extends InstanceCommand {
       );
     }
 
-    const submitted = await client.create(request);
+    const submitted = await client.createTenant({
+      ownerId: getOrgId(),
+      input: request,
+    });
 
     const result = flags.follow
       ? await followTenant(client, submitted, {

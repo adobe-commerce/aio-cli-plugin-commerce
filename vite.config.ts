@@ -64,6 +64,6 @@ export default defineConfig({
     unbundle: true,
   },
   test: {
-    setupFiles: ["./test/setup.test-utils.ts"],
+    setupFiles: ["./test/fixtures/setup.test-utils.ts"],
   },
 });

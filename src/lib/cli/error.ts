@@ -1,5 +1,5 @@
 /** A sanitized operational failure with an explicit process exit status. */
-export class InstanceError<TDetails extends object = object> extends Error {
+export class CommandError<TDetails extends object = object> extends Error {
   readonly code: string;
   readonly hint: string;
   readonly exitCode: number;
@@ -23,7 +23,7 @@ export class InstanceError<TDetails extends object = object> extends Error {
   ) {
     super(message);
 
-    this.name = "InstanceError";
+    this.name = "CommandError";
 
     this.code =
       options.serviceCode === true

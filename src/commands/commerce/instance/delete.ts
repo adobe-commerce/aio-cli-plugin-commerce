@@ -1,18 +1,25 @@
 import { confirm } from "@clack/prompts";
 import { Flags } from "@oclif/core";
 
-import { CcmClient } from "#source/lib/ccm/client";
+import { getOrgId, sessionAuth } from "#source/lib/auth/session";
+import { CommandError } from "#source/lib/cli/error";
+import { promptValue, requirePrompt } from "#source/lib/cli/interaction";
+import { createCommerceCloudManagerClient } from "#source/lib/commerce-cloud-manager/api-client";
 import {
   InstanceCommand,
   instanceFlag,
   previewFlag,
-} from "#source/lib/cli/command";
-import { InstanceError } from "#source/lib/cli/error";
-import { promptValue, requirePrompt } from "#source/lib/cli/interaction";
-import { preview } from "#source/lib/cli/preview";
-import { requireTenant, resolveInstance } from "#source/lib/context/resolve";
-import { followFlags, followTenant } from "#source/lib/lifecycle/follow";
-import { parseTimeout } from "#source/lib/lifecycle/wait";
+} from "#source/lib/instance/command";
+import {
+  requireTenant,
+  resolveInstance,
+} from "#source/lib/instance/context/resolve";
+import {
+  followFlags,
+  followTenant,
+} from "#source/lib/instance/lifecycle/follow";
+import { parseTimeout } from "#source/lib/instance/lifecycle/wait";
+import { preview } from "#source/lib/instance/preview";
 
 const confirmDeletion = async (message: string, json: boolean) => {
   requirePrompt(json, "yes", true);
@@ -46,12 +53,15 @@ export default class Delete extends InstanceCommand {
 
     const selected = await requireTenant(target);
 
-    const client = new CcmClient();
+    const client = createCommerceCloudManagerClient({ auth: sessionAuth });
 
-    const instance = await client.get(selected.tenantId);
+    const instance = await client.getTenant({
+      ownerId: getOrgId(),
+      tenantId: selected.tenantId,
+    });
 
     if (instance.projectCode !== undefined && instance.projectCode !== "") {
-      throw new InstanceError(
+      throw new CommandError(
         "PROJECT_OWNED_INSTANCE",
         "The instance belongs to a Commerce project.",
         "Use the owning project's lifecycle instead of deleting it independently."
@@ -76,7 +86,7 @@ export default class Delete extends InstanceCommand {
       return this.output({ cancelled: true, instance });
     }
 
-    await client.delete(instance.tenantId);
+    await client.deleteTenant({ tenantId: instance.tenantId });
 
     const result = flags.follow
       ? await followTenant(client, instance, {

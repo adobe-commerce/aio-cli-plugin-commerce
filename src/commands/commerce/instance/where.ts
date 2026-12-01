@@ -1,8 +1,8 @@
 import config from "@adobe/aio-lib-core-config";
 
-import { InstanceCommand } from "#source/lib/cli/command";
-import { readInstance } from "#source/lib/context/instance";
-import { deriveEndpoints } from "#source/lib/context/url";
+import { InstanceCommand } from "#source/lib/instance/command";
+import { readInstance } from "#source/lib/instance/context/store";
+import { deriveEndpoints } from "#source/lib/instance/context/url";
 
 /** Inspect global selection without authentication or network access. */
 export default class Where extends InstanceCommand {

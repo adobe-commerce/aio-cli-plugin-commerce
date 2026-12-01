@@ -1,7 +1,7 @@
 import { isCancel } from "@clack/prompts";
 import type { CANCEL_SYMBOL } from "@clack/prompts";
 
-import { InstanceError } from "#source/lib/cli/error";
+import { CommandError } from "#source/lib/cli/error";
 
 /** The external conditions that permit an interactive prompt. */
 export interface Interaction {
@@ -29,7 +29,7 @@ export const requirePrompt = (
       ci: process.env.CI !== undefined,
     })
   ) {
-    throw new InstanceError(
+    throw new CommandError(
       confirmation ? "confirmation-required" : "missing-input",
       confirmation ? "Deletion requires confirmation." : `Missing --${flag}.`,
       confirmation
@@ -43,7 +43,7 @@ export const requirePrompt = (
 /** Convert clack cancellation into a silent, explicit exit 130. */
 export const promptValue = <T>(value: T | typeof CANCEL_SYMBOL) => {
   if (isCancel(value)) {
-    throw new InstanceError("cancelled", "", "", 130);
+    throw new CommandError("cancelled", "", "", 130);
   }
 
   return value;

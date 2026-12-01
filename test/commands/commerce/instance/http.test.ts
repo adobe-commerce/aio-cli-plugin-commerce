@@ -1,0 +1,165 @@
+import { describe, expect, it } from "vite-plus/test";
+
+import { runCli, runScenario } from "../../../fixtures/cli.test-utils.ts";
+import type { Scenario } from "../../../fixtures/cli.test-utils.ts";
+import { tenant } from "../../../fixtures/commerce-cloud-manager.fixture.ts";
+
+const paas = ["--instance", "https://shop.example.com"];
+
+const saas = ["--instance", tenant.serviceURLs.rest];
+
+const scenarios: Scenario[] = [
+  {
+    name: "HTTP uses authenticated SDK transport",
+    steps: [
+      {
+        command: "http",
+        args: [
+          "GET",
+          "/V1/store/storeConfigs",
+          "--instance",
+          "https://shop.example.com",
+        ],
+      },
+    ],
+    expected: { code: 0, output: { status: 200, body: [{ id: 1 }] } },
+  },
+];
+
+describe("http command", () => {
+  it("uses the SDK REST prefix, store, query and forwarded IMS auth", () => {
+    expect(
+      runCli(
+        "http",
+        [
+          "get",
+          "/V1/orders?page=2",
+          "--store",
+          "en_US",
+          "--instance",
+          "https://shop.example.com/tenant",
+        ],
+        {
+          routes: [
+            {
+              method: "get",
+              url: "https://shop.example.com/tenant/rest/en_US/V1/orders",
+              requestSearch: { page: "2" },
+              requestHeaders: {
+                authorization: "Bearer test-user-token",
+                "x-api-key": "aio-cli-console-auth",
+              },
+              responses: [{ status: 200, text: '{"orders":[]}' }],
+            },
+          ],
+        }
+      )
+    ).toMatchObject({ code: 0, output: { status: 200, body: { orders: [] } } });
+  });
+
+  it("preserves SaaS tenant prefixes and Store headers", () => {
+    expect(
+      runCli("http", ["GET", "orders", "--store", "fr", ...saas], {
+        routes: [
+          {
+            method: "get",
+            url: "https://na1.api.commerce.adobe.com/tenant-code/V1/orders",
+            requestHeaders: { store: "fr" },
+            responses: [{ status: 200, text: "[]" }],
+          },
+        ],
+      })
+    ).toMatchObject({ code: 0, output: { status: 200, body: [] } });
+  });
+
+  it.each([
+    "https://evil.example/x",
+    "//evil.example/x",
+    "/%252e%252e/x",
+    "/x%2fy",
+    "/x%252fy",
+    "/x\\y",
+  ])("rejects unsafe path %s before network access", (unsafe) => {
+    expect(runCli("http", ["GET", unsafe, ...paas])).toMatchObject({
+      code: 2,
+      output: { error: { code: "invalid-request" } },
+      requests: "",
+    });
+  });
+
+  it("does not follow redirects or replay failed mutations", () => {
+    expect(
+      runCli("http", ["POST", "orders", "--data", "{}", ...paas], {
+        routes: [
+          {
+            method: "post",
+            url: "https://shop.example.com/rest/all/V1/orders",
+            responses: [
+              {
+                status: 307,
+                headers: { location: "https://evil.example/collect" },
+              },
+            ],
+          },
+        ],
+      })
+    ).toMatchObject({
+      code: 1,
+      output: { error: { code: "commerce-unreachable" } },
+      mutations: 1,
+    });
+  });
+
+  it("redacts sensitive response fields and known credentials", () => {
+    expect(
+      runCli("http", ["GET", "orders", ...paas], {
+        routes: [
+          {
+            method: "get",
+            url: "https://shop.example.com/rest/all/V1/orders",
+            responses: [
+              {
+                status: 403,
+                text: '{"token":"secret","message":"test-user-token"}',
+              },
+            ],
+          },
+        ],
+      })
+    ).toMatchObject({
+      code: 1,
+      output: {
+        error: {
+          code: "commerce-http-error",
+          details: {
+            status: 403,
+            body: { token: "[redacted]", message: "[redacted]" },
+          },
+        },
+      },
+    });
+  });
+
+  it.each([
+    { status: 200, text: "plain text", expected: "plain text" },
+    { status: 204, text: undefined, expected: null },
+  ])("returns non-JSON and empty bodies", ({ status, text, expected }) => {
+    expect(
+      runCli("http", ["GET", "orders", ...paas], {
+        routes: [
+          {
+            method: "get",
+            url: "https://shop.example.com/rest/all/V1/orders",
+            responses: [{ status, text }],
+          },
+        ],
+      })
+    ).toMatchObject({ code: 0, output: { status, body: expected } });
+  });
+});
+
+describe.each(scenarios)("$name", (scenario) => {
+  it("matches the expected CLI behavior", () => {
+    expect(runScenario(scenario)).toMatchObject(scenario.expected);
+  });
+});

@@ -2,29 +2,12 @@ import { log } from "@clack/prompts";
 import { Command, Flags } from "@oclif/core";
 
 import { createDiagnostics } from "#source/lib/cli/diagnostics";
-import { InstanceError } from "#source/lib/cli/error";
-import { renderPreview } from "#source/lib/cli/preview";
-import type { preview } from "#source/lib/cli/preview";
-
-/** URL-only instance selection shared by commands with an existing target. */
-export const instanceFlag = {
-  instance: Flags.string({
-    description: "Instance base URL (not an ID or name)",
-  }),
-};
-
-/** Preview flags for commands that can change remote state or local context. */
-export const previewFlag = {
-  "dry-run": Flags.boolean({
-    default: false,
-    description: "Preview without executing mutations or saving context",
-  }),
-};
+import { CommandError } from "#source/lib/cli/error";
 
 const failureFor = (error: Error) =>
-  error instanceof InstanceError
+  error instanceof CommandError
     ? error
-    : new InstanceError(
+    : new CommandError(
         "oclif" in error ? "invalid-input" : "command-failed",
         "oclif" in error
           ? "The command arguments are invalid."
@@ -34,7 +17,7 @@ const failureFor = (error: Error) =>
       );
 
 /** Native oclif JSON results with clack human output and sanitized failures. */
-export abstract class InstanceCommand extends Command {
+export abstract class CommerceCommand extends Command {
   static override flags = {
     verbose: Flags.boolean({
       description: "Write masked diagnostics to stderr",
@@ -49,14 +32,6 @@ export abstract class InstanceCommand extends Command {
   protected output<T>(data: T) {
     if (!this.jsonEnabled()) {
       log.info(JSON.stringify(data, null, 2), { output: process.stdout });
-    }
-
-    return data;
-  }
-
-  protected preview(data: ReturnType<typeof preview>) {
-    if (!this.jsonEnabled()) {
-      renderPreview(data);
     }
 
     return data;

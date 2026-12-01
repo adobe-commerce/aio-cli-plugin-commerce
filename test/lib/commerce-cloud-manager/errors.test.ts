@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vite-plus/test";
+
+import { runCli } from "../../fixtures/cli.test-utils.ts";
+import { tenant } from "../../fixtures/commerce-cloud-manager.fixture.ts";
+
+const listing = "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org";
+
+const target = ["--instance", tenant.serviceURLs.rest];
+
+describe("Commerce Cloud Manager errors", () => {
+  it.each([
+    { status: 401, code: "ccm-401", exit: 1 },
+    { status: 403, code: "ccm-403", exit: 1 },
+    { status: 404, code: "ccm-404", exit: 3 },
+    { status: 409, code: "ccm-409", exit: 1 },
+  ])(
+    "preserves HTTP $status as failure, not an empty list",
+    ({ status, code, exit }) => {
+      expect(
+        runCli("list", [], {
+          routes: [{ method: "get", url: listing, responses: [{ status }] }],
+        })
+      ).toMatchObject({ code: exit, output: { error: { code } } });
+    }
+  );
+
+  it("preserves deletion denial without exposing credentials or retrying", () => {
+    expect(
+      runCli("delete", [...target, "-y"], {
+        routes: [
+          {
+            method: "delete",
+            url: "https://ccm.api.commerce.adobe.com/api/v1/tenants/:id",
+            responses: [
+              {
+                status: 403,
+                text: '{"reason":"deletion-disabled","token":"test-user-token"}',
+              },
+            ],
+          },
+        ],
+      })
+    ).toMatchObject({
+      code: 1,
+      mutations: 1,
+      output: {
+        error: {
+          code: "ccm-403",
+          details: {
+            status: 403,
+            body: { reason: "deletion-disabled", token: "[redacted]" },
+          },
+        },
+      },
+    });
+  });
+});

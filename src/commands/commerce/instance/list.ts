@@ -1,8 +1,12 @@
 import { Flags } from "@oclif/core";
 
-import { CcmClient, tenantBaseUrl } from "#source/lib/ccm/client";
-import { InstanceCommand, instanceFlag } from "#source/lib/cli/command";
-import { normalizeBaseUrl } from "#source/lib/context/url";
+import { getOrgId, sessionAuth } from "#source/lib/auth/session";
+import { createCommerceCloudManagerClient } from "#source/lib/commerce-cloud-manager/api-client";
+import { InstanceCommand, instanceFlag } from "#source/lib/instance/command";
+import {
+  normalizeBaseUrl,
+  tenantBaseUrl,
+} from "#source/lib/instance/context/url";
 
 /** Discover current-org instances without resolving or changing a default. */
 export default class List extends InstanceCommand {
@@ -39,7 +43,13 @@ export default class List extends InstanceCommand {
         ? undefined
         : normalizeBaseUrl(flags.instance);
 
-    const { tenants } = await new CcmClient().list(flags);
+    const { tenants } = await createCommerceCloudManagerClient({
+      auth: sessionAuth,
+    }).listTenants({
+      ownerId: getOrgId(),
+      product: flags.product,
+      state: flags.state,
+    });
 
     const instances =
       filter === undefined

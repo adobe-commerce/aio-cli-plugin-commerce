@@ -1,0 +1,135 @@
+import { describe, expect, it } from "vite-plus/test";
+
+import { runCli, runScenario } from "../../../fixtures/cli.test-utils.ts";
+import type { Scenario } from "../../../fixtures/cli.test-utils.ts";
+import { tenant } from "../../../fixtures/commerce-cloud-manager.fixture.ts";
+
+const paas = ["--instance", "https://shop.example.com"];
+
+const saas = ["--instance", tenant.serviceURLs.rest];
+
+const listing = "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org";
+
+const scenarios: Scenario[] = [
+  {
+    name: "doctor performs read-only probes",
+    steps: [
+      {
+        command: "doctor",
+        args: [
+          "--checks",
+          "graphql,rest",
+          "--instance",
+          "https://shop.example.com",
+        ],
+      },
+    ],
+    expected: {
+      code: 0,
+      output: {
+        checks: [
+          { name: "graphql", status: "passed" },
+          { name: "rest", status: "passed" },
+        ],
+      },
+    },
+  },
+];
+
+describe("doctor command", () => {
+  it("uses only the advertised admin endpoint without forwarding credentials", () => {
+    expect(
+      runCli("doctor", [...saas, "--checks", "admin"], {
+        routes: [
+          {
+            method: "head",
+            url: tenant.serviceURLs.admin,
+            requestHeaders: { authorization: null, "x-api-key": null },
+            responses: [
+              {
+                status: 302,
+                headers: { location: "https://login.example.com" },
+              },
+            ],
+          },
+        ],
+      })
+    ).toMatchObject({
+      code: 0,
+      output: { checks: [{ name: "admin", status: "passed" }] },
+    });
+  });
+
+  it("performs read-only probes and reports unsupported capabilities honestly", () => {
+    expect(runCli("doctor", paas)).toMatchObject({
+      code: 0,
+      output: {
+        checks: [
+          { name: "graphql", status: "passed" },
+          { name: "rest", status: "passed" },
+          { name: "admin", status: "unsupported" },
+          { name: "assets", status: "unsupported" },
+        ],
+      },
+    });
+  });
+
+  it("distinguishes real GraphQL failures from unsupported Optimizer capabilities", () => {
+    expect(
+      runCli("doctor", saas, {
+        routes: [
+          {
+            method: "get",
+            url: listing,
+            responses: [
+              {
+                status: 200,
+                text: JSON.stringify({
+                  tenants: [{ ...tenant, product: "COMMERCE_OPTIMIZER" }],
+                }),
+              },
+            ],
+          },
+          {
+            method: "post",
+            url: tenant.serviceURLs.graphQL,
+            responses: [
+              { status: 200, text: '{"errors":[{"message":"denied"}]}' },
+            ],
+          },
+        ],
+      })
+    ).toMatchObject({
+      code: 1,
+      output: {
+        error: {
+          code: "doctor-failed",
+          details: {
+            checks: [
+              { status: "failed" },
+              { status: "unsupported" },
+              { status: "unsupported" },
+              { status: "unsupported" },
+            ],
+          },
+        },
+      },
+    });
+  });
+
+  it("rejects invalid check names before connecting", () => {
+    expect(
+      runCli("doctor", [...paas, "--checks", "graphql,bad"])
+    ).toMatchObject({
+      code: 2,
+      output: { error: { code: "invalid-checks" } },
+      requests: "",
+    });
+  });
+});
+
+describe.each(scenarios)("$name", (scenario) => {
+  it("matches the expected CLI behavior", () => {
+    expect(runScenario(scenario)).toMatchObject(scenario.expected);
+  });
+});

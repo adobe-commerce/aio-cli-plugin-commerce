@@ -9,11 +9,29 @@ import {
   pipe,
   safeParse,
   string,
+  trim,
   union,
 } from "valibot";
 
-import { InstanceError } from "#source/lib/cli/error";
-import { getOrgId } from "#source/lib/context/instance";
+import { CommandError } from "#source/lib/cli/error";
+
+const orgSchema = pipe(string(), trim(), nonEmpty());
+
+/** Read the global IMS organization, never the numeric Console identifier. */
+export const getOrgId = () => {
+  const parsed = safeParse(orgSchema, config.get("console.org.code", "global"));
+
+  if (!parsed.success) {
+    throw new CommandError(
+      "ORG_REQUIRED",
+      "No global Console organization is selected.",
+      "Run aio console org select first.",
+      2
+    );
+  }
+
+  return parsed.output;
+};
 
 const sessionSchema = object({
   env: optional(string()),
@@ -43,7 +61,7 @@ export const getSession = async () => {
     Number(parsed.output.access_token.expiry) <= Date.now() + 660_000 ||
     !Number.isFinite(Number(parsed.output.access_token.expiry))
   ) {
-    throw new InstanceError(
+    throw new CommandError(
       "not-logged-in",
       "A current aio IMS user login is required.",
       "Run aio login, then select the intended organization with aio console org select."
@@ -51,7 +69,7 @@ export const getSession = async () => {
   }
 
   if (parsed.output.env !== undefined && parsed.output.env !== env) {
-    throw new InstanceError(
+    throw new CommandError(
       "LOGIN_ENV_MISMATCH",
       "The aio login belongs to a different CLI environment.",
       "Run aio login in the selected aio environment."
@@ -70,4 +88,13 @@ export const getSession = async () => {
         env === "prod" ? "aio-cli-console-auth" : "aio-cli-console-auth-stage",
     },
   };
+};
+
+/** Authenticate service requests with the current aio session, re-read before each request. */
+export const sessionAuth = {
+  getHeaders: async () => {
+    const { headers } = await getSession();
+
+    return headers;
+  },
 };

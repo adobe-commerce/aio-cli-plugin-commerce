@@ -1,8 +1,15 @@
-import { CcmClient } from "#source/lib/ccm/client";
-import { InstanceCommand, instanceFlag } from "#source/lib/cli/command";
-import { requireTenant, resolveInstance } from "#source/lib/context/resolve";
-import { followFlags, followTenant } from "#source/lib/lifecycle/follow";
-import { parseTimeout } from "#source/lib/lifecycle/wait";
+import { getOrgId, sessionAuth } from "#source/lib/auth/session";
+import { createCommerceCloudManagerClient } from "#source/lib/commerce-cloud-manager/api-client";
+import { InstanceCommand, instanceFlag } from "#source/lib/instance/command";
+import {
+  requireTenant,
+  resolveInstance,
+} from "#source/lib/instance/context/resolve";
+import {
+  followFlags,
+  followTenant,
+} from "#source/lib/instance/lifecycle/follow";
+import { parseTimeout } from "#source/lib/instance/lifecycle/wait";
 
 /** Read managed status once, or follow its exact canonical tenant identity. */
 export default class Get extends InstanceCommand {
@@ -23,9 +30,12 @@ export default class Get extends InstanceCommand {
 
     const selected = await requireTenant(target);
 
-    const client = new CcmClient();
+    const client = createCommerceCloudManagerClient({ auth: sessionAuth });
 
-    const instance = await client.get(selected.tenantId);
+    const instance = await client.getTenant({
+      ownerId: getOrgId(),
+      tenantId: selected.tenantId,
+    });
 
     const result = flags.follow
       ? await followTenant(client, instance, {

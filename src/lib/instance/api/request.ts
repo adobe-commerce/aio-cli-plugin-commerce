@@ -1,0 +1,287 @@
+import { readFile } from "node:fs/promises";
+
+import { AdobeCommerceHttpClient } from "@adobe/aio-commerce-lib-api";
+import { getForwardedImsAuthProvider } from "@adobe/aio-commerce-lib-auth";
+import * as v from "valibot";
+
+import { getSession } from "#source/lib/auth/session";
+import { CommandError } from "#source/lib/cli/error";
+import type { Tenant } from "#source/lib/commerce-cloud-manager/types";
+import { parseResponse } from "#source/lib/http/response";
+import { isSaasUrl, normalizeBaseUrl } from "#source/lib/instance/context/url";
+import { preview } from "#source/lib/instance/preview";
+
+interface RequestInput {
+  baseUrl: string;
+  method: string;
+  path?: string;
+  data?: string;
+  graphql?: boolean;
+  store?: string;
+  dryRun?: boolean;
+  tenant?: Tenant;
+}
+
+const methodSchema = v.picklist([
+  "get",
+  "post",
+  "put",
+  "patch",
+  "delete",
+  "head",
+]);
+
+const graphSchema = v.pipe(
+  v.string(),
+  v.parseJson(),
+  v.looseObject({ query: v.string() })
+);
+
+const usage = (message: string) =>
+  new CommandError(
+    "INVALID_REQUEST",
+    message,
+    "Check the command arguments with --help.",
+    2
+  );
+
+/** Read literal input or a caller-selected file without exposing file contents on failure. */
+export const readInput = async (value: string) => {
+  if (!value.startsWith("@")) {
+    return value;
+  }
+
+  if (value.length === 1) {
+    throw usage("A file path must follow @.");
+  }
+
+  try {
+    return await readFile(value.slice(1), "utf-8");
+  } catch {
+    throw usage("The input file could not be read.");
+  }
+};
+
+const hasControl = (value: string) =>
+  Buffer.from(value).some((byte) => byte < 32);
+
+const relativePath = (path: string) => {
+  if (
+    /^(?:\/\/|[a-z][a-z\d+.-]*:)/iu.test(path) ||
+    /[\\#]/u.test(path) ||
+    hasControl(path)
+  ) {
+    throw usage("The request path must be relative to the selected instance.");
+  }
+
+  const [pathname = ""] = path.split("?", 1);
+  let decoded = pathname;
+
+  try {
+    for (let i = 0; i < 4; i += 1) {
+      const next = decodeURIComponent(decoded);
+
+      if (next.split("/").length !== decoded.split("/").length) {
+        throw usage("The request path cannot contain encoded separators.");
+      }
+
+      if (next === decoded) {
+        break;
+      }
+
+      decoded = next;
+    }
+  } catch {
+    throw usage("The request path contains invalid encoding.");
+  }
+
+  if (
+    /[%\\]/u.test(decoded) ||
+    hasControl(decoded) ||
+    decoded.split("/").some((part) => part === "." || part === "..")
+  ) {
+    throw usage(
+      "The request path cannot contain traversal or encoded separators."
+    );
+  }
+
+  return path.replace(/^\/+/u, "").replace(/^V1(?:\/|(?=\?|$))/iu, "");
+};
+
+const validate = (input: RequestInput) => {
+  const parsed = v.safeParse(methodSchema, input.method.toLowerCase());
+
+  if (!parsed.success) {
+    throw usage(
+      "The HTTP method must be GET, POST, PUT, PATCH, DELETE or HEAD."
+    );
+  }
+
+  const method = parsed.output;
+
+  if (
+    input.graphql === true &&
+    (method !== "post" || (input.path ?? "") !== "" || input.data === undefined)
+  ) {
+    throw usage("GraphQL requires POST and a query in --data, without a path.");
+  }
+
+  if (input.graphql !== true && (input.path ?? "") === "") {
+    throw usage("A REST request path is required.");
+  }
+
+  if (input.data !== undefined && (method === "get" || method === "head")) {
+    throw usage("GET and HEAD requests cannot have a body.");
+  }
+
+  if (
+    input.store !== undefined &&
+    input.store !== "" &&
+    !/^[a-z\d_-]+$/iu.test(input.store)
+  ) {
+    throw usage("The store code contains invalid characters.");
+  }
+
+  return {
+    method,
+    path: input.graphql === true ? "" : relativePath(input.path ?? ""),
+  };
+};
+
+const buildClient = async (baseUrl: string, store?: string) => {
+  const session = await getSession();
+
+  const auth = getForwardedImsAuthProvider({
+    from: "getter",
+    getHeaders: () => session.headers,
+  });
+
+  const clientOptions = {
+    auth,
+    fetchOptions: {
+      redirect: "error" as const,
+      retry: 0,
+      timeout: 15_000,
+      throwHttpErrors: false,
+    },
+  };
+
+  const client = new AdobeCommerceHttpClient(
+    isSaasUrl(baseUrl)
+      ? {
+          ...clientOptions,
+          config: { flavor: "saas", baseUrl, storeViewCode: store },
+        }
+      : {
+          ...clientOptions,
+          config: { flavor: "paas", baseUrl, storeViewCode: store },
+        }
+  );
+
+  return { client, session };
+};
+
+const requestBody = (input: RequestInput) => {
+  if (input.data === undefined) {
+    return null;
+  }
+
+  if (input.graphql !== true || v.safeParse(graphSchema, input.data).success) {
+    return input.data;
+  }
+
+  return JSON.stringify({ query: input.data });
+};
+
+/** Execute one SDK request or authenticate and return a mutation-free preview. */
+export const executeRequest = async (input: RequestInput) => {
+  const baseUrl = normalizeBaseUrl(input.baseUrl);
+  const { method, path } = validate(input);
+  const saas = isSaasUrl(baseUrl);
+  const rest = saas ? "/V1" : `/rest/${input.store ?? "all"}/V1`;
+
+  const endpoint =
+    input.graphql === true ? `${baseUrl}/graphql` : `${baseUrl}${rest}`;
+
+  const { client, session } = await buildClient(baseUrl, input.store);
+
+  if (input.dryRun === true) {
+    return preview({ orgId: session.orgId, baseUrl, tenant: input.tenant }, [
+      {
+        action: "request",
+        resource: input.graphql === true ? "graphql" : "rest",
+        method: method.toUpperCase(),
+        endpoint,
+        path: path.split("?")[0],
+        hasBody: input.data !== undefined,
+      },
+    ]);
+  }
+
+  const transport =
+    input.graphql === true ? client.extend({ prefixUrl: baseUrl }) : client;
+
+  const body = requestBody(input);
+
+  const options =
+    body === null
+      ? {}
+      : { body, headers: { "content-type": "application/json" } };
+
+  let response: Response;
+
+  try {
+    response = await transport[method](
+      input.graphql === true ? "graphql" : path,
+      options
+    );
+  } catch {
+    throw new CommandError(
+      "COMMERCE_UNREACHABLE",
+      "The Commerce request did not complete.",
+      "Check connectivity and permissions. Reconcile mutations before retrying."
+    );
+  }
+
+  const secrets = [
+    session.headers.Authorization,
+    session.headers.Authorization.replace(/^Bearer\s+/iu, ""),
+    session.headers["x-api-key"],
+  ];
+
+  const parsed = parseResponse(await response.text(), secrets);
+
+  const result = { status: response.status, body: parsed.body };
+
+  if (!response.ok) {
+    throw new CommandError(
+      "COMMERCE_HTTP_ERROR",
+      `Commerce returned HTTP ${response.status}.`,
+      "Verify the request, permissions and instance configuration.",
+      response.status === 404 ? 3 : 1,
+      result
+    );
+  }
+
+  if (input.graphql === true && !parsed.graphValid) {
+    throw new CommandError(
+      "INVALID_GRAPHQL_RESPONSE",
+      "Commerce did not return a valid GraphQL response.",
+      "Verify the instance base URL and its GraphQL capability.",
+      1,
+      result
+    );
+  }
+
+  if (input.graphql === true && parsed.graphErrors) {
+    throw new CommandError(
+      "GRAPHQL_ERROR",
+      "Commerce returned GraphQL errors.",
+      "Review the sanitized response and query permissions.",
+      1,
+      result
+    );
+  }
+
+  return result;
+};

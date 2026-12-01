@@ -1,8 +1,11 @@
 import open from "open";
 
-import { adminDestination } from "#source/lib/ccm/navigation";
-import { InstanceCommand, instanceFlag } from "#source/lib/cli/command";
-import { requireTenant, resolveInstance } from "#source/lib/context/resolve";
+import { InstanceCommand, instanceFlag } from "#source/lib/instance/command";
+import {
+  requireTenant,
+  resolveInstance,
+} from "#source/lib/instance/context/resolve";
+import { adminDestination } from "#source/lib/instance/navigation";
 
 /** Open supported Admin navigation, or return its URL under JSON. */
 export default class Open extends InstanceCommand {

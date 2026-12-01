@@ -1,5 +1,6 @@
-import { CcmClient } from "#source/lib/ccm/client";
-import { InstanceCommand } from "#source/lib/cli/command";
+import { sessionAuth } from "#source/lib/auth/session";
+import { createCommerceCloudManagerClient } from "#source/lib/commerce-cloud-manager/api-client";
+import { InstanceCommand } from "#source/lib/instance/command";
 
 /** Read creation capabilities for the current organization. */
 export default class Metadata extends InstanceCommand {
@@ -9,6 +10,10 @@ export default class Metadata extends InstanceCommand {
   override async run() {
     await this.parse(Metadata);
 
-    return this.output(await new CcmClient().metadata());
+    return this.output(
+      await createCommerceCloudManagerClient({
+        auth: sessionAuth,
+      }).getMetadata()
+    );
   }
 }
