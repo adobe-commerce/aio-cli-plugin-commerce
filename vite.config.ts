@@ -63,5 +63,7 @@ export default defineConfig({
     treeshake: true,
     unbundle: true,
   },
-  test: { passWithNoTests: true },
+  test: {
+    setupFiles: ["./test/setup.test-utils.ts"],
+  },
 });
