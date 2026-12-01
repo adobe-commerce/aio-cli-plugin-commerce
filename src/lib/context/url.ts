@@ -1,8 +1,9 @@
-import { InstanceError } from "../cli/error.ts";
+import { InstanceError } from "#source/lib/cli/error";
 
 const saasHost = /^(?:[a-z\d-]+\.)?api\.commerce\.adobe\.com$/iu;
 const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
+/** Validate an instance root while preserving tenant prefixes and path case. */
 export const normalizeBaseUrl = (value: string) => {
   let url: URL;
   let pathname = "";
@@ -51,9 +52,11 @@ export const normalizeBaseUrl = (value: string) => {
   return url.href.replace(/\/+$/u, "");
 };
 
+/** Recognize public Commerce API hosts, not arbitrary lookalike domains. */
 export const isSaasUrl = (baseUrl: string) =>
   saasHost.test(new URL(baseUrl).hostname);
 
+/** Derive conventional endpoints without claiming remote capability verification. */
 export const deriveEndpoints = (baseUrl: string) => ({
   rest: `${baseUrl}${isSaasUrl(baseUrl) ? "/V1" : "/rest/all/V1"}`,
   graphQL: `${baseUrl}/graphql`,

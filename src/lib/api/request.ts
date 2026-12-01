@@ -4,10 +4,12 @@ import { AdobeCommerceHttpClient } from "@adobe/aio-commerce-lib-api";
 import { getForwardedImsAuthProvider } from "@adobe/aio-commerce-lib-auth";
 import * as v from "valibot";
 
-import { getSession } from "../auth/session.ts";
-import { InstanceError } from "../cli/error.ts";
-import { isSaasUrl, normalizeBaseUrl } from "../context/url.ts";
-import { parseResponse } from "./response.ts";
+import { parseResponse } from "#source/lib/api/response";
+import { getSession } from "#source/lib/auth/session";
+import type { Tenant } from "#source/lib/ccm/types";
+import { InstanceError } from "#source/lib/cli/error";
+import { preview } from "#source/lib/cli/preview";
+import { isSaasUrl, normalizeBaseUrl } from "#source/lib/context/url";
 
 interface RequestInput {
   baseUrl: string;
@@ -17,6 +19,7 @@ interface RequestInput {
   graphql?: boolean;
   store?: string;
   dryRun?: boolean;
+  tenant?: Tenant;
 }
 
 const methodSchema = v.picklist([
@@ -42,6 +45,7 @@ const usage = (message: string) =>
     2
   );
 
+/** Read literal input or a caller-selected file without exposing file contents on failure. */
 export const readInput = async (value: string) => {
   if (!value.startsWith("@")) {
     return value;
@@ -189,6 +193,7 @@ const requestBody = (input: RequestInput) => {
   return JSON.stringify({ query: input.data });
 };
 
+/** Execute one SDK request or authenticate and return a mutation-free preview. */
 export const executeRequest = async (input: RequestInput) => {
   const baseUrl = normalizeBaseUrl(input.baseUrl);
   const { method, path } = validate(input);
@@ -198,18 +203,20 @@ export const executeRequest = async (input: RequestInput) => {
   const endpoint =
     input.graphql === true ? `${baseUrl}/graphql` : `${baseUrl}${rest}`;
 
-  if (input.dryRun === true) {
-    return {
-      dryRun: true,
-      method: method.toUpperCase(),
-      endpoint,
-      path: path.split("?")[0],
-      hasBody: input.data !== undefined,
-      graphql: input.graphql === true,
-    };
-  }
-
   const { client, session } = await buildClient(baseUrl, input.store);
+
+  if (input.dryRun === true) {
+    return preview({ orgId: session.orgId, baseUrl, tenant: input.tenant }, [
+      {
+        action: "request",
+        resource: input.graphql === true ? "graphql" : "rest",
+        method: method.toUpperCase(),
+        endpoint,
+        path: path.split("?")[0],
+        hasBody: input.data !== undefined,
+      },
+    ]);
+  }
 
   const transport =
     input.graphql === true ? client.extend({ prefixUrl: baseUrl }) : client;

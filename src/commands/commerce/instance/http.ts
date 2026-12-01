@@ -1,14 +1,16 @@
 import { Args, Flags } from "@oclif/core";
 
-import { executeRequest, readInput } from "../../../lib/api/request.ts";
+import { executeRequest, readInput } from "#source/lib/api/request";
 import {
   InstanceCommand,
   instanceFlag,
   previewFlag,
-} from "../../../lib/cli/command.ts";
-import { resolveInstance } from "../../../lib/context/resolve.ts";
+} from "#source/lib/cli/command";
+import { resolveInstance } from "#source/lib/context/resolve";
 
+/** Send one authenticated REST or GraphQL request without replaying mutations. */
 export default class Http extends InstanceCommand {
+  static override enableJsonFlag = true;
   static override description =
     "Send an authenticated Commerce REST or GraphQL request.";
   static override args = {
@@ -29,7 +31,7 @@ export default class Http extends InstanceCommand {
   override async run() {
     const { args, flags } = await this.parse(Http);
 
-    const target = await resolveInstance(flags.instance);
+    const target = await resolveInstance(flags.instance, this.jsonEnabled());
 
     const data =
       flags.data === undefined ? undefined : await readInput(flags.data);
@@ -42,8 +44,9 @@ export default class Http extends InstanceCommand {
       graphql: flags.graphql,
       store: flags.store,
       dryRun: flags["dry-run"],
+      tenant: target.tenant,
     });
 
-    this.output(result, flags.json);
+    return "dryRun" in result ? this.preview(result) : this.output(result);
   }
 }

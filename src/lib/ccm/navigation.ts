@@ -1,9 +1,10 @@
 import { getCliEnv } from "@adobe/aio-lib-env";
 
-import { InstanceError } from "../cli/error.ts";
-import { normalizeBaseUrl } from "../context/url.ts";
-import type { Tenant } from "./types.ts";
+import type { Tenant } from "#source/lib/ccm/types";
+import { InstanceError } from "#source/lib/cli/error";
+import { normalizeBaseUrl } from "#source/lib/context/url";
 
+/** Construct supported Experience Cloud Admin navigation from advertised capability. */
 export const adminDestination = (tenant: Tenant) => {
   if (
     tenant.product !== "COMMERCE_AS_A_CLOUD_SERVICE" ||

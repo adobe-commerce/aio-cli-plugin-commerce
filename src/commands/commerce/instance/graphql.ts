@@ -1,14 +1,16 @@
 import { Args } from "@oclif/core";
 
-import { executeRequest, readInput } from "../../../lib/api/request.ts";
+import { executeRequest, readInput } from "#source/lib/api/request";
 import {
   InstanceCommand,
   instanceFlag,
   previewFlag,
-} from "../../../lib/cli/command.ts";
-import { resolveInstance } from "../../../lib/context/resolve.ts";
+} from "#source/lib/cli/command";
+import { resolveInstance } from "#source/lib/context/resolve";
 
+/** Execute a GraphQL document through the authenticated Commerce transport. */
 export default class Graphql extends InstanceCommand {
+  static override enableJsonFlag = true;
   static override description =
     "Send an authenticated Commerce GraphQL query or mutation.";
   static override args = {
@@ -26,7 +28,7 @@ export default class Graphql extends InstanceCommand {
   override async run() {
     const { args, flags } = await this.parse(Graphql);
 
-    const target = await resolveInstance(flags.instance);
+    const target = await resolveInstance(flags.instance, this.jsonEnabled());
 
     const data = await readInput(args.query);
 
@@ -36,8 +38,9 @@ export default class Graphql extends InstanceCommand {
       graphql: true,
       data,
       dryRun: flags["dry-run"],
+      tenant: target.tenant,
     });
 
-    this.output(result, flags.json);
+    return "dryRun" in result ? this.preview(result) : this.output(result);
   }
 }

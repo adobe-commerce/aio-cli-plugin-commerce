@@ -1,15 +1,20 @@
 import { getCliEnv } from "@adobe/aio-lib-env";
-import { null_, safeParse } from "valibot";
+import { null_, object, optional, safeParse, string } from "valibot";
 import type { GenericSchema } from "valibot";
 
-import { parseResponse } from "../api/response.ts";
-import { getSession } from "../auth/session.ts";
-import { InstanceError } from "../cli/error.ts";
-import { getOrgId } from "../context/instance.ts";
-import { normalizeBaseUrl } from "../context/url.ts";
-import type { CreateInput, Tenant } from "./types.ts";
-import { listingSchema, metadataSchema, tenantSchema } from "./validation.ts";
+import { parseResponse } from "#source/lib/api/response";
+import { getSession } from "#source/lib/auth/session";
+import type { CreateInput, Tenant } from "#source/lib/ccm/types";
+import {
+  listingSchema,
+  metadataSchema,
+  tenantSchema,
+} from "#source/lib/ccm/validation";
+import { InstanceError } from "#source/lib/cli/error";
+import { getOrgId } from "#source/lib/context/instance";
+import { normalizeBaseUrl } from "#source/lib/context/url";
 
+/** Read a service-advertised root without deriving canonical tenant identity. */
 export const tenantBaseUrl = (tenant: Tenant) => {
   const base =
     tenant.serviceURLs.rest ??
@@ -18,6 +23,7 @@ export const tenantBaseUrl = (tenant: Tenant) => {
   return base === undefined ? undefined : normalizeBaseUrl(base);
 };
 
+/** Owner-scoped public CCM transport with no automatic mutation retries. */
 export class CcmClient {
   private readonly baseUrl =
     getCliEnv() === "stage"
@@ -34,6 +40,7 @@ export class CcmClient {
     const session = await getSession();
 
     let response: Response;
+    let text: string;
 
     try {
       response = await fetch(`${this.baseUrl}/api/v1/${path}`, {
@@ -47,15 +54,18 @@ export class CcmClient {
           )
         ),
       });
+
+      text = await response.text();
     } catch {
       throw new InstanceError(
         "CCM_UNREACHABLE",
         "The CCM request did not complete.",
-        "Check connectivity. Do not retry a mutation until its result is reconciled."
+        "Check connectivity. Do not retry a mutation until its result is reconciled.",
+        1,
+        undefined,
+        { retryable: method === "GET" }
       );
     }
-
-    const text = await response.text();
 
     if (!response.ok) {
       const { body: details } = parseResponse(text, [
@@ -64,14 +74,46 @@ export class CcmClient {
         session.headers["x-api-key"],
       ]);
 
+      const service = safeParse(
+        object({
+          code: optional(string()),
+          hint: optional(string()),
+        }),
+        details
+      );
+
+      const code = service.success ? service.output.code : undefined;
+      const hint = service.success ? service.output.hint : undefined;
+      const retryAfter = response.headers.get("retry-after");
+
+      let retryAfterMs: number | undefined;
+
+      if (retryAfter !== null) {
+        retryAfterMs = Number.isFinite(Number(retryAfter))
+          ? Number(retryAfter) * 1000
+          : Date.parse(retryAfter) - Date.now();
+      }
+
       throw new InstanceError(
-        `CCM_${response.status}`,
+        code ?? `CCM_${response.status}`,
         `CCM rejected the request (HTTP ${response.status}).`,
-        response.status === 403
-          ? "Verify organization permissions, manager role and enabled capabilities."
-          : "Verify your aio login, selected organization and target instance.",
+        hint ??
+          (response.status === 403
+            ? "Verify organization permissions, manager role and enabled capabilities."
+            : "Verify your aio login, selected organization and target instance."),
         response.status === 404 ? 3 : 1,
-        { status: response.status, body: details }
+        { status: response.status, body: details },
+        {
+          serviceCode: code !== undefined,
+          status: response.status,
+          retryable:
+            method === "GET" &&
+            (response.status === 429 || response.status >= 500),
+          retryAfterMs:
+            retryAfterMs !== undefined && Number.isFinite(retryAfterMs)
+              ? Math.max(0, retryAfterMs)
+              : undefined,
+        }
       );
     }
 

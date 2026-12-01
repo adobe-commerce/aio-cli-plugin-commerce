@@ -9,6 +9,7 @@ import {
   string,
 } from "valibot";
 
+/** Validate required public tenant fields while retaining service diagnostics. */
 export const tenantSchema = looseObject({
   tenantId: string(),
   ownerId: string(),
@@ -26,6 +27,7 @@ export const tenantSchema = looseObject({
   projectCode: optional(string()),
 });
 
+/** Validate the owner-scoped collection, including pending resources without URLs. */
 export const listingSchema = looseObject({ tenants: array(tenantSchema) });
 
 const availabilitySchema = looseObject({
@@ -34,6 +36,7 @@ const availabilitySchema = looseObject({
   environments: array(string()),
 });
 
+/** Validate product, environment, region and data-pack compatibility metadata. */
 export const metadataSchema = looseObject({
   regions: array(availabilitySchema),
   availableDataPacks: array(availabilitySchema),

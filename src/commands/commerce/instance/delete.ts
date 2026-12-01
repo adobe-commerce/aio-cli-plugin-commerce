@@ -1,55 +1,48 @@
-import { confirm } from "@inquirer/prompts";
+import { confirm } from "@clack/prompts";
 import { Flags } from "@oclif/core";
 
-import { CcmClient } from "../../../lib/ccm/client.ts";
+import { CcmClient } from "#source/lib/ccm/client";
 import {
   InstanceCommand,
   instanceFlag,
   previewFlag,
-} from "../../../lib/cli/command.ts";
-import { InstanceError } from "../../../lib/cli/error.ts";
-import {
-  requireTenant,
-  resolveInstance,
-} from "../../../lib/context/resolve.ts";
-import { parseTimeout, waitForTenant } from "../../../lib/lifecycle/wait.ts";
+} from "#source/lib/cli/command";
+import { InstanceError } from "#source/lib/cli/error";
+import { promptValue, requirePrompt } from "#source/lib/cli/interaction";
+import { preview } from "#source/lib/cli/preview";
+import { requireTenant, resolveInstance } from "#source/lib/context/resolve";
+import { followFlags, followTenant } from "#source/lib/lifecycle/follow";
+import { parseTimeout } from "#source/lib/lifecycle/wait";
 
-const confirmDeletion = async (message: string) => {
-  if (!process.stdin.isTTY) {
-    throw new InstanceError(
-      "CONFIRMATION_REQUIRED",
-      "Deletion requires confirmation.",
-      "Review --dry-run, then pass --yes to confirm this exact target.",
-      2
-    );
-  }
+const confirmDeletion = async (message: string, json: boolean) => {
+  requirePrompt(json, "yes", true);
 
-  return await confirm({ message, default: false }, { output: process.stderr });
+  return promptValue(
+    await confirm({ message, initialValue: false, output: process.stdout })
+  );
 };
 
+/** Delete one checked managed instance without changing the saved default. */
 export default class Delete extends InstanceCommand {
+  static override enableJsonFlag = true;
   static override description = "Delete one authorized SaaS Commerce instance";
   static override flags = {
     ...InstanceCommand.flags,
     ...instanceFlag,
     ...previewFlag,
+    ...followFlags,
     yes: Flags.boolean({
       char: "y",
       description: "Accept the deletion confirmation",
-    }),
-    wait: Flags.boolean({ description: "Wait for deprovisioning" }),
-    timeout: Flags.string({
-      description: "Maximum wait duration (default: 20m)",
-      dependsOn: ["wait"],
     }),
   };
 
   override async run() {
     const { flags } = await this.parse(Delete);
 
-    const timeoutMs = parseTimeout(flags.timeout ?? "20m");
+    const timeoutMs = parseTimeout(flags.timeout ?? "5m");
 
-    const target = await resolveInstance(flags.instance);
+    const target = await resolveInstance(flags.instance, this.jsonEnabled());
 
     const selected = await requireTenant(target);
 
@@ -66,38 +59,34 @@ export default class Delete extends InstanceCommand {
     }
 
     if (flags["dry-run"]) {
-      this.output(
-        {
-          dryRun: true,
-          instance,
-          note: "Client-side preview; server permissions and delete protection still apply.",
-        },
-        flags.json
+      return this.preview(
+        preview({ ...target, tenant: instance }, [
+          {
+            action: "delete",
+            resource: "commerce-instance",
+            id: instance.tenantId,
+          },
+        ])
       );
-
-      return;
     }
 
     const message = `Delete ${instance.name} (${instance.tenantId}) in ${instance.ownerId}?`;
 
-    if (!(flags.yes || (await confirmDeletion(message)))) {
-      this.output({ cancelled: true, instance }, flags.json);
-
-      return;
+    if (!(flags.yes || (await confirmDeletion(message, this.jsonEnabled())))) {
+      return this.output({ cancelled: true, instance });
     }
 
     await client.delete(instance.tenantId);
 
-    const result = flags.wait
-      ? await waitForTenant(client, instance, {
+    const result = flags.follow
+      ? await followTenant(client, instance, {
           operation: "delete",
           timeoutMs,
+          json: this.jsonEnabled(),
+          baseUrl: target.baseUrl,
         })
-      : instance;
+      : { instance, completed: false, timedOut: false };
 
-    this.output(
-      { instance: result, accepted: true, completed: flags.wait ?? false },
-      flags.json
-    );
+    return this.output({ ...result, accepted: true });
   }
 }

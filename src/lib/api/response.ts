@@ -60,6 +60,7 @@ const sanitize: (value: Json, secrets: string[]) => Json = (value, secrets) => {
   return value;
 };
 
+/** Decode a response while redacting sensitive keys and known credentials. */
 export const parseResponse = (text: string, secrets: string[]) => {
   const parsed = v.safeParse(
     v.pipe(v.string(), v.parseJson(), jsonSchema),

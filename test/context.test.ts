@@ -54,7 +54,7 @@ describe("global instance context", () => {
     expect(readInstance()?.orgId).toBe("org@AdobeOrg");
 
     await expect(resolveInstance()).rejects.toMatchObject({
-      code: "ORG_MISMATCH",
+      code: "org-mismatch",
     });
 
     await expect(
@@ -101,7 +101,7 @@ describe("global instance context", () => {
     "rejects API endpoint URLs from explicit and saved context: %s",
     async (baseUrl) => {
       await expect(resolveInstance(baseUrl)).rejects.toMatchObject({
-        code: "INVALID_INSTANCE_URL",
+        code: "invalid-instance-url",
         exitCode: 2,
       });
 
@@ -121,7 +121,7 @@ describe("global instance context", () => {
     setInstance("https://store.example.com");
 
     await expect(selectInstance()).rejects.toMatchObject({
-      code: "INSTANCE_REQUIRED",
+      code: "missing-input",
     });
   });
 
@@ -141,7 +141,7 @@ describe("global instance context", () => {
     config.set("ims.contexts.cli.access_token.expiry", Date.now() - 1);
 
     await expect(getSession()).rejects.toMatchObject({
-      code: "LOGIN_REQUIRED",
+      code: "not-logged-in",
     });
   });
 });

@@ -14,3 +14,16 @@ declare module "@adobe/aio-lib-core-config" {
 declare module "@adobe/aio-lib-env" {
   export function getCliEnv(): "prod" | "stage";
 }
+
+declare module "@adobe/aio-lib-ims" {
+  /** The consumed IMS surface; upstream context declarations have invalid named imports. */
+  const ims: {
+    context: { getCurrent: () => Promise<string | undefined> };
+    getToken: (
+      contextName: string,
+      options: Record<string, never>
+    ) => Promise<string>;
+  };
+
+  export default ims;
+}

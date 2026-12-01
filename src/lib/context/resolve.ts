@@ -1,22 +1,17 @@
-import { select } from "@inquirer/prompts";
+import { autocomplete } from "@clack/prompts";
 
-import { CcmClient, tenantBaseUrl } from "../ccm/client.ts";
-import type { Tenant } from "../ccm/types.ts";
-import { InstanceError } from "../cli/error.ts";
-import { getInstance, getOrgId } from "./instance.ts";
-import { isSaasUrl, normalizeBaseUrl } from "./url.ts";
+import { CcmClient, tenantBaseUrl } from "#source/lib/ccm/client";
+import type { Tenant } from "#source/lib/ccm/types";
+import { InstanceError } from "#source/lib/cli/error";
+import { promptValue, requirePrompt } from "#source/lib/cli/interaction";
+import { getInstance, getOrgId } from "#source/lib/context/instance";
+import { isSaasUrl, normalizeBaseUrl } from "#source/lib/context/url";
 
-export const selectInstance = async () => {
+/** Select an accessible managed instance without ever reusing the saved default. */
+export const selectInstance = async (json = false) => {
   const orgId = getOrgId();
 
-  if (!process.stdin.isTTY) {
-    throw new InstanceError(
-      "INSTANCE_REQUIRED",
-      "An instance base URL is required in a non-interactive session.",
-      "Pass --instance <base-url> or set a default with aio commerce instance use.",
-      2
-    );
-  }
+  requirePrompt(json, "instance");
 
   const { tenants } = await new CcmClient().list();
 
@@ -28,7 +23,7 @@ export const selectInstance = async () => {
         tenantBaseUrl(tenant) !== undefined
     )
     .map((tenant) => ({
-      name: `${tenant.name} (${tenant.code})`,
+      label: `${tenant.name} (${tenant.code})`,
       value: tenantBaseUrl(tenant) ?? "",
     }));
 
@@ -41,22 +36,33 @@ export const selectInstance = async () => {
     );
   }
 
+  const baseUrl = promptValue(
+    await autocomplete({
+      message: "Select a Commerce instance",
+      options: choices,
+      output: process.stdout,
+    })
+  );
+
   return {
     orgId,
-    baseUrl: await select(
-      { message: "Select a Commerce instance", choices },
-      { output: process.stderr }
-    ),
+    baseUrl,
+    tenant: await new CcmClient().find(baseUrl),
   };
 };
 
-export const resolveInstance = async (explicit?: string) => {
+/** Resolve only explicit, global or interactive context, never falling back after a failure. */
+export const resolveInstance = async (explicit?: string, json = false) => {
   const orgId = getOrgId();
 
   const selected =
     explicit === undefined
-      ? (getInstance() ?? (await selectInstance()))
+      ? getInstance()
       : { orgId, baseUrl: normalizeBaseUrl(explicit) };
+
+  if (selected === undefined) {
+    return await selectInstance(json);
+  }
 
   let tenant: Tenant | undefined;
 
@@ -67,6 +73,7 @@ export const resolveInstance = async (explicit?: string) => {
   return { ...selected, tenant };
 };
 
+/** Resolve canonical managed identity for commands that require CCM ownership. */
 export const requireTenant = async (
   target: Awaited<ReturnType<typeof resolveInstance>>
 ) => target.tenant ?? (await new CcmClient().find(target.baseUrl));

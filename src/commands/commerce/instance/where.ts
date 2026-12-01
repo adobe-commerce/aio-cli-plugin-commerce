@@ -1,15 +1,17 @@
 import config from "@adobe/aio-lib-core-config";
 
-import { InstanceCommand } from "../../../lib/cli/command.ts";
-import { readInstance } from "../../../lib/context/instance.ts";
-import { deriveEndpoints } from "../../../lib/context/url.ts";
+import { InstanceCommand } from "#source/lib/cli/command";
+import { readInstance } from "#source/lib/context/instance";
+import { deriveEndpoints } from "#source/lib/context/url";
 
+/** Inspect global selection without authentication or network access. */
 export default class Where extends InstanceCommand {
+  static override enableJsonFlag = true;
   static override description =
     "Show the stored global default without connecting";
 
   override async run() {
-    const { flags } = await this.parse(Where);
+    await this.parse(Where);
 
     const orgId = config.get("console.org.code", "global") ?? null;
     const instance = readInstance() ?? null;
@@ -17,15 +19,12 @@ export default class Where extends InstanceCommand {
     const selectedStatus =
       instance?.orgId === orgId ? "selected" : "org-mismatch";
 
-    this.output(
-      {
-        orgId,
-        instance,
-        status: instance === null ? "not-selected" : selectedStatus,
-        endpoints: instance ? deriveEndpoints(instance.baseUrl) : null,
-        endpointsVerified: false,
-      },
-      flags.json
-    );
+    return this.output({
+      orgId,
+      instance,
+      status: instance === null ? "not-selected" : selectedStatus,
+      endpoints: instance ? deriveEndpoints(instance.baseUrl) : null,
+      endpointsVerified: false,
+    });
   }
 }

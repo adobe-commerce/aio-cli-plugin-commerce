@@ -1,15 +1,21 @@
 import { Flags } from "@oclif/core";
 
-import { CcmClient } from "../../../lib/ccm/client.ts";
-import { InstanceCommand, previewFlag } from "../../../lib/cli/command.ts";
-import { creationInput } from "../../../lib/lifecycle/input.ts";
-import { parseTimeout, waitForTenant } from "../../../lib/lifecycle/wait.ts";
+import { CcmClient } from "#source/lib/ccm/client";
+import { InstanceCommand, previewFlag } from "#source/lib/cli/command";
+import { preview } from "#source/lib/cli/preview";
+import { getOrgId } from "#source/lib/context/instance";
+import { followFlags, followTenant } from "#source/lib/lifecycle/follow";
+import { creationInput } from "#source/lib/lifecycle/input";
+import { parseTimeout } from "#source/lib/lifecycle/wait";
 
+/** Submit one standalone instance creation, optionally following its exact identity. */
 export default class Create extends InstanceCommand {
+  static override enableJsonFlag = true;
   static override description = "Create a standalone SaaS Commerce instance";
   static override flags = {
     ...InstanceCommand.flags,
     ...previewFlag,
+    ...followFlags,
     name: Flags.string({ description: "Instance name" }),
     product: Flags.string({
       options: ["COMMERCE_AS_A_CLOUD_SERVICE", "COMMERCE_OPTIMIZER"],
@@ -21,43 +27,46 @@ export default class Create extends InstanceCommand {
       description: "Optional compatible data pack code",
     }),
     description: Flags.string({ description: "Instance description" }),
-    wait: Flags.boolean({ description: "Wait for READY" }),
-    timeout: Flags.string({
-      description: "Maximum wait duration (default: 20m)",
-      dependsOn: ["wait"],
-    }),
   };
 
   override async run() {
     const { flags } = await this.parse(Create);
 
-    const timeoutMs = parseTimeout(flags.timeout ?? "20m");
+    const timeoutMs = parseTimeout(flags.timeout ?? "5m");
     const client = new CcmClient();
 
-    const request = await creationInput(flags, await client.metadata());
+    const request = await creationInput(
+      flags,
+      await client.metadata(),
+      this.jsonEnabled()
+    );
 
     if (flags["dry-run"]) {
-      this.output(
-        {
-          dryRun: true,
-          request,
-          note: "Client-side preview; server acceptance and capacity are not guaranteed.",
-        },
-        flags.json
+      return this.preview(
+        preview({ orgId: getOrgId(), name: request.name }, [
+          {
+            action: "create",
+            resource: "commerce-instance",
+            request,
+          },
+        ])
       );
-
-      return;
     }
 
     const submitted = await client.create(request);
 
-    const instance = flags.wait
-      ? await waitForTenant(client, submitted, {
+    const result = flags.follow
+      ? await followTenant(client, submitted, {
           operation: "create",
           timeoutMs,
+          json: this.jsonEnabled(),
         })
-      : submitted;
+      : {
+          instance: submitted,
+          completed: submitted.state === "READY",
+          timedOut: false,
+        };
 
-    this.output({ instance, accepted: true }, flags.json);
+    return this.output({ ...result, accepted: true });
   }
 }

@@ -12,8 +12,8 @@ import {
   union,
 } from "valibot";
 
-import { InstanceError } from "../cli/error.ts";
-import { getOrgId } from "../context/instance.ts";
+import { InstanceError } from "#source/lib/cli/error";
+import { getOrgId } from "#source/lib/context/instance";
 
 const sessionSchema = object({
   env: optional(string()),
@@ -23,12 +23,20 @@ const sessionSchema = object({
   }),
 });
 
+/** Reuse the current cached IMS context, falling back only when no context is selected. */
 export const getSession = async () => {
   const orgId = getOrgId();
 
   const env = getCliEnv();
 
-  const parsed = safeParse(sessionSchema, config.get("ims.contexts.cli"));
+  const current = await ims.context.getCurrent();
+
+  const contextName = current === undefined || current === "" ? "cli" : current;
+
+  const parsed = safeParse(
+    sessionSchema,
+    config.get(`ims.contexts.${contextName}`)
+  );
 
   if (
     !parsed.success ||
@@ -36,7 +44,7 @@ export const getSession = async () => {
     !Number.isFinite(Number(parsed.output.access_token.expiry))
   ) {
     throw new InstanceError(
-      "LOGIN_REQUIRED",
+      "not-logged-in",
       "A current aio IMS user login is required.",
       "Run aio login, then select the intended organization with aio console org select."
     );
@@ -50,11 +58,12 @@ export const getSession = async () => {
     );
   }
 
-  const accessToken = await ims.getToken("cli", {});
+  const accessToken = await ims.getToken(contextName, {});
 
   return {
     orgId,
     env,
+    contextName,
     headers: {
       Authorization: `Bearer ${accessToken}`,
       "x-api-key":

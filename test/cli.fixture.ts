@@ -1,4 +1,5 @@
 import { appendFileSync } from "node:fs";
+import { mock } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { Errors } from "@oclif/core";
@@ -18,8 +19,30 @@ import Open from "../src/commands/commerce/instance/open.ts";
 import Use from "../src/commands/commerce/instance/use.ts";
 import Where from "../src/commands/commerce/instance/where.ts";
 import { ccmHandlers, tenant } from "./ccm.fixture.ts";
+import { fixtureHandlers } from "./http.fixture.ts";
 
 const server = setupServer(...ccmHandlers);
+
+const started = Date.now();
+
+const clockTicks = new Set<NodeJS.Immediate>();
+
+if (process.env.TEST_CLOCK === "true") {
+  mock.timers.enable({
+    apis: ["Date", "setTimeout", "setInterval"],
+    now: started,
+  });
+
+  server.events.on("request:end", () => {
+    const tick = setImmediate(() => {
+      clockTicks.delete(tick);
+
+      mock.timers.tick(5000);
+    });
+
+    clockTicks.add(tick);
+  });
+}
 
 let deleted = false;
 
@@ -62,6 +85,54 @@ if (process.env.TEST_SCENARIO === "forbidden") {
     )
   );
 }
+
+if (
+  ["pending", "interrupt", "default-timeout"].includes(
+    process.env.TEST_SCENARIO ?? ""
+  )
+) {
+  let reads = 0;
+
+  server.use(
+    http.get(
+      "https://ccm.api.commerce.adobe.com/api/v1/tenants/:id/owner/:org",
+      () => {
+        reads += 1;
+
+        if (process.env.TEST_SCENARIO === "interrupt" && reads === 2) {
+          setImmediate(() => {
+            process.kill(process.pid, "SIGINT");
+          });
+        }
+
+        const ready =
+          process.env.TEST_SCENARIO === "default-timeout" &&
+          Date.now() >= started + 360_000;
+
+        return HttpResponse.json({
+          ...tenant,
+          state: ready ? "READY" : "IN_PROGRESS",
+        });
+      }
+    )
+  );
+}
+
+if (process.env.TEST_EXPECT_TOKEN !== undefined) {
+  server.use(
+    http.get(
+      "https://shop.example.com/rest/all/V1/store/storeConfigs",
+      ({ request }) =>
+        HttpResponse.json({
+          authenticated:
+            request.headers.get("authorization") ===
+            `Bearer ${process.env.TEST_EXPECT_TOKEN}`,
+        })
+    )
+  );
+}
+
+server.use(...fixtureHandlers());
 
 const requestLog = process.env.TEST_REQUEST_LOG;
 
@@ -108,4 +179,10 @@ try {
   }
 } finally {
   server.close();
+
+  for (const tick of clockTicks) {
+    clearImmediate(tick);
+  }
+
+  mock.timers.reset();
 }

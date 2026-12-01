@@ -1,13 +1,17 @@
 import type { InferOutput } from "valibot";
 
-import type { metadataSchema, tenantSchema } from "./validation.ts";
+import type { metadataSchema, tenantSchema } from "#source/lib/ccm/validation";
 
+/** Validated canonical resource identity and advertised capabilities from CCM. */
 export type Tenant = InferOutput<typeof tenantSchema>;
 
+/** Organization-aware creation capabilities returned by public CCM metadata. */
 export type Metadata = InferOutput<typeof metadataSchema>;
 
+/** Products supported by standalone instance creation. */
 export type Product = Exclude<Tenant["product"], "CATALOG_LITE">;
 
+/** Metadata-validated input for one standalone creation request. */
 export interface CreateInput {
   name: string;
   description?: string;

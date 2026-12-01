@@ -1,8 +1,9 @@
-import { input, select } from "@inquirer/prompts";
+import { autocomplete, text } from "@clack/prompts";
 import { picklist, safeParse } from "valibot";
 
-import type { CreateInput, Metadata } from "../ccm/types.ts";
-import { InstanceError } from "../cli/error.ts";
+import type { CreateInput, Metadata } from "#source/lib/ccm/types";
+import { InstanceError } from "#source/lib/cli/error";
+import { promptValue, requirePrompt } from "#source/lib/cli/interaction";
 
 interface CreateFlags {
   name?: string;
@@ -16,22 +17,16 @@ interface CreateFlags {
 const requiredInput = async (
   name: string,
   value: string | undefined,
+  json: boolean,
   choices?: string[]
 ) => {
   if (value !== undefined) {
     return value;
   }
 
-  if (!process.stdin.isTTY) {
-    throw new InstanceError(
-      "INPUT_REQUIRED",
-      `Missing --${name}.`,
-      `Pass --${name} explicitly in non-interactive sessions.`,
-      2
-    );
-  }
+  requirePrompt(json, name);
 
-  const context = { output: process.stderr };
+  const context = { output: process.stdout };
 
   if (choices) {
     if (!choices.length) {
@@ -42,19 +37,31 @@ const requiredInput = async (
       );
     }
 
-    return await select(
-      {
+    return promptValue(
+      await autocomplete({
+        ...context,
         message: `Choose ${name}`,
-        choices: choices.map((choice) => ({ value: choice })),
-      },
-      context
+        options: choices.map((choice) => ({ value: choice })),
+      })
     );
   }
 
-  return await input({ message: `Enter ${name}`, required: true }, context);
+  return promptValue(
+    await text({
+      ...context,
+      message: `Enter ${name}`,
+      validate: (answer) =>
+        (answer ?? "").trim() === "" ? `Enter ${name}.` : undefined,
+    })
+  );
 };
 
-export const creationInput = async (flags: CreateFlags, metadata: Metadata) => {
+/** Validate creation input against current metadata, prompting only when permitted. */
+export const creationInput = async (
+  flags: CreateFlags,
+  metadata: Metadata,
+  json = false
+) => {
   const product = safeParse(
     picklist(["COMMERCE_AS_A_CLOUD_SERVICE", "COMMERCE_OPTIMIZER"]),
     flags.product
@@ -69,11 +76,11 @@ export const creationInput = async (flags: CreateFlags, metadata: Metadata) => {
     );
   }
 
-  const suppliedName = await requiredInput("name", flags.name);
+  const suppliedName = await requiredInput("name", flags.name, json);
 
   const name = suppliedName.trim();
 
-  const suppliedType = await requiredInput("type", flags.type, [
+  const suppliedType = await requiredInput("type", flags.type, json, [
     ...new Set(
       metadata.regions
         .filter((region) => region.products.includes(flags.product))
@@ -93,7 +100,7 @@ export const creationInput = async (flags: CreateFlags, metadata: Metadata) => {
     )
     .map((region) => region.code);
 
-  const region = await requiredInput("region", flags.region, regions);
+  const region = await requiredInput("region", flags.region, json, regions);
 
   if (!name || !regions.includes(region)) {
     throw new InstanceError(

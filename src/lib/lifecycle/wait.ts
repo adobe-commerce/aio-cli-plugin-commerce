@@ -1,11 +1,18 @@
-import { setTimeout } from "node:timers/promises";
+import timers from "node:timers/promises";
 
-import type { CcmClient } from "../ccm/client.ts";
-import type { Tenant } from "../ccm/types.ts";
-import { InstanceError } from "../cli/error.ts";
+import type { CcmClient } from "#source/lib/ccm/client";
+import type { Tenant } from "#source/lib/ccm/types";
+import { InstanceError } from "#source/lib/cli/error";
 
 const durationPattern = /^(?<amount>\d+(?:\.\d+)?)(?<unit>ms|s|m|h)$/u;
 
+const isComplete = (operation: "create" | "delete" | "status", state: string) =>
+  operation === "delete"
+    ? state === "DEPROVISIONED"
+    : state === "READY" ||
+      (operation === "status" && state === "DEPROVISIONED");
+
+/** Parse a bounded observation deadline, not a remote operation deadline. */
 export const parseTimeout = (value: string) => {
   const match = durationPattern.exec(value);
   const unit = match?.groups?.unit;
@@ -26,8 +33,8 @@ export const parseTimeout = (value: string) => {
     duration > 2_147_483_647
   ) {
     throw new InstanceError(
-      "INVALID_TIMEOUT",
-      "Invalid wait timeout.",
+      "invalid-timeout",
+      "Invalid follow timeout.",
       "Use a positive duration such as 30s or 20m.",
       2
     );
@@ -36,46 +43,79 @@ export const parseTimeout = (value: string) => {
   return duration;
 };
 
+/** Observe exact tenant identity; only accepted deletion permits a 404 completion. */
 export const waitForTenant = async (
   client: CcmClient,
   initial: Tenant,
   options: {
-    operation: "create" | "delete";
+    operation: "create" | "delete" | "status";
     timeoutMs: number;
     signal?: AbortSignal;
     intervalMs?: number;
+    onCheck?: (instance: Tenant, retry?: number) => void;
   }
 ) => {
-  const deadline = AbortSignal.timeout(options.timeoutMs);
+  const deadline = new AbortController();
+
+  const timer = setTimeout(() => {
+    deadline.abort();
+  }, options.timeoutMs);
 
   const signal = options.signal
-    ? AbortSignal.any([options.signal, deadline])
-    : deadline;
+    ? AbortSignal.any([options.signal, deadline.signal])
+    : deadline.signal;
 
   let latest = initial;
+  let retries = 0;
 
-  const observe: () => Promise<Tenant> = async () => {
-    if (signal.aborted) {
-      throw signal.reason;
-    }
+  const observe: () => Promise<{
+    instance: Tenant;
+    completed: boolean;
+    timedOut: boolean;
+  }> = async () => {
+    signal.throwIfAborted();
 
     try {
       latest = await client.get(initial.tenantId, signal);
+
+      retries = 0;
     } catch (error) {
+      if (signal.aborted) {
+        throw error;
+      }
+
       if (
         options.operation === "delete" &&
         error instanceof InstanceError &&
-        error.code === "CCM_404"
+        error.status === 404
       ) {
-        return { ...latest, state: "DEPROVISIONED" };
-      }
+        latest = { ...latest, state: "DEPROVISIONED" };
+      } else if (
+        error instanceof InstanceError &&
+        error.retryable &&
+        retries < 3
+      ) {
+        retries += 1;
 
-      throw error;
+        options.onCheck?.(latest, retries);
+
+        await timers.setTimeout(
+          Math.min(error.retryAfterMs ?? 1000 * 2 ** (retries - 1), 30_000),
+          undefined,
+          { signal }
+        );
+
+        return await observe();
+      } else {
+        throw error;
+      }
     }
+
+    options.onCheck?.(latest);
 
     if (latest.state === "ERROR") {
       throw new InstanceError(
-        "OPERATION_FAILED",
+        "operation-failed",
         "The instance operation failed.",
         "Inspect this exact instance before retrying.",
         1,
@@ -83,30 +123,51 @@ export const waitForTenant = async (
       );
     }
 
-    const complete = options.operation === "create" ? "READY" : "DEPROVISIONED";
-
-    if (latest.state === complete) {
-      return latest;
+    if (isComplete(options.operation, latest.state)) {
+      return { instance: latest, completed: true, timedOut: false };
     }
 
-    await setTimeout(options.intervalMs ?? 5000, undefined, { signal });
+    await timers.setTimeout(options.intervalMs ?? 5000, undefined, { signal });
 
     return await observe();
   };
 
   try {
+    if (options.operation !== "delete" && initial.state === "ERROR") {
+      throw new InstanceError(
+        "operation-failed",
+        "The instance operation failed.",
+        "Inspect this exact instance before retrying.",
+        1,
+        { instance: initial }
+      );
+    }
+
+    if (
+      options.operation !== "delete" &&
+      isComplete(options.operation, initial.state)
+    ) {
+      return { instance: initial, completed: true, timedOut: false };
+    }
+
     return await observe();
   } catch (error) {
-    if (signal.aborted) {
+    if (options.signal?.aborted === true) {
       throw new InstanceError(
-        deadline.aborted ? "WAIT_TIMEOUT" : "WAIT_CANCELLED",
-        "Stopped waiting; the remote operation was not cancelled.",
-        "Use the returned tenant ID to reconcile the instance before retrying.",
-        4,
+        "follow-cancelled",
+        "Stopped following; the remote operation continues.",
+        "Inspect this instance before resubmitting a mutation.",
+        130,
         { instance: latest }
       );
     }
 
+    if (deadline.signal.aborted) {
+      return { instance: latest, completed: false, timedOut: true };
+    }
+
     throw error;
+  } finally {
+    clearTimeout(timer);
   }
 };

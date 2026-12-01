@@ -1,10 +1,12 @@
 import { Flags } from "@oclif/core";
 
-import { CcmClient, tenantBaseUrl } from "../../../lib/ccm/client.ts";
-import { InstanceCommand, instanceFlag } from "../../../lib/cli/command.ts";
-import { normalizeBaseUrl } from "../../../lib/context/url.ts";
+import { CcmClient, tenantBaseUrl } from "#source/lib/ccm/client";
+import { InstanceCommand, instanceFlag } from "#source/lib/cli/command";
+import { normalizeBaseUrl } from "#source/lib/context/url";
 
+/** Discover current-org instances without resolving or changing a default. */
 export default class List extends InstanceCommand {
+  static override enableJsonFlag = true;
   static override description =
     "List Commerce instances in the current organization";
   static override aliases = ["commerce:instance:ls"];
@@ -44,6 +46,6 @@ export default class List extends InstanceCommand {
         ? tenants
         : tenants.filter((tenant) => tenantBaseUrl(tenant) === filter);
 
-    this.output({ instances }, flags.json);
+    return this.output({ instances });
   }
 }

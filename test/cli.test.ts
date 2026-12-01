@@ -1,40 +1,9 @@
-import { spawnSync } from "node:child_process";
-import {
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  rmdirSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
 import config from "@adobe/aio-lib-core-config";
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { tenant } from "./ccm.fixture.ts";
-
-interface Scenario {
-  name: string;
-  steps: { command: string; args: string[]; scenario?: string }[];
-  prepare?: () => void;
-  local?: boolean;
-  expected: object;
-}
-
-const fixture = fileURLToPath(new URL("cli.fixture.ts", import.meta.url));
-
-interface Receipt {
-  code: number | null;
-  output: unknown;
-  stderr: string;
-  requests: string;
-  mutations: number;
-  configChanged: boolean;
-}
-
-const mutationPattern = /^(?:POST|DELETE) /gmu;
+import { runScenario } from "./cli.test-utils.ts";
+import type { Scenario } from "./cli.test-utils.ts";
 
 const createArgs = ["--name", "new", "--type", "sandbox", "--region", "NA"];
 
@@ -97,14 +66,14 @@ const scenarios: Scenario[] = [
     steps: [{ command: "use", args: [] }],
     expected: {
       code: 2,
-      output: { error: { code: "INSTANCE_REQUIRED" } },
+      output: { error: { code: "missing-input" } },
       requests: "",
     },
   },
   {
     name: "selection rejects IDs and names",
     steps: [{ command: "use", args: ["--instance", "tenant-id"] }],
-    expected: { code: 2, output: { error: { code: "INVALID_INSTANCE_URL" } } },
+    expected: { code: 2, output: { error: { code: "invalid-instance-url" } } },
   },
   {
     name: "selection rejects a GraphQL endpoint without writes",
@@ -116,7 +85,7 @@ const scenarios: Scenario[] = [
     ],
     expected: {
       code: 2,
-      output: { error: { code: "INVALID_INSTANCE_URL" } },
+      output: { error: { code: "invalid-instance-url" } },
       configChanged: false,
       requests: "",
     },
@@ -134,7 +103,7 @@ const scenarios: Scenario[] = [
     ],
     expected: {
       code: 2,
-      output: { error: { code: "INVALID_INSTANCE_URL" } },
+      output: { error: { code: "invalid-instance-url" } },
       configChanged: false,
       requests: "",
     },
@@ -150,7 +119,7 @@ const scenarios: Scenario[] = [
     steps: [{ command: "http", args: ["GET", "products"] }],
     expected: {
       code: 2,
-      output: { error: { code: "INVALID_INSTANCE_URL" } },
+      output: { error: { code: "invalid-instance-url" } },
       configChanged: false,
       requests: "",
     },
@@ -166,7 +135,7 @@ const scenarios: Scenario[] = [
     steps: [{ command: "http", args: ["GET", "products"] }],
     expected: {
       code: 2,
-      output: { error: { code: "INVALID_INSTANCE_URL" } },
+      output: { error: { code: "invalid-instance-url" } },
       configChanged: false,
       requests: "",
     },
@@ -207,7 +176,10 @@ const scenarios: Scenario[] = [
   {
     name: "creation waits for READY and preserves the global default",
     steps: [
-      { command: "create", args: [...createArgs, "--wait", "--timeout", "1s"] },
+      {
+        command: "create",
+        args: [...createArgs, "--follow", "--timeout", "1s"],
+      },
     ],
     expected: {
       code: 0,
@@ -221,7 +193,7 @@ const scenarios: Scenario[] = [
     steps: [{ command: "create", args: ["--name", "new"] }],
     expected: {
       code: 2,
-      output: { error: { code: "INPUT_REQUIRED" } },
+      output: { error: { code: "missing-input" } },
       mutations: 0,
     },
   },
@@ -230,7 +202,7 @@ const scenarios: Scenario[] = [
     steps: [{ command: "delete", args: [...targetArgs, "--dry-run"] }],
     expected: {
       code: 0,
-      output: { dryRun: true, instance: { tenantId: tenant.tenantId } },
+      output: { dryRun: true, target: { instance: { id: tenant.tenantId } } },
       mutations: 0,
       configChanged: false,
     },
@@ -240,7 +212,7 @@ const scenarios: Scenario[] = [
     steps: [{ command: "delete", args: targetArgs }],
     expected: {
       code: 2,
-      output: { error: { code: "CONFIRMATION_REQUIRED" } },
+      output: { error: { code: "confirmation-required" } },
       mutations: 0,
     },
   },
@@ -287,7 +259,7 @@ const scenarios: Scenario[] = [
     },
   },
   {
-    name: "GraphQL preview needs no token or network",
+    name: "GraphQL preview requires authentication without sending a mutation",
     prepare: () => {
       config.delete("ims");
     },
@@ -303,8 +275,8 @@ const scenarios: Scenario[] = [
       },
     ],
     expected: {
-      code: 0,
-      output: { dryRun: true, graphql: true },
+      code: 1,
+      output: { error: { code: "not-logged-in" } },
       requests: "",
       configChanged: false,
     },
@@ -340,7 +312,7 @@ const scenarios: Scenario[] = [
     steps: [{ command: "list", args: [] }],
     expected: {
       code: 1,
-      output: { error: { code: "LOGIN_REQUIRED" } },
+      output: { error: { code: "not-logged-in" } },
       requests: "",
     },
   },
@@ -354,7 +326,10 @@ const scenarios: Scenario[] = [
     ],
     expected: {
       code: 0,
-      output: { dryRun: true, request: { product: "COMMERCE_OPTIMIZER" } },
+      output: {
+        dryRun: true,
+        changes: [{ request: { product: "COMMERCE_OPTIMIZER" } }],
+      },
       mutations: 0,
     },
   },
@@ -363,7 +338,7 @@ const scenarios: Scenario[] = [
     steps: [
       {
         command: "delete",
-        args: [...targetArgs, "--yes", "--wait", "--timeout", "1s"],
+        args: [...targetArgs, "--yes", "--follow", "--timeout", "1s"],
         scenario: "delete-wait",
       },
     ],
@@ -383,7 +358,7 @@ const scenarios: Scenario[] = [
     steps: [{ command: "where", args: targetArgs }],
     expected: {
       code: 2,
-      output: { error: { code: "COMMAND_FAILED" } },
+      output: { error: { code: "invalid-input" } },
       requests: "",
     },
   },
@@ -392,85 +367,14 @@ const scenarios: Scenario[] = [
     steps: [{ command: "create", args: targetArgs }],
     expected: {
       code: 2,
-      output: { error: { code: "COMMAND_FAILED" } },
+      output: { error: { code: "invalid-input" } },
       requests: "",
     },
   },
 ];
 
 describe.each(scenarios)("$name", (scenario) => {
-  let directory = "";
-
-  let actual: Receipt | undefined;
-
-  beforeEach(() => {
-    directory = mkdtempSync(path.join(tmpdir(), "commerce-cli-test-"));
-
-    const requestFile = path.join(directory, "requests");
-
-    writeFileSync(requestFile, "");
-
-    scenario.prepare?.();
-
-    if (scenario.local === true) {
-      writeFileSync(
-        path.join(directory, ".aio"),
-        JSON.stringify({
-          console: { org: { id: 67_890, code: "local@AdobeOrg" } },
-          commerce: {
-            instance: {
-              orgId: "local@AdobeOrg",
-              baseUrl: "https://local.example.com",
-            },
-          },
-        })
-      );
-    }
-
-    const configFile = String(process.env.AIO_CONFIG_FILE);
-
-    const before = readFileSync(configFile, "utf-8");
-
-    for (const step of scenario.steps) {
-      const result = spawnSync(
-        process.execPath,
-        [fixture, step.command, ...step.args, "--json"],
-        {
-          cwd: directory,
-          env: {
-            ...process.env,
-            TEST_REQUEST_LOG: requestFile,
-            TEST_SCENARIO: step.scenario,
-          },
-          encoding: "utf-8",
-        }
-      );
-
-      const output: unknown =
-        result.stdout.trim() === "" ? null : JSON.parse(result.stdout);
-
-      const requests = readFileSync(requestFile, "utf-8");
-
-      actual = {
-        code: result.status,
-        output,
-        stderr: result.stderr,
-        requests,
-        mutations: requests.match(mutationPattern)?.length ?? 0,
-        configChanged: readFileSync(configFile, "utf-8") !== before,
-      };
-    }
-  });
-
-  afterEach(() => {
-    rmSync(path.join(directory, "requests"), { force: true });
-
-    rmSync(path.join(directory, ".aio"), { force: true });
-
-    rmdirSync(directory);
-  });
-
   it("matches the expected CLI behavior", () => {
-    expect(actual).toMatchObject(scenario.expected);
+    expect(runScenario(scenario)).toMatchObject(scenario.expected);
   });
 });

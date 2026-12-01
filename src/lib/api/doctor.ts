@@ -1,9 +1,9 @@
 import * as v from "valibot";
 
-import type { Tenant } from "../ccm/types.ts";
-import { InstanceError } from "../cli/error.ts";
-import { normalizeBaseUrl } from "../context/url.ts";
-import { executeRequest } from "./request.ts";
+import { executeRequest } from "#source/lib/api/request";
+import type { Tenant } from "#source/lib/ccm/types";
+import { InstanceError } from "#source/lib/cli/error";
+import { normalizeBaseUrl } from "#source/lib/context/url";
 
 const checkSchema = v.picklist(["graphql", "rest", "admin", "assets"]);
 
@@ -16,6 +16,7 @@ interface Target {
 
 const defaultChecks: Check[] = ["graphql", "rest", "admin", "assets"];
 
+/** Validate the requested read-only diagnostic capabilities. */
 export const parseChecks = (value?: string) => {
   if (value === undefined) {
     return defaultChecks;
@@ -141,6 +142,7 @@ const probe = async (name: Check, target: Target) => {
   }
 };
 
+/** Probe only supported read-only endpoints without configuration or repairs. */
 export const runDoctor = async (target: Target, checks: Check[]) => ({
   checks: await Promise.all(
     checks.map(async (check) => await probe(check, target))

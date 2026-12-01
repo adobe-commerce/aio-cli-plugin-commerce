@@ -9,9 +9,10 @@ import {
   trim,
 } from "valibot";
 
-import { InstanceError } from "../cli/error.ts";
-import { normalizeBaseUrl } from "./url.ts";
+import { InstanceError } from "#source/lib/cli/error";
+import { normalizeBaseUrl } from "#source/lib/context/url";
 
+/** A URL-only global selection guarded by the selected Console organization. */
 export interface InstanceContext {
   orgId: string;
   baseUrl: string;
@@ -23,6 +24,7 @@ const orgSchema = pipe(string(), trim(), nonEmpty());
 
 const contextSchema = object({ orgId: orgSchema, baseUrl: string() });
 
+/** Read the global IMS organization, never the numeric Console identifier. */
 export const getOrgId = () => {
   const parsed = safeParse(orgSchema, config.get("console.org.code", "global"));
 
@@ -38,6 +40,7 @@ export const getOrgId = () => {
   return parsed.output;
 };
 
+/** Read and validate saved global context without enforcing current ownership. */
 export const readInstance = () => {
   const stored = config.get(instanceKey, "global");
 
@@ -58,6 +61,7 @@ export const readInstance = () => {
     : { orgId: value.orgId, baseUrl: normalizeBaseUrl(value.baseUrl) };
 };
 
+/** Read the default only when its organization matches the current selection. */
 export const getInstance = () => {
   const stored = readInstance();
 
@@ -72,6 +76,7 @@ export const getInstance = () => {
   return stored;
 };
 
+/** Save a normalized root globally without modifying project configuration. */
 export const setInstance = (baseUrl: string) => {
   const value = { orgId: getOrgId(), baseUrl: normalizeBaseUrl(baseUrl) };
 
@@ -80,6 +85,7 @@ export const setInstance = (baseUrl: string) => {
   return value;
 };
 
+/** Remove only the global instance default. */
 export const clearInstance = () => {
   config.delete(instanceKey, false);
 };
