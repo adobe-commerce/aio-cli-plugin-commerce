@@ -48,5 +48,5 @@ if (action === "write") {
 } else if (action === "remove") {
   rmSync(file, { force: true });
 } else {
-  throw new Error("Usage: node tooling/manifest.ts write | remove");
+  throw new Error("Usage: node scripts/manifest.ts write | remove");
 }

@@ -22,8 +22,8 @@
   },
   "scripts": {
     "build": "vp pack",
-    "postpack": "node tooling/manifest.ts remove",
-    "prepack": "node tooling/manifest.ts write",
+    "postpack": "node scripts/manifest.ts remove",
+    "prepack": "node scripts/manifest.ts write",
     "lint": "vp lint",
     "format": "vp fmt",
     "check": "vp check && vp test run",

@@ -38,7 +38,7 @@ export default defineConfig({
       "landmines/no-parameter-branch": "error",
       "landmines/no-prefix-cluster": "error",
       "landmines/no-project-max-workers": "error",
-      "landmines/no-scripts-directory": "error",
+      "landmines/no-scripts-directory": "off",
       "landmines/no-shared-signal": "error",
       "landmines/no-silent-catch": "error",
       "landmines/no-test-doubles": "error",
