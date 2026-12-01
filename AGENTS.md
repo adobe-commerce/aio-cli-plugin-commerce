@@ -1,6 +1,6 @@
 # AGENTS.md
 
-`@adobe/aio-cli-plugin-commerce` is the facade of the `aio commerce` CLI, an oclif plugin for the Adobe I/O CLI. It owns `aio commerce instance` and pulls in the other `aio commerce` plugins. `CONVENTIONS.md` is the contract every `aio commerce` plugin and command follows, where it applies.
+`@adobe/aio-cli-plugin-commerce` is the facade of the `aio commerce` CLI, an oclif plugin for the Adobe I/O CLI. It owns `aio commerce instance` and pulls in the other `aio commerce` plugins. `docs/codebase/conventions.md` is the contract every `aio commerce` plugin and command follows, where it applies.
 
 ## Commands
 
@@ -12,7 +12,7 @@
 
 ## Rules the linter won't catch
 
-- Read `CONVENTIONS.md` before you add or change a command, and follow it for flags, exit codes, errors, `--json`, prompts and output. If it doesn't cover a case, raise the gap instead of inventing a rule. A change to it changes what every `aio commerce` plugin must do.
+- Read `docs/codebase/conventions.md` before you add or change a command, and follow it for flags, exit codes, errors, `--json`, prompts and output. If it doesn't cover a case, raise the gap instead of inventing a rule. A change to it changes what every `aio commerce` plugin must do.
 - Plugins don't import from each other, and there is no shared package. Each plugin applies the conventions in its own code.
 - Imports inside the package use the `#source/*` alias.
 - Exported symbols get JSDoc. Line comments are only for quirks of external systems (aio, oclif, IMS, CCM) and invariants the code can't show.
@@ -33,7 +33,7 @@
 
 ## Boundaries
 
-- Ask before you add a dependency, change `CONVENTIONS.md`, change the lint rules, or touch release or CI config.
+- Ask before you add a dependency, change `docs/codebase/conventions.md`, change the lint rules, or touch release or CI config.
 - Never put tokens, IMS credentials or org ids in code, tests or fixtures.
 
 ## Writing
