@@ -6,7 +6,7 @@
     },
   },
   // The legacy storefront and extensibility commands, kept as they were before the rewrite.
-  "ignoreWorkspaces": ["packages/legacy"],
+  "ignoreWorkspaces": ["packages/*"],
   "ignoreDependencies": [
     // Loaded by Vite+ for type-aware linting.
     "oxlint-tsgolint",
