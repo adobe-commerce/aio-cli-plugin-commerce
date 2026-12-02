@@ -1,4 +1,4 @@
-import ims from '@adobe/aio-lib-ims-legacy'
+import ims from '@adobe/aio-lib-ims'
 import { promptSelect } from '../prompt/prompt.js'
 import config from '@adobe/aio-lib-core-config'
 import Logger from '@adobe/aio-lib-core-logging'

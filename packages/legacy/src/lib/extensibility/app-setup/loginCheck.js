@@ -9,7 +9,7 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import ims from '@adobe/aio-lib-ims-legacy'
+import ims from '@adobe/aio-lib-ims'
 import Logger from '@adobe/aio-lib-core-logging'
 import { createSpinner } from '../spinner.js'
 

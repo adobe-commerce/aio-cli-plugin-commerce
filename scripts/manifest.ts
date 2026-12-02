@@ -10,9 +10,9 @@
  * governing permissions and limitations under the License.
  */
 
-// Writes oclif.manifest.json from the build, as `oclif manifest` does, or
-// removes it. prepack writes it so a pack carries it, and postpack removes it,
-// so a linked checkout never loads a stale one.
+// Writes oclif.manifest.json for the package in the current directory, as
+// `oclif manifest` does, or removes it. Each package's prepack writes it so a
+// pack carries it, and postpack removes it, so a checkout never loads a stale one.
 
 import { rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -20,10 +20,10 @@ import process from "node:process";
 
 import { Plugin, settings } from "@oclif/core";
 
-const root = path.resolve(import.meta.dirname, "..");
+const root = process.cwd();
 const file = path.join(root, "oclif.manifest.json");
 
-/** Builds the manifest from the build and writes it into the package's folder. */
+/** Builds the manifest from the package's commands and writes it into its folder. */
 const write = async () => {
   // UPSTREAM: oclif 4.14 looks up each command's TypeScript source through the tsconfig when NODE_ENV is development or test; the tarball holds only dist.
   settings.enableAutoTranspile = false;

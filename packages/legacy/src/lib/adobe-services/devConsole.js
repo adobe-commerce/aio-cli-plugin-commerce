@@ -1,9 +1,9 @@
-import IMSLib from '@adobe/aio-lib-ims-legacy'
+import IMSLib from '@adobe/aio-lib-ims'
 import ConsoleLib from '@adobe/aio-cli-lib-console'
 import EnvLib from '@adobe/aio-lib-env'
 import Logger from '@adobe/aio-lib-core-logging'
 import Config from '@adobe/aio-lib-core-config'
-import IMSContext from '@adobe/aio-lib-ims-legacy/src/context.js'
+import IMSContext from '@adobe/aio-lib-ims/src/context.js'
 import CONSTANTS from './constants.js'
 
 const { getToken, context } = IMSLib

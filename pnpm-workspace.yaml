@@ -1,3 +1,5 @@
+packages:
+  - packages/*
 allowBuilds:
   "@scarf/scarf": false
   "@tree-sitter-grammars/tree-sitter-yaml": false

@@ -11,6 +11,11 @@
 - `pnpm exec vp fmt <files>` formats; `pnpm exec vp test run <path>` runs some tests.
 - `pnpm build` writes the commands to `dist/`. `./bin/dev.js commerce ...` runs the CLI from source.
 - Validate local installation through packed tarballs with `pnpm run local:install`. Never use `aio plugins link`.
+- `pnpm run pack` makes the tarball to publish. A plain `pnpm pack` leaves out the legacy plugin.
+
+## Legacy plugin
+
+`packages/legacy` holds the storefront and extensibility commands from 0.9, kept as they were. It is a separate oclif plugin with its own dependencies, listed in this package's `oclif.plugins`. It is never published: `scripts/pack.ts` bundles it, with its dependencies, into this package's tarball. The lint, format and test rules here don't apply to it. Don't move code between it and `src/`.
 
 ## Changesets
 

@@ -189,10 +189,10 @@ try {
       ...pjson,
       oclif: {
         ...pjson.oclif,
-        // Config.load would otherwise glob-import every command under dist/commands to build
-        // its index, which is slow once the legacy commands pull in jsdom and
-        // aio-cli-lib-console.
+        // Load only this command: without these, Config.load imports every command under
+        // dist/commands and the legacy plugin's commands to build its index, which is slow.
         commands: undefined,
+        plugins: undefined,
         topicSeparator: " ",
       },
     },

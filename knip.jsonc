@@ -1,12 +1,16 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["bin/*.js", "src/commands/**/*.ts", "src/commands/**/*.js"],
+  "workspaces": {
+    ".": {
+      "entry": ["bin/*.js", "src/commands/**/*.ts"],
+    },
+  },
+  // The legacy storefront and extensibility commands, kept as they were before the rewrite.
+  "ignoreWorkspaces": ["packages/legacy"],
   "ignoreDependencies": [
     // Loaded by Vite+ for type-aware linting.
     "oxlint-tsgolint",
   ],
-  // Legacy storefront code, kept as it was; some of its exports are unused.
-  "ignoreIssues": { "src/lib/storefront/mesh.js": ["exports"] },
   // Supplied by the developer's Adobe I/O CLI installation.
   "ignoreBinaries": ["aio"],
 }

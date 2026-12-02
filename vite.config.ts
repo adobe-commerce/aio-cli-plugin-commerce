@@ -24,10 +24,8 @@ export default defineConfig({
       "bin/**",
       "CHANGELOG.md",
       "CODE_OF_CONDUCT.md",
-      // Legacy storefront and extensibility code, kept as it was before the rewrite.
-      "src/**/*.js",
-      "src/lib/extensibility/*.json",
-      "test/**/*.js",
+      // The legacy storefront and extensibility commands, kept as they were before the rewrite.
+      "packages/**",
     ],
   },
   lint: {
@@ -35,9 +33,8 @@ export default defineConfig({
     extends: [core, vitest, antiSlop],
     ignorePatterns: [
       ...(core.ignorePatterns ?? []),
-      // Legacy storefront and extensibility code, kept as it was before the rewrite.
-      "src/**/*.js",
-      "test/**/*.js",
+      // The legacy storefront and extensibility commands, kept as they were before the rewrite.
+      "packages/**",
     ],
     jsPlugins: [
       { name: "landmines", specifier: "@interfere/landmines" },
@@ -80,7 +77,7 @@ export default defineConfig({
   },
   pack: {
     dts: false,
-    entry: ["./src/commands/**/*.ts", "./src/commands/**/*.js"],
+    entry: ["./src/commands/**/*.ts"],
     failOnWarn: "ci-only",
     format: "esm",
     outDir: "./dist",
@@ -90,6 +87,7 @@ export default defineConfig({
     unbundle: true,
   },
   test: {
+    dir: "./test",
     setupFiles: ["./test/fixtures/setup.test-utils.ts"],
   },
 });
