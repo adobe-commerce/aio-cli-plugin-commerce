@@ -233,5 +233,5 @@ AppSetupCommand.examples = [
   '$ aio commerce extensibility app-setup -s checkout-totals-collector -n totals-collector-app -a Cursor -p npm',
   '$ aio commerce extensibility app-setup -s aem-boilerplate-commerce -n storefront -a Cursor',
   '$ aio commerce extensibility app-setup -s aem-boilerplate-commerce -n storefront -a Cursor --instance https://example.api.commerce.adobe.com/tenant/graphql',
-  '$ aio commerce extensibility app-setup -s aem-boilerplate-commerce -n storefront -a Cursor --instance-name "My Commerce Instance"',
+  '$ aio commerce extensibility app-setup -s aem-boilerplate-commerce -n storefront -a Cursor --instance-name "My Commerce Instance"'
 ]
