@@ -24,9 +24,11 @@
 - Integration tests by default: run the real command and mock only what the plugin doesn't own. That is the network (msw), environment variables (`vi.stubEnv`), aio's config (its `AIO_*` environment variables, or `AIO_CONFIG_FILE` pointing at a temporary file for writes), the file system (a temporary directory) and the clock (fake timers). Don't mock our own modules or the libraries we use.
 - Unit tests only for code that needs no mocks at all, such as a parser.
 - No tautological tests: no constant checked against itself, no `toBeDefined()` on something just built, no mock that returns what the test told it to, nothing the types already guarantee.
-- One test per distinct behavior. Test shared behavior, such as error output and exit codes, once, not again for each command.
+- One test per distinct behavior. Test shared behavior, such as error output and exit codes, once, not again for each command. Extend an existing test before you add a new one.
+- Assert behavior, not prose. Check what a caller or a script relies on: the exit code, the error code, the `--json` document, files written, requests sent. Never match a human sentence; rewording a message must not fail a test. When the human output is the behavior, assert the stable fact in it (an id, a path, a code). Test formatting code with literal inputs and outputs of its own.
 - Take expected values from literals or the spec, never from a computation that mirrors the code.
 - A new test for a bug must fail without the fix.
+- Fixtures: content big enough to be a file (a real API response, a config, a generated output) lives in `test/fixtures/`. Small content stays inline in the test; write multi-line text as an array of lines joined with `"\n"`.
 - Import test helpers from `vite-plus/test`.
 
 ## Lint limits (@interfere/landmines)
