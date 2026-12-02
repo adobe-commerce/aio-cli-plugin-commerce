@@ -4,6 +4,10 @@ Thanks for choosing to contribute!
 
 The following are a set of guidelines to follow when contributing to this project.
 
+## Commerce workflows
+
+Contributions can add or improve Commerce use cases across the `aio commerce` namespace. Instance management is one command family, not the boundary of this project. Follow the [shared CLI conventions](docs/codebase/conventions.md) when developing any command family.
+
 ## Code Of Conduct
 
 This project adheres to the Adobe [code of conduct](CODE_OF_CONDUCT.md). By participating, you are expected to uphold this code. Please report unacceptable behavior to [Grp-opensourceoffice@adobe.com](mailto:Grp-opensourceoffice@adobe.com).

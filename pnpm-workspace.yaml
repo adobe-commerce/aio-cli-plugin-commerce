@@ -1,2 +1,3 @@
-overrides:
-  "@adobe/aio-cli-plugin-commerce-app": link:../aio-commerce-sdk/cli/aio-cli-plugin-commerce-app
+packages: []
+allowBuilds:
+  msw: true

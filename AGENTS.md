@@ -1,6 +1,8 @@
 # AGENTS.md
 
-`@adobe/aio-cli-plugin-commerce` is the facade of the `aio commerce` CLI, an oclif plugin for the Adobe I/O CLI. It owns `aio commerce instance` and pulls in the other `aio commerce` plugins. `docs/codebase/conventions.md` is the contract every `aio commerce` plugin and command follows, where it applies.
+`@adobe/aio-cli-plugin-commerce` extends the Adobe I/O CLI with Commerce use cases under `aio commerce`. Keep its scope broader than instance management: documentation must distinguish the package's purpose from the command families currently implemented.
+
+`docs/codebase/conventions.md` is the contract every `aio commerce` plugin and command family follows, where it applies.
 
 ## Commands
 
@@ -8,7 +10,7 @@
 - `pnpm check`: format check, lint, type check and all tests (Vite+). It must exit 0 before every commit. Check the exit code, not the test count.
 - `pnpm exec vp fmt <files>` formats; `pnpm exec vp test run <path>` runs some tests.
 - `pnpm build` writes the commands to `dist/`. `./bin/dev.js commerce ...` runs the CLI from source.
-- `pnpm run local:install` installs both plugins into `aio` from packed tarballs, as a user gets them. Run it again after every change. Never use `aio plugins link`.
+- Validate local installation through packed tarballs with `pnpm run local:install`. Do not assume sibling plugin checkouts or install unrelated Commerce plugins. Never use `aio plugins link`.
 
 ## Rules the linter won't catch
 

@@ -1,0 +1,113 @@
+import type { Options } from "ky";
+
+import { CommandError } from "#source/lib/cli/error";
+import type { CommerceCloudManagerHttpClient } from "#source/lib/commerce-cloud-manager/http-client";
+import {
+  listingSchema,
+  metadataSchema,
+  tenantSchema,
+} from "#source/lib/commerce-cloud-manager/schema";
+import type { CreateInput } from "#source/lib/commerce-cloud-manager/types";
+
+/** Lists the tenants owned by an organization, including pending ones without URLs. */
+export const listTenants = async (
+  httpClient: CommerceCloudManagerHttpClient,
+  params: { ownerId: string; product?: string; state?: string },
+  options?: Options
+) => {
+  const searchParams = new URLSearchParams();
+
+  if (params.product !== undefined) {
+    searchParams.set("product", params.product);
+  }
+
+  if (params.state !== undefined) {
+    searchParams.set("state", params.state);
+  }
+
+  const result = await httpClient
+    .get(`tenants/owner/${encodeURIComponent(params.ownerId)}`, {
+      ...options,
+      searchParams,
+    })
+    .json(listingSchema);
+
+  if (result.tenants.some((tenant) => tenant.ownerId !== params.ownerId)) {
+    throw new CommandError(
+      "CCM_ORG_MISMATCH",
+      "CCM returned resources for another organization.",
+      "Verify your aio login and Console organization."
+    );
+  }
+
+  return result;
+};
+
+/** Reads one owner-scoped tenant and verifies its identity. */
+export const getTenant = async (
+  httpClient: CommerceCloudManagerHttpClient,
+  params: { ownerId: string; tenantId: string },
+  options?: Options
+) => {
+  const result = await httpClient
+    .get(
+      `tenants/${encodeURIComponent(params.tenantId)}/owner/${encodeURIComponent(params.ownerId)}`,
+      options
+    )
+    .json(tenantSchema);
+
+  if (
+    result.ownerId !== params.ownerId ||
+    result.tenantId !== params.tenantId
+  ) {
+    throw new CommandError(
+      "CCM_TARGET_MISMATCH",
+      "CCM returned a different instance or organization.",
+      "Verify your aio login and selected instance."
+    );
+  }
+
+  return result;
+};
+
+/** Reads the region, product, environment and data-pack compatibility metadata. */
+export const getMetadata = async (
+  httpClient: CommerceCloudManagerHttpClient,
+  options?: Options
+) => await httpClient.get("metadata", options).json(metadataSchema);
+
+/** Submits one standalone tenant creation for an organization. */
+export const createTenant = async (
+  httpClient: CommerceCloudManagerHttpClient,
+  params: { ownerId: string; input: CreateInput },
+  options?: Options
+) => {
+  const result = await httpClient
+    .post(`tenants/owner/${encodeURIComponent(params.ownerId)}`, {
+      ...options,
+      json: params.input,
+    })
+    .json(tenantSchema);
+
+  if (result.ownerId !== params.ownerId) {
+    throw new CommandError(
+      "CCM_ORG_MISMATCH",
+      "CCM returned a created resource for another organization.",
+      "Reconcile the submitted creation before retrying."
+    );
+  }
+
+  return result;
+};
+
+/** Submits the deletion of one tenant; acceptance does not mean completion. */
+export const deleteTenant = async (
+  httpClient: CommerceCloudManagerHttpClient,
+  params: { tenantId: string },
+  options?: Options
+) => {
+  await httpClient.delete(
+    `tenants/${encodeURIComponent(params.tenantId)}`,
+    options
+  );
+};
