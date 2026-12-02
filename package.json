@@ -27,6 +27,8 @@
     "lint": "vp lint",
     "format": "vp fmt",
     "check": "vp check && vp test run",
+    "knip": "knip",
+    "publint": "publint --pack pnpm",
     "pack": "pnpm pack --pack-destination .local-testing",
     "local:install": "pnpm build && pnpm run pack && aio plugins install file:$PWD/.local-testing/adobe-aio-cli-plugin-commerce-0.0.0.tgz"
   },
@@ -46,8 +48,10 @@
   "devDependencies": {
     "@interfere/landmines": "0.3.1",
     "@types/node": "24.19.4",
+    "knip": "6.49.0",
     "msw": "^2.14.6",
     "oxlint-tsgolint": "7.0.2008",
+    "publint": "^0.3.25",
     "typescript": "7.0.2",
     "ultracite": "8.3.1",
     "vite-plus": "1.8.0"

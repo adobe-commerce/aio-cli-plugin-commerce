@@ -3,7 +3,7 @@ import ky from "ky";
 import type { KyInstance, KyRequest, Options } from "ky";
 
 /** Supplies the headers that authenticate each Commerce Cloud Manager request. */
-export interface CommerceCloudManagerAuth {
+interface CommerceCloudManagerAuth {
   /** Called before every request, so a long follow always sends a fresh IMS user token. */
   getHeaders: () => Promise<Record<string, string>>;
 }
