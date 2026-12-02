@@ -1,5 +1,5 @@
 {
-  "name": "@adobe/aio-cli-plugin-commerce-storefront",
+  "name": "@adobe-commerce/aio-cli-plugin-commerce-storefront",
   "version": "0.0.0",
   "private": true,
   "description": "The storefront commands from aio-cli-plugin-commerce 0.9, kept as they were",

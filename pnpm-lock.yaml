@@ -8,12 +8,12 @@ importers:
 
   .:
     dependencies:
-      '@adobe/aio-cli-plugin-commerce-extensibility':
+      '@adobe-commerce/aio-cli-plugin-commerce-extensibility':
         specifier: workspace:*
-        version: link:packages/extensibility
-      '@adobe/aio-cli-plugin-commerce-storefront':
+        version: link:packages/aio-cli-plugin-commerce-extensibility
+      '@adobe-commerce/aio-cli-plugin-commerce-storefront':
         specifier: workspace:*
-        version: link:packages/storefront
+        version: link:packages/aio-cli-plugin-commerce-storefront
       '@adobe/aio-commerce-lib-api':
         specifier: ^1.5.0
         version: 1.5.0(typescript@7.0.2)
@@ -82,7 +82,7 @@ importers:
         specifier: 1.8.0
         version: 1.8.0(@types/node@24.19.4)(@vitest/ui@5.1.1)(jiti@2.7.0)(jsdom@25.0.1)(msw@2.15.0(@types/node@24.19.4)(typescript@7.0.2))(oxlint-tsgolint@7.0.2008)(publint@0.3.25)(typescript@7.0.2)(yaml@2.9.1)
 
-  packages/extensibility:
+  packages/aio-cli-plugin-commerce-extensibility:
     dependencies:
       '@adobe/aio-cli-lib-console':
         specifier: ^5.2.0
@@ -113,7 +113,7 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@24.19.4)(@vitest/browser-preview@5.1.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@24.19.4)(jiti@2.7.0)(publint@0.3.25)(typescript@7.0.2)(yaml@2.9.1))(msw@2.15.0(@types/node@24.19.4)(typescript@7.0.2))(vitest@5.1.1))(@vitest/ui@5.1.1(vitest@5.1.1))(jsdom@25.0.1)(msw@2.15.0(@types/node@24.19.4)(typescript@7.0.2))(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1))
 
-  packages/storefront:
+  packages/aio-cli-plugin-commerce-storefront:
     dependencies:
       '@adobe/aio-cli-lib-console':
         specifier: ^5.2.0

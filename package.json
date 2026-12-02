@@ -44,8 +44,8 @@
     "release:publish": "changeset publish"
   },
   "dependencies": {
-    "@adobe/aio-cli-plugin-commerce-extensibility": "workspace:*",
-    "@adobe/aio-cli-plugin-commerce-storefront": "workspace:*",
+    "@adobe-commerce/aio-cli-plugin-commerce-extensibility": "workspace:*",
+    "@adobe-commerce/aio-cli-plugin-commerce-storefront": "workspace:*",
     "@adobe/aio-commerce-lib-api": "^1.5.0",
     "@adobe/aio-commerce-lib-auth": "^1.3.0",
     "@adobe/aio-lib-core-config": "^5.0.1",
@@ -72,15 +72,15 @@
     "vite-plus": "1.8.0"
   },
   "bundledDependencies": [
-    "@adobe/aio-cli-plugin-commerce-extensibility",
-    "@adobe/aio-cli-plugin-commerce-storefront"
+    "@adobe-commerce/aio-cli-plugin-commerce-extensibility",
+    "@adobe-commerce/aio-cli-plugin-commerce-storefront"
   ],
   "oclif": {
     "bin": "aio",
     "commands": "./dist/commands",
     "plugins": [
-      "@adobe/aio-cli-plugin-commerce-extensibility",
-      "@adobe/aio-cli-plugin-commerce-storefront"
+      "@adobe-commerce/aio-cli-plugin-commerce-extensibility",
+      "@adobe-commerce/aio-cli-plugin-commerce-storefront"
     ],
     "topicSeparator": " ",
     "topics": {

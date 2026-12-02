@@ -26,8 +26,8 @@ const root = path.resolve(import.meta.dirname, "..");
 
 const plugins = [
   root,
-  path.join(root, "packages", "extensibility"),
-  path.join(root, "packages", "storefront"),
+  path.join(root, "packages", "aio-cli-plugin-commerce-extensibility"),
+  path.join(root, "packages", "aio-cli-plugin-commerce-storefront"),
 ];
 
 /** Builds a plugin's manifest from its commands and writes it into its folder. */
