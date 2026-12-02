@@ -1,2 +1,7 @@
 allowBuilds:
+  "@scarf/scarf": false
+  "@tree-sitter-grammars/tree-sitter-yaml": false
+  core-js-pure: false
   msw: true
+  tree-sitter: false
+  tree-sitter-json: false

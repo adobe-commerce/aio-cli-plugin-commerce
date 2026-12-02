@@ -24,12 +24,21 @@ export default defineConfig({
       "bin/**",
       "CHANGELOG.md",
       "CODE_OF_CONDUCT.md",
+      // Legacy storefront and extensibility code, kept as it was before the rewrite.
+      "src/**/*.js",
+      "src/lib/extensibility/*.json",
+      "test/**/*.js",
     ],
   },
   lint: {
     env: core.env,
     extends: [core, vitest, antiSlop],
-    ignorePatterns: core.ignorePatterns,
+    ignorePatterns: [
+      ...(core.ignorePatterns ?? []),
+      // Legacy storefront and extensibility code, kept as it was before the rewrite.
+      "src/**/*.js",
+      "test/**/*.js",
+    ],
     jsPlugins: [
       { name: "landmines", specifier: "@interfere/landmines" },
       { name: "source-header", specifier: "./tooling/lint/source-header.ts" },
@@ -71,7 +80,7 @@ export default defineConfig({
   },
   pack: {
     dts: false,
-    entry: ["./src/commands/**/*.ts"],
+    entry: ["./src/commands/**/*.ts", "./src/commands/**/*.js"],
     failOnWarn: "ci-only",
     format: "esm",
     outDir: "./dist",
