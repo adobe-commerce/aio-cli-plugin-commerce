@@ -65,6 +65,13 @@ const fromHttpError = (error: HTTPError) => {
   );
 };
 
+const describeIssue = (issue: SchemaValidationError["issues"][number]) => ({
+  path: (issue.path ?? [])
+    .map((segment) => String(segment instanceof Object ? segment.key : segment))
+    .join("."),
+  message: issue.message,
+});
+
 /** Map a CCM transport failure to a sanitized CLI error; only reads are retryable. */
 export const toCommerceCloudManagerError = (error: Error) => {
   if (error instanceof CommandError) {
@@ -79,7 +86,11 @@ export const toCommerceCloudManagerError = (error: Error) => {
     return new CommandError(
       "INVALID_CCM_RESPONSE",
       "CCM returned an unexpected response.",
-      "Retry the read operation or contact Commerce support."
+      "Retry the read operation or contact Commerce support.",
+      1,
+      error instanceof SchemaValidationError
+        ? { issues: error.issues.map(describeIssue) }
+        : undefined
     );
   }
 

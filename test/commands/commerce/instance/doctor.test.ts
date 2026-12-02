@@ -74,6 +74,30 @@ describe("doctor command", () => {
     });
   });
 
+  it("probes the SaaS storefront with a real anonymous query", () => {
+    expect(
+      runCli("doctor", [...saas, "--checks", "graphql"], {
+        routes: [
+          {
+            method: "post",
+            url: tenant.serviceURLs.graphQL,
+            requestHeaders: { authorization: null },
+            requestBody: '{"query":"query { storeConfig { store_code } }"}',
+            responses: [
+              {
+                status: 200,
+                text: '{"data":{"storeConfig":{"store_code":"default"}}}',
+              },
+            ],
+          },
+        ],
+      })
+    ).toMatchObject({
+      code: 0,
+      output: { checks: [{ name: "graphql", status: "passed" }] },
+    });
+  });
+
   it("distinguishes real GraphQL failures from unsupported Optimizer capabilities", () => {
     expect(
       runCli("doctor", saas, {

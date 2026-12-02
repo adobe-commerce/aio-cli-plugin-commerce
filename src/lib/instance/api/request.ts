@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 
 import { AdobeCommerceHttpClient } from "@adobe/aio-commerce-lib-api";
 import { getForwardedImsAuthProvider } from "@adobe/aio-commerce-lib-auth";
+import ky from "ky";
 import * as v from "valibot";
 
 import { getSession } from "#source/lib/auth/session";
@@ -17,6 +18,7 @@ interface RequestInput {
   path?: string;
   data?: string;
   graphql?: boolean;
+  admin?: boolean;
   store?: string;
   dryRun?: boolean;
   tenant?: Tenant;
@@ -126,6 +128,10 @@ const validate = (input: RequestInput) => {
     throw usage("GraphQL requires POST and a query in --data, without a path.");
   }
 
+  if (input.admin === true && input.graphql !== true) {
+    throw usage("--admin requires a GraphQL request.");
+  }
+
   if (input.graphql !== true && (input.path ?? "") === "") {
     throw usage("A REST request path is required.");
   }
@@ -181,6 +187,16 @@ const buildClient = async (baseUrl: string, store?: string) => {
   return { client, session };
 };
 
+const storefront = (baseUrl: string, store?: string) =>
+  ky.create({
+    prefix: baseUrl,
+    headers: store === undefined || store === "" ? {} : { Store: store },
+    redirect: "error",
+    retry: 0,
+    timeout: 15_000,
+    throwHttpErrors: false,
+  });
+
 const requestBody = (input: RequestInput) => {
   if (input.data === undefined) {
     return null;
@@ -193,15 +209,68 @@ const requestBody = (input: RequestInput) => {
   return JSON.stringify({ query: input.data });
 };
 
+interface SendInput {
+  client: Awaited<ReturnType<typeof buildClient>>["client"];
+  baseUrl: string;
+  input: RequestInput;
+  method: v.InferOutput<typeof methodSchema>;
+  path: string;
+  anonymous: boolean;
+}
+
+const send = async ({
+  client,
+  baseUrl,
+  input,
+  method,
+  path,
+  anonymous,
+}: SendInput) => {
+  const body = requestBody(input);
+
+  const options =
+    body === null
+      ? {}
+      : { body, headers: { "content-type": "application/json" } };
+
+  try {
+    // The SaaS storefront rejects IMS tokens, so its public API is called anonymously.
+    if (anonymous) {
+      const response: Response = await storefront(baseUrl, input.store).post(
+        path,
+        options
+      );
+
+      return response;
+    }
+
+    const transport =
+      input.graphql === true ? client.extend({ prefixUrl: baseUrl }) : client;
+
+    return await transport[method](path, options);
+  } catch {
+    throw new CommandError(
+      "COMMERCE_UNREACHABLE",
+      "The Commerce request did not complete.",
+      "Check connectivity and permissions. Reconcile mutations before retrying."
+    );
+  }
+};
+
 /** Execute one SDK request or authenticate and return a mutation-free preview. */
 export const executeRequest = async (input: RequestInput) => {
   const baseUrl = normalizeBaseUrl(input.baseUrl);
   const { method, path } = validate(input);
   const saas = isSaasUrl(baseUrl);
   const rest = saas ? "/V1" : `/rest/${input.store ?? "all"}/V1`;
+  const graphPath = input.admin === true ? "admin/graphql" : "graphql";
+
+  if (input.admin === true && !saas) {
+    throw usage("Admin GraphQL is only available on SaaS instances.");
+  }
 
   const endpoint =
-    input.graphql === true ? `${baseUrl}/graphql` : `${baseUrl}${rest}`;
+    input.graphql === true ? `${baseUrl}/${graphPath}` : `${baseUrl}${rest}`;
 
   const { client, session } = await buildClient(baseUrl, input.store);
 
@@ -209,7 +278,7 @@ export const executeRequest = async (input: RequestInput) => {
     return preview({ orgId: session.orgId, baseUrl, tenant: input.tenant }, [
       {
         action: "request",
-        resource: input.graphql === true ? "graphql" : "rest",
+        resource: input.graphql === true ? graphPath.replace("/", "-") : "rest",
         method: method.toUpperCase(),
         endpoint,
         path: path.split("?")[0],
@@ -218,30 +287,14 @@ export const executeRequest = async (input: RequestInput) => {
     ]);
   }
 
-  const transport =
-    input.graphql === true ? client.extend({ prefixUrl: baseUrl }) : client;
-
-  const body = requestBody(input);
-
-  const options =
-    body === null
-      ? {}
-      : { body, headers: { "content-type": "application/json" } };
-
-  let response: Response;
-
-  try {
-    response = await transport[method](
-      input.graphql === true ? "graphql" : path,
-      options
-    );
-  } catch {
-    throw new CommandError(
-      "COMMERCE_UNREACHABLE",
-      "The Commerce request did not complete.",
-      "Check connectivity and permissions. Reconcile mutations before retrying."
-    );
-  }
+  const response = await send({
+    client,
+    baseUrl,
+    input,
+    method,
+    path: input.graphql === true ? graphPath : path,
+    anonymous: saas && input.graphql === true && input.admin !== true,
+  });
 
   const secrets = [
     session.headers.Authorization,

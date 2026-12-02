@@ -25,6 +25,9 @@ export default class Http extends InstanceCommand {
     graphql: Flags.boolean({
       description: "Send a GraphQL query instead of a REST request",
     }),
+    admin: Flags.boolean({
+      description: "Send GraphQL to the SaaS Admin API with your IMS login",
+    }),
     store: Flags.string({ description: "Store view code" }),
   };
 
@@ -42,6 +45,7 @@ export default class Http extends InstanceCommand {
       path: args.path,
       data,
       graphql: flags.graphql,
+      admin: flags.admin,
       store: flags.store,
       dryRun: flags["dry-run"],
       tenant: target.tenant,

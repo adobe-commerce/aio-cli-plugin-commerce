@@ -16,7 +16,14 @@ describe("metadata command", () => {
       })
     ).toMatchObject({
       code: 1,
-      output: { error: { code: "invalid-ccm-response" } },
+      output: {
+        error: {
+          code: "invalid-ccm-response",
+          details: {
+            issues: [{ path: "regions" }, { path: "availableDataPacks" }],
+          },
+        },
+      },
     });
   });
 });

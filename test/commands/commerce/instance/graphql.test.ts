@@ -3,8 +3,13 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { runCli, runScenario } from "../../../fixtures/cli.test-utils.ts";
 import type { Scenario } from "../../../fixtures/cli.test-utils.ts";
+import { tenant } from "../../../fixtures/commerce-cloud-manager.fixture.ts";
 
 const paas = ["--instance", "https://shop.example.com"];
+
+const saas = ["--instance", tenant.serviceURLs.rest];
+
+const storeConfig = "query { storeConfig { store_code } }";
 
 const scenarios: Scenario[] = [
   {
@@ -79,6 +84,59 @@ describe("graphql command", () => {
         },
       },
       mutations: 1,
+    });
+  });
+
+  it("queries the SaaS storefront without the IMS token or a default store", () => {
+    expect(
+      runCli("graphql", [storeConfig, ...saas], {
+        routes: [
+          {
+            method: "post",
+            url: tenant.serviceURLs.graphQL,
+            requestHeaders: { authorization: null, store: null },
+            responses: [
+              {
+                status: 200,
+                text: '{"data":{"storeConfig":{"store_code":"default"}}}',
+              },
+            ],
+          },
+        ],
+      })
+    ).toMatchObject({
+      code: 0,
+      output: { body: { data: { storeConfig: { store_code: "default" } } } },
+    });
+  });
+
+  it("sends --admin queries to the SaaS Admin GraphQL API with the IMS token", () => {
+    expect(
+      runCli("graphql", ["query { __typename }", "--admin", ...saas], {
+        routes: [
+          {
+            method: "post",
+            url: `${tenant.serviceURLs.rest}/admin/graphql`,
+            requestHeaders: { authorization: "Bearer test-user-token" },
+            responses: [
+              { status: 200, text: '{"data":{"__typename":"Query"}}' },
+            ],
+          },
+        ],
+      })
+    ).toMatchObject({
+      code: 0,
+      output: { body: { data: { __typename: "Query" } } },
+    });
+  });
+
+  it("rejects --admin for PaaS before connecting", () => {
+    expect(
+      runCli("graphql", ["query { __typename }", "--admin", ...paas])
+    ).toMatchObject({
+      code: 2,
+      output: { error: { code: "invalid-request" } },
+      requests: "",
     });
   });
 

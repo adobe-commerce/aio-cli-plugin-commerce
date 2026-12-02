@@ -60,7 +60,7 @@ export default class Delete extends InstanceCommand {
       tenantId: selected.tenantId,
     });
 
-    if (instance.projectCode !== undefined && instance.projectCode !== "") {
+    if ((instance.projectCode ?? "") !== "") {
       throw new CommandError(
         "PROJECT_OWNED_INSTANCE",
         "The instance belongs to a Commerce project.",

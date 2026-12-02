@@ -24,7 +24,7 @@ export const tenantSchema = looseObject({
   serviceURLs: nullish(record(string(), string()), {}),
   userCanAccess: optional(boolean()),
   userCanAdminister: optional(boolean()),
-  projectCode: optional(string()),
+  projectCode: nullish(string()),
 });
 
 /** Validate the owner-scoped collection, including pending resources without URLs. */

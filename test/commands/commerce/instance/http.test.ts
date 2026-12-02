@@ -72,6 +72,46 @@ describe("http command", () => {
     ).toMatchObject({ code: 0, output: { status: 200, body: [] } });
   });
 
+  it("sends SaaS storefront GraphQL anonymously with an explicit Store header", () => {
+    expect(
+      runCli(
+        "http",
+        [
+          "POST",
+          "--graphql",
+          "--store",
+          "fr",
+          "--data",
+          "{ __typename }",
+          ...saas,
+        ],
+        {
+          routes: [
+            {
+              method: "post",
+              url: tenant.serviceURLs.graphQL,
+              requestHeaders: { authorization: null, store: "fr" },
+              responses: [
+                { status: 200, text: '{"data":{"__typename":"Query"}}' },
+              ],
+            },
+          ],
+        }
+      )
+    ).toMatchObject({ code: 0, output: { status: 200 } });
+  });
+
+  it("rejects --admin without --graphql before contacting the instance", () => {
+    const result = runCli("http", ["GET", "orders", "--admin", ...saas]);
+
+    expect(result).toMatchObject({
+      code: 2,
+      output: { error: { code: "invalid-request" } },
+    });
+
+    expect(result.requests).not.toContain(tenant.serviceURLs.rest);
+  });
+
   it.each([
     "https://evil.example/x",
     "//evil.example/x",

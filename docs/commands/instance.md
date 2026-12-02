@@ -53,8 +53,8 @@ Every instance command documented here accepts `--json`. Existing-instance comma
 | `instance open` | Open supported Commerce Admin in Experience Cloud; `--json` returns its destination without opening a browser. |
 | `instance create` | Create one standalone SaaS instance; options below. |
 | `instance delete` | Delete one authorized standalone CCM instance; `--yes` / `-y`, `--follow`, `--timeout`, `--dry-run`. |
-| `instance http METHOD [PATH]` | Send a REST request; `--data`, `--store`, `--graphql`, `--dry-run`. |
-| `instance graphql QUERY` | Send a GraphQL query or mutation; `--dry-run`. |
+| `instance http METHOD [PATH]` | Send a REST request; `--data`, `--store`, `--graphql`, `--admin`, `--dry-run`. |
+| `instance graphql QUERY` | Send a GraphQL query or mutation; `--admin`, `--dry-run`. |
 | `instance doctor` | Read-only diagnostics; `--checks graphql,rest,admin,assets`. |
 
 Prefix commands above with `aio commerce`. Use `--help` for complete flag usage.
@@ -89,12 +89,15 @@ aio commerce instance http GET 'products?searchCriteria[pageSize]=5' --store def
 aio commerce instance http POST orders --data @order.json --dry-run --json
 aio commerce instance graphql 'query { __typename }' --json
 aio commerce instance graphql @query.graphql --json
+aio commerce instance graphql 'query { __typename }' --admin --json
 aio commerce instance http POST --graphql --data @query.graphql --json
 ```
 
 REST paths are relative to the SDK's API prefix: `/V1` for SaaS or `/rest/<store>/V1` for PaaS. A leading `/V1/` is accepted without duplicating the prefix. Query parameters and tenant prefixes are preserved. `--store` selects the PaaS store path or SaaS Store header. Methods are GET, POST, PUT, PATCH, DELETE, and HEAD; GET/HEAD cannot carry a body.
 
 `--data` accepts literal content or `@file`. GraphQL accepts a document or a JSON object containing `query`; HTTP GraphQL mode requires POST, `--data`, and no REST path. GraphQL uses the base URL's `/graphql` endpoint, not a REST prefix. GraphQL errors fail even when HTTP status is 200.
+
+On SaaS, `/graphql` is the public storefront API, which rejects IMS tokens, so it is called without your login. `--store` sets its `Store` header; without it the instance default store applies. `--admin` sends the query to the SaaS `/admin/graphql` endpoint with your aio IMS login instead. On PaaS, GraphQL always sends the IMS token to `/graphql`, and `--admin` is rejected.
 
 Arbitrary API mutations are never retried. Absolute paths, traversal, encoded separators, and redirects are rejected rather than forwarding credentials to a different destination. Responses redact authentication tokens and sensitive keys.
 
@@ -104,7 +107,7 @@ CCM discovery, creation, deletion, and resource details apply to managed SaaS in
 
 `open` supports ready Adobe Commerce as a Cloud Service instances advertising Commerce Admin. It does not substitute Optimizer Studio, Admin Console, or a guessed PaaS admin URL.
 
-`doctor` uses read-only GraphQL `__typename`, REST store-configuration, and unauthenticated HEAD probes against advertised admin endpoints. Admin redirects are reported as reachable without following them; this is not an authenticated Admin authorization check. SaaS probes require matching advertised capabilities. Unsupported product capabilities and the unavailable public assets-health API are explicitly reported as `unsupported`, not as passed health checks. Supported checks that fail make the command fail. No guest carts, configuration changes, repairs, or internal health APIs are used.
+`doctor` uses a read-only storefront GraphQL `storeConfig` query (`__typename` for Optimizer), REST store-configuration, and unauthenticated HEAD probes against advertised admin endpoints. Admin redirects are reported as reachable without following them; this is not an authenticated Admin authorization check. SaaS probes require matching advertised capabilities. Unsupported product capabilities and the unavailable public assets-health API are explicitly reported as `unsupported`, not as passed health checks. Supported checks that fail make the command fail. No guest carts, configuration changes, repairs, or internal health APIs are used.
 
 ## Automation and output
 

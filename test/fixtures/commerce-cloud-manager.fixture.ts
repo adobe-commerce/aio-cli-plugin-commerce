@@ -8,6 +8,10 @@ export const tenant = {
   product: "COMMERCE_AS_A_CLOUD_SERVICE" as const,
   state: "READY",
   userCanAccess: true,
+  description: null,
+  dataPack: null,
+  projectCode: null,
+  deprovisionedAt: null,
   serviceURLs: {
     rest: "https://na1.api.commerce.adobe.com/tenant-code",
     graphQL: "https://na1.api.commerce.adobe.com/tenant-code/graphql",

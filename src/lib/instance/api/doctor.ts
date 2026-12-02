@@ -98,9 +98,14 @@ const probeAdmin = async (target: Target) => {
   }
 };
 
-const scopeFor = (name: Check) => {
+const storefrontQuery = (target: Target) =>
+  target.tenant?.product === "COMMERCE_OPTIMIZER"
+    ? "query { __typename }"
+    : "query { storeConfig { store_code } }";
+
+const scopeFor = (name: Check, target: Target) => {
   if (name === "graphql") {
-    return "GraphQL __typename";
+    return `GraphQL ${storefrontQuery(target)}`;
   }
 
   if (name === "rest") {
@@ -117,7 +122,7 @@ const probe = async (name: Check, target: Target) => {
     return missing;
   }
 
-  const scope = scopeFor(name);
+  const scope = scopeFor(name, target);
 
   try {
     await (name === "admin"
@@ -126,7 +131,7 @@ const probe = async (name: Check, target: Target) => {
           baseUrl: target.baseUrl,
           method: name === "graphql" ? "POST" : "GET",
           graphql: name === "graphql",
-          data: name === "graphql" ? "query { __typename }" : undefined,
+          data: name === "graphql" ? storefrontQuery(target) : undefined,
           path: name === "rest" ? "store/storeConfigs" : undefined,
         }));
 
