@@ -19,6 +19,7 @@ import type { Command } from "@oclif/core";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 
+import pjson from "../../package.json" with { type: "json" };
 import Create from "../../src/commands/commerce/instance/create.ts";
 import Delete from "../../src/commands/commerce/instance/delete.ts";
 import Doctor from "../../src/commands/commerce/instance/doctor.ts";
@@ -180,10 +181,22 @@ if (command === undefined) {
 }
 
 try {
-  await command.run(
-    process.argv.slice(3),
-    fileURLToPath(new URL("../../", import.meta.url))
-  );
+  const root = fileURLToPath(new URL("../../", import.meta.url));
+
+  await command.run(process.argv.slice(3), {
+    root,
+    pjson: {
+      ...pjson,
+      oclif: {
+        ...pjson.oclif,
+        // Config.load would otherwise glob-import every command under dist/commands to build
+        // its index, which is slow once the legacy commands pull in jsdom and
+        // aio-cli-lib-console.
+        commands: undefined,
+        topicSeparator: " ",
+      },
+    },
+  });
 } catch (error) {
   if (error instanceof Errors.CLIError) {
     process.exitCode = error.oclif.exit ?? 1;

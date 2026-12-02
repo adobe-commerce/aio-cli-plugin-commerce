@@ -86,6 +86,9 @@
       "commerce:extensibility": {
         "description": "Set up Commerce Extensibility apps and coding agent tools"
       },
+      "commerce:instance": {
+        "description": "Manage standalone SaaS Commerce instances"
+      },
       "commerce:storefront": {
         "description": "Spin up an Adobe Commerce Storefront on EDS"
       }

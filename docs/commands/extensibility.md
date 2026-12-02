@@ -9,7 +9,7 @@ Reference for the `aio commerce extensibility` command family. These commands se
 | `extensibility app-setup` | Clone a starter kit, configure the aio Console, install dependencies and run `tools-setup`. `--starter-kit` / `-s`, `--project-name` / `-n`, `--agent` / `-a`, `--package-manager` / `-p`, `--tools-version` / `-v`, `--force` / `-f`, `--instance` / `-i`, `--instance-name` / `-I`, `--event-prefix` / `-e`. |
 | `extensibility tools-setup` | Install the Commerce Extensibility tools, MCP configuration and agent skills for one coding agent into the current project. `--tools-version` / `-v`, `--starter-kit` / `-s`, `--agent` / `-a`, `--package-manager` / `-p`, `--force` / `-f`. |
 
-Prefix commands above with `aio commerce`. Use `--help` for complete flag usage. Every flag is optional. A command prompts for what you omit, and runs without prompts when you pass all of them, which suits CI.
+Prefix commands above with `aio commerce`. Use `--help` for complete flag usage. Every flag is optional. `tools-setup` prompts for what you omit, and runs without prompts when you pass all of them, which suits CI. `app-setup` always asks to select or confirm a Console organization, project and workspace, so no combination of flags skips its prompts.
 
 ## app-setup
 

@@ -115,7 +115,11 @@ export class InitCommand extends Command {
       console.log('• Git repository: Change your repository to private in GitHub settings')
       console.log('************************************************\n')
       // cleanup
+      const instance = config.get('commerce.instance', 'global')
       config.delete('commerce')
+      if (instance) {
+        config.set('commerce.instance', instance)
+      }
       // reset github org and repo, for aio commerce:dev command
       config.set('commerce.github', {
         org: githubOrg,
