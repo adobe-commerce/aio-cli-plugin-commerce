@@ -19,7 +19,7 @@ export const tenant = {
   },
 };
 
-export const metadata = {
+const metadata = {
   regions: [
     {
       code: "NA",

@@ -13,12 +13,6 @@ import { getOrgId } from "#source/lib/auth/session";
 import { CommandError } from "#source/lib/cli/error";
 import { normalizeBaseUrl } from "#source/lib/instance/context/url";
 
-/** A URL-only global selection guarded by the selected Console organization. */
-export interface InstanceContext {
-  orgId: string;
-  baseUrl: string;
-}
-
 const instanceKey = "commerce.instance";
 
 const contextSchema = object({
