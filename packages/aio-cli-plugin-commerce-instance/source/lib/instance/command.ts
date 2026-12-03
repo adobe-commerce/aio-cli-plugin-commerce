@@ -15,6 +15,8 @@ import { renderPreview } from "@adobe-commerce/common/preview";
 import { Flags } from "@oclif/core";
 import type { Command } from "@oclif/core";
 
+import { createSession } from "#lib/auth/session";
+import type { Session } from "#lib/auth/session";
 import type { InstancePreview } from "#lib/instance/preview";
 
 /** `--instance`, the base URL of the instance a command acts on. */
@@ -28,6 +30,15 @@ export const instanceFlag = {
 export abstract class InstanceCommand<
   T extends typeof Command,
 > extends CommerceCommand<T> {
+  #session?: Session;
+
+  /** The command's aio session, which reads the org and a token for each request. */
+  protected get session() {
+    this.#session ??= createSession(this.promptContext);
+
+    return this.#session;
+  }
+
   /**
    * Prints a result for people and returns it for `--json`.
    *

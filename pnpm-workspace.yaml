@@ -9,6 +9,7 @@ packages:
 catalog:
   "@adobe/aio-lib-core-config": ^5.0.1
   "@adobe/aio-lib-env": ^3.0.1
+  "@adobe/aio-lib-ims": ^8.1.2
   "@clack/prompts": ^1.9.0
   "@oclif/core": ^4.14.0
   "@types/node": 24.19.4

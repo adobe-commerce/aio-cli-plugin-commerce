@@ -15,9 +15,10 @@ import { readFileSync } from "node:fs";
 import config from "@adobe/aio-lib-core-config";
 import { describe, expect, it } from "vite-plus/test";
 
-import { getOrgId, getSession } from "#lib/auth/session";
+import { getOrgId } from "#lib/auth/session";
 import { runCli, runScenario } from "#test/fixtures/cli.test-utils";
 import type { Scenario } from "#test/fixtures/cli.test-utils";
+import { createTestSession } from "#test/fixtures/session.test-utils";
 
 const target = ["--instance", "https://shop.example.com"];
 
@@ -77,7 +78,7 @@ describe("aio session", () => {
     const file = String(process.env.AIO_CONFIG_FILE);
     const before = readFileSync(file, "utf-8");
 
-    await expect(getSession()).resolves.toMatchObject({
+    await expect(createTestSession().getSession()).resolves.toMatchObject({
       orgId: "org@AdobeOrg",
       headers: { Authorization: "Bearer test-user-token" },
     });
@@ -85,12 +86,18 @@ describe("aio session", () => {
     expect(readFileSync(file, "utf-8")).toBe(before);
   });
 
-  it("fails fast instead of invoking browser login when the cached token expires", async () => {
+  it("fails without a terminal instead of starting aio's browser login when the token expired", async () => {
     config.set("ims.contexts.cli.access_token.expiry", Date.now() - 1);
 
-    await expect(getSession()).rejects.toMatchObject({
+    const file = String(process.env.AIO_CONFIG_FILE);
+    const before = readFileSync(file, "utf-8");
+
+    await expect(createTestSession().getSession()).rejects.toMatchObject({
       code: "not-logged-in",
     });
+
+    // The browser login needs `cli.bare-output` in the cli context, which is written only to start it.
+    expect(readFileSync(file, "utf-8")).toBe(before);
   });
 });
 

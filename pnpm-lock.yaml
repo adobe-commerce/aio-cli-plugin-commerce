@@ -12,6 +12,9 @@ catalogs:
     '@adobe/aio-lib-env':
       specifier: ^3.0.1
       version: 3.0.1
+    '@adobe/aio-lib-ims':
+      specifier: ^8.1.2
+      version: 8.1.2
     '@clack/prompts':
       specifier: ^1.9.0
       version: 1.9.0
@@ -109,7 +112,7 @@ importers:
         specifier: 'catalog:'
         version: 3.0.1
       '@adobe/aio-lib-ims':
-        specifier: ^8.1.2
+        specifier: 'catalog:'
         version: 8.1.2
       '@clack/prompts':
         specifier: 'catalog:'
@@ -151,6 +154,12 @@ importers:
       '@adobe/aio-commerce-lib-core':
         specifier: ^1.4.0
         version: 1.4.0(typescript@7.0.2)
+      '@adobe/aio-lib-core-config':
+        specifier: 'catalog:'
+        version: 5.0.1
+      '@adobe/aio-lib-ims':
+        specifier: 'catalog:'
+        version: 8.1.2
       '@clack/prompts':
         specifier: 'catalog:'
         version: 1.9.0

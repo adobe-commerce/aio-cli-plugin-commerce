@@ -31,8 +31,8 @@ export default class Use extends InstanceCommand<typeof Use> {
 
     const target =
       flags.instance === undefined
-        ? await selectInstance(this.promptContext)
-        : await resolveInstance(flags.instance, this.promptContext);
+        ? await selectInstance(this.session)
+        : await resolveInstance(flags.instance, this.session);
 
     if (flags["dry-run"]) {
       return this.preview(

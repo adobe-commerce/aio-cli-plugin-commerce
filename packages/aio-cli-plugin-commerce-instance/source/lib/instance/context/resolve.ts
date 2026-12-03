@@ -12,10 +12,10 @@
 
 import { CommandError, EXIT_CODES } from "@adobe-commerce/common/errors";
 import { answerOrExit, requireInput } from "@adobe-commerce/common/prompts";
-import type { PromptContext } from "@adobe-commerce/common/prompts";
 import { autocomplete } from "@clack/prompts";
 
-import { getOrgId, sessionAuth } from "#lib/auth/session";
+import { getOrgId } from "#lib/auth/session";
+import type { Session } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import type { CommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
@@ -67,12 +67,12 @@ const findTenant = async (
 };
 
 /** Select an accessible managed instance without ever reusing the saved default. */
-export const selectInstance = async (context: PromptContext) => {
+export const selectInstance = async (session: Session) => {
   const orgId = getOrgId();
 
-  requireInput(context, "instance");
+  requireInput(session.prompts, "instance");
 
-  const client = createCommerceCloudManagerClient({ auth: sessionAuth });
+  const client = createCommerceCloudManagerClient({ auth: session });
 
   const { tenants } = await client.listTenants({ ownerId: orgId });
 
@@ -101,8 +101,8 @@ export const selectInstance = async (context: PromptContext) => {
     await autocomplete({
       message: "Select a Commerce instance",
       options: choices,
-      input: context.output.stdin,
-      output: context.output.stdout,
+      input: session.prompts.output.stdin,
+      output: session.prompts.output.stdout,
     })
   );
 
@@ -116,7 +116,7 @@ export const selectInstance = async (context: PromptContext) => {
 /** Resolve only explicit, global or interactive context, never falling back after a failure. */
 export const resolveInstance = async (
   explicit: string | undefined,
-  context: PromptContext
+  session: Session
 ) => {
   const orgId = getOrgId();
 
@@ -126,14 +126,14 @@ export const resolveInstance = async (
       : { orgId, baseUrl: normalizeBaseUrl(explicit) };
 
   if (selected === undefined) {
-    return await selectInstance(context);
+    return await selectInstance(session);
   }
 
   let tenant: Tenant | undefined;
 
   if (isSaasUrl(selected.baseUrl)) {
     tenant = await findTenant(
-      createCommerceCloudManagerClient({ auth: sessionAuth }),
+      createCommerceCloudManagerClient({ auth: session }),
       selected.baseUrl
     );
   }
@@ -143,10 +143,11 @@ export const resolveInstance = async (
 
 /** Resolve canonical managed identity for commands that require CCM ownership. */
 export const requireTenant = async (
-  target: Awaited<ReturnType<typeof resolveInstance>>
+  target: Awaited<ReturnType<typeof resolveInstance>>,
+  session: Session
 ) =>
   target.tenant ??
   (await findTenant(
-    createCommerceCloudManagerClient({ auth: sessionAuth }),
+    createCommerceCloudManagerClient({ auth: session }),
     target.baseUrl
   ));

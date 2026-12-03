@@ -12,7 +12,7 @@
 
 import { Flags } from "@oclif/core";
 
-import { getOrgId, sessionAuth } from "#lib/auth/session";
+import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import { InstanceCommand, instanceFlag } from "#lib/instance/command";
 import { normalizeBaseUrl, tenantBaseUrl } from "#lib/instance/context/url";
@@ -52,7 +52,7 @@ export default class List extends InstanceCommand<typeof List> {
         : normalizeBaseUrl(flags.instance);
 
     const { tenants } = await createCommerceCloudManagerClient({
-      auth: sessionAuth,
+      auth: this.session,
     }).listTenants({
       ownerId: getOrgId(),
       product: flags.product,

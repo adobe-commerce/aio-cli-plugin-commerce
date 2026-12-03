@@ -18,7 +18,7 @@ import { getForwardedImsAuthProvider } from "@adobe/aio-commerce-lib-auth";
 import ky from "ky";
 import * as v from "valibot";
 
-import { getSession } from "#lib/auth/session";
+import type { Session } from "#lib/auth/session";
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
 import { parseResponse } from "#lib/http/response";
 import { isSaasUrl, normalizeBaseUrl } from "#lib/instance/context/url";
@@ -34,6 +34,7 @@ interface RequestInput {
   store?: string;
   dryRun?: boolean;
   tenant?: Tenant;
+  session: Session;
 }
 
 const methodSchema = v.picklist([
@@ -166,8 +167,8 @@ const validate = (input: RequestInput) => {
   };
 };
 
-const buildClient = async (baseUrl: string, store?: string) => {
-  const session = await getSession();
+const buildClient = async (input: RequestInput, baseUrl: string) => {
+  const session = await input.session.getSession();
 
   const auth = getForwardedImsAuthProvider({
     from: "getter",
@@ -188,11 +189,11 @@ const buildClient = async (baseUrl: string, store?: string) => {
     isSaasUrl(baseUrl)
       ? {
           ...clientOptions,
-          config: { flavor: "saas", baseUrl, storeViewCode: store },
+          config: { flavor: "saas", baseUrl, storeViewCode: input.store },
         }
       : {
           ...clientOptions,
-          config: { flavor: "paas", baseUrl, storeViewCode: store },
+          config: { flavor: "paas", baseUrl, storeViewCode: input.store },
         }
   );
 
@@ -284,7 +285,7 @@ export const executeRequest = async (input: RequestInput) => {
   const endpoint =
     input.graphql === true ? `${baseUrl}/${graphPath}` : `${baseUrl}${rest}`;
 
-  const { client, session } = await buildClient(baseUrl, input.store);
+  const { client, session } = await buildClient(input, baseUrl);
 
   if (input.dryRun === true) {
     return preview({ orgId: session.orgId, baseUrl, tenant: input.tenant }, [

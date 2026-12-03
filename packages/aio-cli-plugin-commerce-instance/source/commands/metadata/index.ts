@@ -10,7 +10,6 @@
  * governing permissions and limitations under the License.
  */
 
-import { sessionAuth } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import { InstanceCommand } from "#lib/instance/command";
 
@@ -22,7 +21,7 @@ export default class Metadata extends InstanceCommand<typeof Metadata> {
   override async run() {
     return this.result(
       await createCommerceCloudManagerClient({
-        auth: sessionAuth,
+        auth: this.session,
       }).getMetadata()
     );
   }

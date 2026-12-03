@@ -13,6 +13,7 @@
 import { CommandError, EXIT_CODES } from "@adobe-commerce/common/errors";
 import * as v from "valibot";
 
+import type { Session } from "#lib/auth/session";
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
 import { executeRequest } from "#lib/instance/api/request";
 import { normalizeBaseUrl } from "#lib/instance/context/url";
@@ -24,6 +25,7 @@ type Check = v.InferOutput<typeof checkSchema>;
 interface Target {
   baseUrl: string;
   tenant?: Tenant;
+  session: Session;
 }
 
 const defaultChecks: Check[] = ["graphql", "rest", "admin", "assets"];
@@ -145,6 +147,7 @@ const probe = async (name: Check, target: Target) => {
           graphql: name === "graphql",
           data: name === "graphql" ? storefrontQuery(target) : undefined,
           path: name === "rest" ? "store/storeConfigs" : undefined,
+          session: target.session,
         }));
 
     return { name, status: "passed" as const, scope, remediation: "None." };

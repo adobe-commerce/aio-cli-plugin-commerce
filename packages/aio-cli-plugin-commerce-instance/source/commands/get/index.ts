@@ -15,7 +15,7 @@ import {
   followFlags,
 } from "@adobe-commerce/common/flags";
 
-import { getOrgId, sessionAuth } from "#lib/auth/session";
+import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import { InstanceCommand, instanceFlag } from "#lib/instance/command";
 import { requireTenant, resolveInstance } from "#lib/instance/context/resolve";
@@ -33,11 +33,11 @@ export default class Get extends InstanceCommand<typeof Get> {
   override async run() {
     const { flags } = this;
 
-    const target = await resolveInstance(flags.instance, this.promptContext);
+    const target = await resolveInstance(flags.instance, this.session);
 
-    const selected = await requireTenant(target);
+    const selected = await requireTenant(target, this.session);
 
-    const client = createCommerceCloudManagerClient({ auth: sessionAuth });
+    const client = createCommerceCloudManagerClient({ auth: this.session });
 
     const instance = await client.getTenant({
       ownerId: getOrgId(),

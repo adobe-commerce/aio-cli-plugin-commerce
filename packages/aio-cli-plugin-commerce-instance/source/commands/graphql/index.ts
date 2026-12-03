@@ -38,7 +38,7 @@ export default class Graphql extends InstanceCommand<typeof Graphql> {
   override async run() {
     const { args, flags } = this;
 
-    const target = await resolveInstance(flags.instance, this.promptContext);
+    const target = await resolveInstance(flags.instance, this.session);
 
     const data = await readInput(args.query);
 
@@ -50,6 +50,7 @@ export default class Graphql extends InstanceCommand<typeof Graphql> {
       data,
       dryRun: flags["dry-run"],
       tenant: target.tenant,
+      session: this.session,
     });
 
     return "dryRun" in result ? this.preview(result) : this.result(result);

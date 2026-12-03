@@ -10,20 +10,22 @@
  * governing permissions and limitations under the License.
  */
 
+import {
+  createTokenReader,
+  readContextName,
+} from "@adobe-commerce/common/auth";
 import { CommandError, EXIT_CODES } from "@adobe-commerce/common/errors";
+import type { PromptContext } from "@adobe-commerce/common/prompts";
 import config from "@adobe/aio-lib-core-config";
 import { getCliEnv } from "@adobe/aio-lib-env";
-import ims from "@adobe/aio-lib-ims";
 import {
   nonEmpty,
-  number,
   object,
   optional,
   pipe,
   safeParse,
   string,
   trim,
-  union,
 } from "valibot";
 
 const orgSchema = pipe(string(), trim(), nonEmpty());
@@ -44,68 +46,63 @@ export const getOrgId = () => {
   return parsed.output;
 };
 
-const sessionSchema = object({
-  env: optional(string()),
-  access_token: object({
-    token: pipe(string(), nonEmpty()),
-    expiry: union([number(), string()]),
-  }),
-});
+const contextEnvSchema = object({ env: optional(string()) });
 
-/** Reuse the current cached IMS context, falling back only when no context is selected. */
-export const getSession = async () => {
-  const orgId = getOrgId();
+/**
+ * Creates the aio session of one command. Each read checks the org and that the IMS context
+ * belongs to aio's CLI environment, then reads a token as common's token reader does: renewed when
+ * it expires, and from aio's browser login only where a prompt could run.
+ *
+ * @param prompts - The output and `--json` state of the command, which also prompts with it.
+ */
+export const createSession = (prompts: PromptContext) => {
+  const readToken = createTokenReader(prompts);
 
-  const env = getCliEnv();
+  const getSession = async () => {
+    const orgId = getOrgId();
+    const env = getCliEnv();
 
-  const current = await ims.context.getCurrent();
+    const contextName = await readContextName();
 
-  const contextName = current === undefined || current === "" ? "cli" : current;
+    const stored = safeParse(
+      contextEnvSchema,
+      config.get(`ims.contexts.${contextName}`)
+    );
 
-  const parsed = safeParse(
-    sessionSchema,
-    config.get(`ims.contexts.${contextName}`)
-  );
+    if (stored.success && (stored.output.env ?? env) !== env) {
+      throw new CommandError({
+        code: "login-env-mismatch",
+        message: "The aio login belongs to a different CLI environment.",
+        hint: "Run aio login in the selected aio environment.",
+      });
+    }
 
-  if (
-    !parsed.success ||
-    Number(parsed.output.access_token.expiry) <= Date.now() + 660_000 ||
-    !Number.isFinite(Number(parsed.output.access_token.expiry))
-  ) {
-    throw new CommandError({
-      code: "not-logged-in",
-      message: "A current aio IMS user login is required.",
-      hint: "Run aio login, then select the intended organization with aio console org select.",
-    });
-  }
+    const accessToken = await readToken();
 
-  if (parsed.output.env !== undefined && parsed.output.env !== env) {
-    throw new CommandError({
-      code: "login-env-mismatch",
-      message: "The aio login belongs to a different CLI environment.",
-      hint: "Run aio login in the selected aio environment.",
-    });
-  }
-
-  const accessToken = await ims.getToken(contextName, {});
+    return {
+      orgId,
+      env,
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "x-api-key":
+          env === "prod"
+            ? "aio-cli-console-auth"
+            : "aio-cli-console-auth-stage",
+      },
+    };
+  };
 
   return {
-    orgId,
-    env,
-    contextName,
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      "x-api-key":
-        env === "prod" ? "aio-cli-console-auth" : "aio-cli-console-auth-stage",
+    prompts,
+    getSession,
+    /** The headers of a service request, read again for each request. */
+    getHeaders: async () => {
+      const { headers } = await getSession();
+
+      return headers;
     },
   };
 };
 
-/** Authenticate service requests with the current aio session, re-read before each request. */
-export const sessionAuth = {
-  getHeaders: async () => {
-    const { headers } = await getSession();
-
-    return headers;
-  },
-};
+/** The aio session of one command. */
+export type Session = ReturnType<typeof createSession>;

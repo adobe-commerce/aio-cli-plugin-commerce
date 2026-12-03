@@ -18,7 +18,7 @@ import {
 import { Flags } from "@oclif/core";
 
 import { creationInput } from "#commands/create/input";
-import { getOrgId, sessionAuth } from "#lib/auth/session";
+import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import { InstanceCommand } from "#lib/instance/command";
 import { followTenant } from "#lib/instance/lifecycle/follow";
@@ -46,7 +46,7 @@ export default class Create extends InstanceCommand<typeof Create> {
 
   override async run() {
     const { flags } = this;
-    const client = createCommerceCloudManagerClient({ auth: sessionAuth });
+    const client = createCommerceCloudManagerClient({ auth: this.session });
 
     const request = await creationInput(
       flags,

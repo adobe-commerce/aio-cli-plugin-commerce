@@ -33,9 +33,12 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
     const { flags } = this;
     const checks = parseChecks(flags.checks);
 
-    const target = await resolveInstance(flags.instance, this.promptContext);
+    const target = await resolveInstance(flags.instance, this.session);
 
-    const result = await runDoctor(target, checks);
+    const result = await runDoctor(
+      { ...target, session: this.session },
+      checks
+    );
 
     if (result.checks.some((check) => check.status === "failed")) {
       throw new CommandError({

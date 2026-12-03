@@ -26,7 +26,8 @@ export default class Open extends InstanceCommand<typeof Open> {
     const { flags } = this;
 
     const tenant = await requireTenant(
-      await resolveInstance(flags.instance, this.promptContext)
+      await resolveInstance(flags.instance, this.session),
+      this.session
     );
 
     const url = adminDestination(tenant);

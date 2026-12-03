@@ -14,6 +14,7 @@ Import each module by its path, such as `@adobe-commerce/common/command`.
 | `errors` | `CommandError`, `EXIT_CODES`, and the `ErrorMapper` type for a service's errors. |
 | `flags` | `followFlags` (`--follow`, `--timeout`), `dryRunFlag` and `yesFlag`. |
 | `prompts` | `canPrompt`, `requireInput`, `requireConfirmation` and `answerOrExit`. |
+| `auth` | `createTokenReader`, which reads the user's token from aio's login, and `readContextName`. |
 | `preview` | The `--dry-run` document and how it prints. |
 | `diagnostics` | The tslog logger behind `--verbose` and `DEBUG`. |
 | `mask` | Masking of secrets in output. |

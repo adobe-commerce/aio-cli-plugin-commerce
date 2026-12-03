@@ -42,7 +42,7 @@ export default class Http extends InstanceCommand<typeof Http> {
   override async run() {
     const { args, flags } = this;
 
-    const target = await resolveInstance(flags.instance, this.promptContext);
+    const target = await resolveInstance(flags.instance, this.session);
 
     const data =
       flags.data === undefined ? undefined : await readInput(flags.data);
@@ -57,6 +57,7 @@ export default class Http extends InstanceCommand<typeof Http> {
       store: flags.store,
       dryRun: flags["dry-run"],
       tenant: target.tenant,
+      session: this.session,
     });
 
     return "dryRun" in result ? this.preview(result) : this.result(result);
