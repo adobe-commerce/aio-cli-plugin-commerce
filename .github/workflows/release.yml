@@ -1,9 +1,14 @@
 name: Release
 
-# Run on demand from main, or from a maintenance branch (v1, v2, ...) to backport.
+# Runs on every push to main or a maintenance branch (v1, v2, ...), and on demand.
 # Pending changesets: opens or updates the release PR. No pending changesets and an
-# unpublished version: publishes to npm, pushes the git tag and creates a GitHub release.
+# unpublished version (the release PR was merged): publishes to npm, pushes the git tag
+# and creates a GitHub release.
 on:
+  push:
+    branches:
+      - main
+      - "v[0-9]+"
   workflow_dispatch:
 
 permissions: {}
@@ -14,15 +19,23 @@ concurrency:
 jobs:
   select-mode:
     name: Select mode
-    if: >-
-      github.repository == 'adobe-commerce/aio-cli-plugin-commerce' &&
-      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/v'))
+    if: github.repository == 'adobe-commerce/aio-cli-plugin-commerce'
     runs-on: ubuntu-latest
     permissions:
       contents: read
     outputs:
       mode: ${{ steps.select-mode.outputs.mode }}
     steps:
+      # Manual runs can target any branch; expressions have no regex, so check it here.
+      - name: Check branch
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          if [[ ! "$REF" =~ ^refs/heads/(main|v[0-9]+)$ ]]; then
+            echo "::error::Releases run only from main or a v<major> maintenance branch, not $REF."
+            exit 1
+          fi
+
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,7 +57,7 @@ jobs:
 
       - name: Summary
         if: steps.select-mode.outputs.mode == 'none'
-        run: echo "Nothing to release. No pending changesets and the current version is already on npm." >> "$GITHUB_STEP_SUMMARY"
+        run: echo "Nothing to release. Either only empty changesets are pending, or there are none and the current version is already on npm." >> "$GITHUB_STEP_SUMMARY"
 
   version:
     name: Open release PR

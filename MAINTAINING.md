@@ -4,7 +4,7 @@ This guide is for maintainers who release `@adobe/aio-cli-plugin-commerce` to np
 
 ## How releases work
 
-Versions and the changelog come from [Changesets](https://changesets.dev). Each pull request adds a file to `.changeset/` that describes its change and the bump it needs. The [Release workflow](.github/workflows/release.yml) runs only when a maintainer starts it, and does one of three things depending on the branch state:
+Versions and the changelog come from [Changesets](https://changesets.dev). Each pull request adds a file to `.changeset/` that describes its change and the bump it needs. The [Release workflow](.github/workflows/release.yml) runs on every push to `main` (and to `v<major>` maintenance branches), and can also be started by hand. It does one of three things depending on the branch state:
 
 | Branch state                                                 | What the workflow does                                                                                                                                  |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -14,16 +14,17 @@ Versions and the changelog come from [Changesets](https://changesets.dev). Each 
 
 ## Releasing
 
-1. Go to **Actions > Release > Run workflow** and run it on `main`.
-2. Review the "[CI] Release package" pull request. Check the new version and the changelog. Edit the changeset files on `main` and run the workflow again if something is wrong.
-3. Merge the pull request.
-4. Run the workflow on `main` again. It publishes the new version.
+1. Merge pull requests with changesets into `main`. After each merge the workflow opens or updates the "[CI] Release package" pull request.
+2. Review it. Check the new version and the changelog. If something is wrong, fix the changeset files on `main`; the release pull request updates on that push.
+3. Merge it. The push publishes the new version.
 
 The release pull request is opened by GitHub Actions, so other workflows don't run on it. Close and reopen it if you need them to.
 
+If publishing fails, fix the cause and run the workflow on `main` from **Actions > Release > Run workflow** before merging anything else. While the merged version is unpublished, any new changeset on `main` stops the workflow from publishing it: an empty changeset makes it do nothing, and a changeset with a bump opens a new release pull request that would skip the unpublished version.
+
 ### First release
 
-`0.9.0` is in `package.json` but has never been published. The first run on `main` publishes it directly, with no release pull request. Run it before merging any pull request that adds a changeset, including an empty one, because pending changesets stop the workflow from publishing.
+`0.9.0` is in `package.json` but has never been published. Merging the pull request that adds the Release workflow runs it on `main`, and that run publishes `0.9.0` directly, with no release pull request. If it fails, fix the cause and run the workflow by hand before merging any pull request that adds a changeset, including an empty one.
 
 `1.0.0` comes with the first `major` changeset.
 
@@ -55,11 +56,11 @@ Do this once per major, when you need the first backport. For example, for `1.x`
 
 1. Merge the fix into `main` first, with its changeset.
 2. Open a pull request against `v1` that cherry-picks the fix (`git cherry-pick -x <sha>`). Include a changeset for `v1`, usually a `patch`.
-3. Run the Release workflow on `v1`. The release pull request targets `v1`.
-4. Merge it and run the workflow on `v1` again. It publishes with the `previous` dist-tag.
+3. Merging it into `v1` opens the release pull request, which targets `v1`.
+4. Merge the release pull request. The push publishes with the `previous` dist-tag.
 5. GitHub marks the new release as "Latest". Edit the release of the newest major and set it back to "Latest".
 
-The workflow only accepts `main` and branches named `v<major>`. Any branch other than `main` publishes with the `previous` dist-tag.
+The workflow only runs on `main` and branches named `v<major>`; started by hand on any other branch, it fails. Any branch other than `main` publishes with the `previous` dist-tag.
 
 ## Repository setup
 
