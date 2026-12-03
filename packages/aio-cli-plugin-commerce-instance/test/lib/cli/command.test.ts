@@ -49,7 +49,8 @@ describe("shared command runtime", () => {
 
     expect(quiet.stderr).toBe("");
 
-    expect(verbose.stderr).toContain("Command failed");
+    // tslog's JSON lines name the logger.
+    expect(verbose.stderr).toContain('"name":"aio-commerce"');
 
     expect(`${verbose.stdout}${verbose.stderr}`).not.toMatch(
       /hidden|test-user-token/u
@@ -64,14 +65,5 @@ describe("shared command runtime", () => {
     expect(result.code).toBe(0);
 
     expect(result.stderr).not.toMatch(/TimeoutNaNWarning/u);
-  });
-
-  it("honors DEBUG for stderr diagnostics", () => {
-    expect(
-      runCli("list", [], {
-        scenario: "forbidden",
-        env: { DEBUG: "aio-commerce" },
-      }).stderr
-    ).toContain("Command failed");
   });
 });

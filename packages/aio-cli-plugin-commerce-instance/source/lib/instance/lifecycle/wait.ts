@@ -12,48 +12,16 @@
 
 import timers from "node:timers/promises";
 
-import { CommandError } from "#lib/cli/error";
+import { CommandError, EXIT_CODES } from "@adobe-commerce/common/errors";
+
 import type { CommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
-
-const durationPattern = /^(?<amount>\d+(?:\.\d+)?)(?<unit>ms|s|m|h)$/u;
 
 const isComplete = (operation: "create" | "delete" | "status", state: string) =>
   operation === "delete"
     ? state === "DEPROVISIONED"
     : state === "READY" ||
       (operation === "status" && state === "DEPROVISIONED");
-
-/** Parse a bounded observation deadline, not a remote operation deadline. */
-export const parseTimeout = (value: string) => {
-  const match = durationPattern.exec(value);
-  const unit = match?.groups?.unit;
-
-  const factors = new Map([
-    ["ms", 1],
-    ["s", 1000],
-    ["m", 60_000],
-    ["h", 3_600_000],
-  ]);
-
-  const duration =
-    Number(match?.groups?.amount) * (factors.get(unit ?? "") ?? 0);
-
-  if (
-    !Number.isSafeInteger(duration) ||
-    duration <= 0 ||
-    duration > 2_147_483_647
-  ) {
-    throw new CommandError(
-      "invalid-timeout",
-      "Invalid follow timeout.",
-      "Use a positive duration such as 30s or 20m.",
-      2
-    );
-  }
-
-  return duration;
-};
 
 /** Observe exact tenant identity; only accepted deletion permits a 404 completion. */
 export const waitForTenant = async (
@@ -129,13 +97,12 @@ export const waitForTenant = async (
     options.onCheck?.(latest);
 
     if (latest.state === "ERROR") {
-      throw new CommandError(
-        "operation-failed",
-        "The instance operation failed.",
-        "Inspect this exact instance before retrying.",
-        1,
-        { instance: latest }
-      );
+      throw new CommandError({
+        code: "operation-failed",
+        message: "The instance operation failed.",
+        hint: "Inspect this exact instance before retrying.",
+        details: { instance: latest },
+      });
     }
 
     if (isComplete(options.operation, latest.state)) {
@@ -149,13 +116,12 @@ export const waitForTenant = async (
 
   try {
     if (options.operation !== "delete" && initial.state === "ERROR") {
-      throw new CommandError(
-        "operation-failed",
-        "The instance operation failed.",
-        "Inspect this exact instance before retrying.",
-        1,
-        { instance: initial }
-      );
+      throw new CommandError({
+        code: "operation-failed",
+        message: "The instance operation failed.",
+        hint: "Inspect this exact instance before retrying.",
+        details: { instance: initial },
+      });
     }
 
     if (
@@ -168,13 +134,12 @@ export const waitForTenant = async (
     return await observe();
   } catch (error) {
     if (options.signal?.aborted === true) {
-      throw new CommandError(
-        "follow-cancelled",
-        "Stopped following; the remote operation continues.",
-        "Inspect this instance before resubmitting a mutation.",
-        130,
-        { instance: latest }
-      );
+      throw new CommandError({
+        code: "follow-cancelled",
+        message: `Stopped following ${latest.tenantId}. The operation keeps going.`,
+        exitCode: EXIT_CODES.INTERRUPTED,
+        details: { instance: latest },
+      });
     }
 
     if (deadline.signal.aborted) {

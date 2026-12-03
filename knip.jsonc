@@ -7,6 +7,10 @@
     "packages/aio-cli-plugin-commerce-instance": {
       "entry": ["source/commands/**/index.ts"],
     },
+    // Source-only: every module is what the plugins import.
+    "packages/common": {
+      "entry": ["source/**/*.ts"],
+    },
   },
   // Legacy packages, kept as they were before the rewrite.
   "ignoreWorkspaces": ["packages/legacy/*"],

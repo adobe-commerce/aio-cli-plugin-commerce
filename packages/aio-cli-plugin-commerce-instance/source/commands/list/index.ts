@@ -18,13 +18,12 @@ import { InstanceCommand, instanceFlag } from "#lib/instance/command";
 import { normalizeBaseUrl, tenantBaseUrl } from "#lib/instance/context/url";
 
 /** Discover current-org instances without resolving or changing a default. */
-export default class List extends InstanceCommand {
+export default class List extends InstanceCommand<typeof List> {
   static override enableJsonFlag = true;
   static override description =
     "List Commerce instances in the current organization";
   static override aliases = ["commerce:instance:ls"];
   static override flags = {
-    ...InstanceCommand.flags,
     ...instanceFlag,
     product: Flags.string({
       options: ["COMMERCE_AS_A_CLOUD_SERVICE", "COMMERCE_OPTIMIZER"],
@@ -45,7 +44,7 @@ export default class List extends InstanceCommand {
   };
 
   override async run() {
-    const { flags } = await this.parse(List);
+    const { flags } = this;
 
     const filter =
       flags.instance === undefined
@@ -65,6 +64,6 @@ export default class List extends InstanceCommand {
         ? tenants
         : tenants.filter((tenant) => tenantBaseUrl(tenant) === filter);
 
-    return this.output({ instances });
+    return this.result({ instances });
   }
 }

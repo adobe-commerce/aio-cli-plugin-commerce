@@ -10,32 +10,29 @@
  * governing permissions and limitations under the License.
  */
 
-import {
-  InstanceCommand,
-  instanceFlag,
-  previewFlag,
-} from "#lib/instance/command";
+import { dryRunFlag } from "@adobe-commerce/common/flags";
+
+import { InstanceCommand, instanceFlag } from "#lib/instance/command";
 import { resolveInstance, selectInstance } from "#lib/instance/context/resolve";
 import { setInstance } from "#lib/instance/context/store";
 import { preview } from "#lib/instance/preview";
 
 /** Save a URL-only global default, or preview the exact configuration change. */
-export default class Use extends InstanceCommand {
+export default class Use extends InstanceCommand<typeof Use> {
   static override enableJsonFlag = true;
   static override description = "Select the global Commerce instance base URL";
   static override flags = {
-    ...InstanceCommand.flags,
     ...instanceFlag,
-    ...previewFlag,
+    ...dryRunFlag,
   };
 
   override async run() {
-    const { flags } = await this.parse(Use);
+    const { flags } = this;
 
     const target =
       flags.instance === undefined
-        ? await selectInstance(this.jsonEnabled())
-        : await resolveInstance(flags.instance, this.jsonEnabled());
+        ? await selectInstance(this.promptContext)
+        : await resolveInstance(flags.instance, this.promptContext);
 
     if (flags["dry-run"]) {
       return this.preview(
@@ -52,7 +49,7 @@ export default class Use extends InstanceCommand {
       );
     }
 
-    return this.output({
+    return this.result({
       instance: setInstance(target.baseUrl),
       dryRun: false,
     });

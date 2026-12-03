@@ -10,24 +10,14 @@
  * governing permissions and limitations under the License.
  */
 
-import { log, spinner } from "@clack/prompts";
-import { Flags } from "@oclif/core";
+import { isLiveTerminal } from "@adobe-commerce/common/output/streams";
+import type { Output } from "@adobe-commerce/common/output/streams";
+import { spinner } from "@clack/prompts";
 
 import type { CommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
 import { tenantBaseUrl } from "#lib/instance/context/url";
 import { waitForTenant } from "#lib/instance/lifecycle/wait";
-
-/** Shared observation flags for lifecycle starts and asynchronous status reads. */
-export const followFlags = {
-  follow: Flags.boolean({
-    description: "Follow the operation until a final state",
-  }),
-  timeout: Flags.string({
-    description: "Maximum follow duration (default: 5m)",
-    dependsOn: ["follow"],
-  }),
-};
 
 /** Follow with terminal redraws or sparse heartbeat lines, never JSON progress. */
 export const followTenant = async (
@@ -36,6 +26,7 @@ export const followTenant = async (
   options: {
     operation: "create" | "delete" | "status";
     timeoutMs: number;
+    output: Output;
     json: boolean;
     baseUrl?: string;
   }
@@ -46,10 +37,11 @@ export const followTenant = async (
     controller.abort();
   };
 
-  const terminal = !options.json && process.stdout.isTTY;
+  const { output } = options;
+  const terminal = !options.json && isLiveTerminal(output);
 
   const progress = terminal
-    ? spinner({ output: process.stdout, onCancel: interrupt })
+    ? spinner({ output: output.stdout, onCancel: interrupt })
     : undefined;
 
   let lastState: string | undefined;
@@ -58,7 +50,7 @@ export const followTenant = async (
   const heartbeat =
     !options.json && !terminal
       ? setInterval(() => {
-          log.info(lastMessage, { output: process.stdout });
+          output.log.info(lastMessage);
         }, 30_000)
       : undefined;
 
@@ -82,7 +74,7 @@ export const followTenant = async (
         if (progress) {
           progress.message(message);
         } else if (!options.json && state !== lastState) {
-          log.info(message, { output: process.stdout });
+          output.log.info(message);
         }
 
         lastState = state;
@@ -98,9 +90,7 @@ export const followTenant = async (
 
       const hint = `The remote operation continues. ${baseUrl === undefined ? "Find this tenant's URL with aio commerce instance list --json, then run" : "Continue with"}: ${resume}`;
 
-      if (!options.json) {
-        log.warn(hint, { output: process.stdout });
-      }
+      output.log.warn(hint);
 
       return { ...result, resume, hint };
     }

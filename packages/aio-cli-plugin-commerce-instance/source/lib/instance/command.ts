@@ -10,33 +10,42 @@
  * governing permissions and limitations under the License.
  */
 
+import { CommerceCommand } from "@adobe-commerce/common/command";
+import { renderPreview } from "@adobe-commerce/common/preview";
 import { Flags } from "@oclif/core";
+import type { Command } from "@oclif/core";
 
-import { CommerceCommand } from "#lib/cli/command";
-import { renderPreview } from "#lib/instance/preview";
-import type { preview } from "#lib/instance/preview";
+import type { InstancePreview } from "#lib/instance/preview";
 
-/** URL-only instance selection shared by commands with an existing target. */
+/** `--instance`, the base URL of the instance a command acts on. */
 export const instanceFlag = {
   instance: Flags.string({
     description: "Instance base URL (not an ID or name)",
   }),
 };
 
-/** Preview flags for commands that can change remote state or local context. */
-export const previewFlag = {
-  "dry-run": Flags.boolean({
-    default: false,
-    description: "Preview without executing mutations or saving context",
-  }),
-};
+/** The base of every `aio commerce instance` command. */
+export abstract class InstanceCommand<
+  T extends typeof Command,
+> extends CommerceCommand<T> {
+  /**
+   * Prints a result for people and returns it for `--json`.
+   *
+   * @param data - The command's result.
+   */
+  protected result<R>(data: R) {
+    this.output.log.info(JSON.stringify(data, null, 2));
 
-/** Base for `aio commerce instance` commands, adding instance previews. */
-export abstract class InstanceCommand extends CommerceCommand {
-  protected preview(data: ReturnType<typeof preview>) {
-    if (!this.jsonEnabled()) {
-      renderPreview(data);
-    }
+    return data;
+  }
+
+  /**
+   * Prints a `--dry-run` for people and returns it for `--json`.
+   *
+   * @param data - The preview.
+   */
+  protected preview(data: InstancePreview) {
+    renderPreview(this.output.log, data);
 
     return data;
   }

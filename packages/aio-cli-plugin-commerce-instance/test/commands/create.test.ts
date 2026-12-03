@@ -83,7 +83,7 @@ const scenarios: Scenario[] = [
     steps: [{ command: "create", args: targetArgs }],
     expected: {
       code: 2,
-      output: { error: { code: "invalid-input" } },
+      output: { error: { code: "invalid-usage" } },
       requests: "",
     },
   },

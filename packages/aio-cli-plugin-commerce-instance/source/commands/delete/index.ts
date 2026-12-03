@@ -10,52 +10,58 @@
  * governing permissions and limitations under the License.
  */
 
+import { CommandError } from "@adobe-commerce/common/errors";
+import {
+  DEFAULT_FOLLOW_TIMEOUT_MS,
+  dryRunFlag,
+  followFlags,
+  yesFlag,
+} from "@adobe-commerce/common/flags";
+import {
+  answerOrExit,
+  requireConfirmation,
+} from "@adobe-commerce/common/prompts";
+import type { PromptContext } from "@adobe-commerce/common/prompts";
 import { confirm } from "@clack/prompts";
-import { Flags } from "@oclif/core";
 
 import { getOrgId, sessionAuth } from "#lib/auth/session";
-import { CommandError } from "#lib/cli/error";
-import { promptValue, requirePrompt } from "#lib/cli/interaction";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
-import {
-  InstanceCommand,
-  instanceFlag,
-  previewFlag,
-} from "#lib/instance/command";
+import { InstanceCommand, instanceFlag } from "#lib/instance/command";
 import { requireTenant, resolveInstance } from "#lib/instance/context/resolve";
-import { followFlags, followTenant } from "#lib/instance/lifecycle/follow";
-import { parseTimeout } from "#lib/instance/lifecycle/wait";
+import { followTenant } from "#lib/instance/lifecycle/follow";
 import { preview } from "#lib/instance/preview";
 
-const confirmDeletion = async (message: string, json: boolean) => {
-  requirePrompt(json, "yes", true);
+const confirmDeletion = async (message: string, context: PromptContext) => {
+  requireConfirmation(
+    context,
+    "Review `--dry-run`, then add `-y` to confirm this exact target."
+  );
 
-  return promptValue(
-    await confirm({ message, initialValue: false, output: process.stdout })
+  return answerOrExit(
+    await confirm({
+      message,
+      initialValue: false,
+      input: context.output.stdin,
+      output: context.output.stdout,
+    })
   );
 };
 
 /** Delete one checked managed instance without changing the saved default. */
-export default class Delete extends InstanceCommand {
+export default class Delete extends InstanceCommand<typeof Delete> {
   static override enableJsonFlag = true;
   static override description = "Delete one authorized SaaS Commerce instance";
   static override flags = {
-    ...InstanceCommand.flags,
     ...instanceFlag,
-    ...previewFlag,
+    ...dryRunFlag,
     ...followFlags,
-    yes: Flags.boolean({
-      char: "y",
-      description: "Accept the deletion confirmation",
-    }),
+    ...yesFlag,
   };
 
   override async run() {
-    const { flags } = await this.parse(Delete);
+    const { flags } = this;
 
-    const timeoutMs = parseTimeout(flags.timeout ?? "5m");
-
-    const target = await resolveInstance(flags.instance, this.jsonEnabled());
+    const target = await resolveInstance(flags.instance, this.promptContext);
 
     const selected = await requireTenant(target);
 
@@ -67,11 +73,11 @@ export default class Delete extends InstanceCommand {
     });
 
     if ((instance.projectCode ?? "") !== "") {
-      throw new CommandError(
-        "PROJECT_OWNED_INSTANCE",
-        "The instance belongs to a Commerce project.",
-        "Use the owning project's lifecycle instead of deleting it independently."
-      );
+      throw new CommandError({
+        code: "project-owned-instance",
+        message: "The instance belongs to a Commerce project.",
+        hint: "Use the owning project's lifecycle instead of deleting it independently.",
+      });
     }
 
     if (flags["dry-run"]) {
@@ -88,8 +94,8 @@ export default class Delete extends InstanceCommand {
 
     const message = `Delete ${instance.name} (${instance.tenantId}) in ${instance.ownerId}?`;
 
-    if (!(flags.yes || (await confirmDeletion(message, this.jsonEnabled())))) {
-      return this.output({ cancelled: true, instance });
+    if (!(flags.yes || (await confirmDeletion(message, this.promptContext)))) {
+      return this.result({ cancelled: true, instance });
     }
 
     await client.deleteTenant({ tenantId: instance.tenantId });
@@ -97,12 +103,12 @@ export default class Delete extends InstanceCommand {
     const result = flags.follow
       ? await followTenant(client, instance, {
           operation: "delete",
-          timeoutMs,
-          json: this.jsonEnabled(),
+          timeoutMs: flags.timeout ?? DEFAULT_FOLLOW_TIMEOUT_MS,
+          ...this.promptContext,
           baseUrl: target.baseUrl,
         })
       : { instance, completed: false, timedOut: false };
 
-    return this.output({ ...result, accepted: true });
+    return this.result({ ...result, accepted: true });
   }
 }

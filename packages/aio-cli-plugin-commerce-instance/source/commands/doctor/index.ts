@@ -10,20 +10,19 @@
  * governing permissions and limitations under the License.
  */
 
+import { CommandError } from "@adobe-commerce/common/errors";
 import { Flags } from "@oclif/core";
 
 import { parseChecks, runDoctor } from "#commands/doctor/checks";
-import { CommandError } from "#lib/cli/error";
 import { InstanceCommand, instanceFlag } from "#lib/instance/command";
 import { resolveInstance } from "#lib/instance/context/resolve";
 
 /** Report bounded, read-only capability checks without repairs or side effects. */
-export default class Doctor extends InstanceCommand {
+export default class Doctor extends InstanceCommand<typeof Doctor> {
   static override enableJsonFlag = true;
   static override description =
     "Run read-only checks against supported instance capabilities.";
   static override flags = {
-    ...InstanceCommand.flags,
     ...instanceFlag,
     checks: Flags.string({
       description: "Comma-separated graphql,rest,admin,assets checks",
@@ -31,24 +30,22 @@ export default class Doctor extends InstanceCommand {
   };
 
   override async run() {
-    const { flags } = await this.parse(Doctor);
-
+    const { flags } = this;
     const checks = parseChecks(flags.checks);
 
-    const target = await resolveInstance(flags.instance, this.jsonEnabled());
+    const target = await resolveInstance(flags.instance, this.promptContext);
 
     const result = await runDoctor(target, checks);
 
     if (result.checks.some((check) => check.status === "failed")) {
-      throw new CommandError(
-        "DOCTOR_FAILED",
-        "One or more doctor checks failed.",
-        "Review the check diagnostics and remediation.",
-        1,
-        result
-      );
+      throw new CommandError({
+        code: "doctor-failed",
+        message: "One or more doctor checks failed.",
+        hint: "Review the check diagnostics and remediation.",
+        details: result,
+      });
     }
 
-    return this.output(result);
+    return this.result(result);
   }
 }

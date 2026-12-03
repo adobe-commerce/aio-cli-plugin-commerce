@@ -10,23 +10,26 @@
  * governing permissions and limitations under the License.
  */
 
+import {
+  DEFAULT_FOLLOW_TIMEOUT_MS,
+  dryRunFlag,
+  followFlags,
+} from "@adobe-commerce/common/flags";
 import { Flags } from "@oclif/core";
 
 import { creationInput } from "#commands/create/input";
 import { getOrgId, sessionAuth } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
-import { InstanceCommand, previewFlag } from "#lib/instance/command";
-import { followFlags, followTenant } from "#lib/instance/lifecycle/follow";
-import { parseTimeout } from "#lib/instance/lifecycle/wait";
+import { InstanceCommand } from "#lib/instance/command";
+import { followTenant } from "#lib/instance/lifecycle/follow";
 import { preview } from "#lib/instance/preview";
 
 /** Submit one standalone instance creation, optionally following its exact identity. */
-export default class Create extends InstanceCommand {
+export default class Create extends InstanceCommand<typeof Create> {
   static override enableJsonFlag = true;
   static override description = "Create a standalone SaaS Commerce instance";
   static override flags = {
-    ...InstanceCommand.flags,
-    ...previewFlag,
+    ...dryRunFlag,
     ...followFlags,
     name: Flags.string({ description: "Instance name" }),
     product: Flags.string({
@@ -42,15 +45,13 @@ export default class Create extends InstanceCommand {
   };
 
   override async run() {
-    const { flags } = await this.parse(Create);
-
-    const timeoutMs = parseTimeout(flags.timeout ?? "5m");
+    const { flags } = this;
     const client = createCommerceCloudManagerClient({ auth: sessionAuth });
 
     const request = await creationInput(
       flags,
       await client.getMetadata(),
-      this.jsonEnabled()
+      this.promptContext
     );
 
     if (flags["dry-run"]) {
@@ -73,8 +74,8 @@ export default class Create extends InstanceCommand {
     const result = flags.follow
       ? await followTenant(client, submitted, {
           operation: "create",
-          timeoutMs,
-          json: this.jsonEnabled(),
+          timeoutMs: flags.timeout ?? DEFAULT_FOLLOW_TIMEOUT_MS,
+          ...this.promptContext,
         })
       : {
           instance: submitted,
@@ -82,6 +83,6 @@ export default class Create extends InstanceCommand {
           timedOut: false,
         };
 
-    return this.output({ ...result, accepted: true });
+    return this.result({ ...result, accepted: true });
   }
 }

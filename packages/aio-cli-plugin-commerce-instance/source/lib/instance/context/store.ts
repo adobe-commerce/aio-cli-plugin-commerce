@@ -10,6 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
+import { CommandError } from "@adobe-commerce/common/errors";
 import config from "@adobe/aio-lib-core-config";
 import {
   nonEmpty,
@@ -22,7 +23,6 @@ import {
 } from "valibot";
 
 import { getOrgId } from "#lib/auth/session";
-import { CommandError } from "#lib/cli/error";
 import { normalizeBaseUrl } from "#lib/instance/context/url";
 
 const instanceKey = "commerce.instance";
@@ -39,11 +39,11 @@ export const readInstance = () => {
   const parsed = safeParse(nullish(contextSchema), stored);
 
   if (!parsed.success) {
-    throw new CommandError(
-      "INVALID_CONTEXT",
-      "The saved Commerce instance context is invalid.",
-      "Select it again with aio commerce instance use --instance <base-url>."
-    );
+    throw new CommandError({
+      code: "invalid-context",
+      message: "The saved Commerce instance context is invalid.",
+      hint: "Select it again with aio commerce instance use --instance <base-url>.",
+    });
   }
 
   const value = parsed.output;
@@ -58,11 +58,11 @@ export const getInstance = () => {
   const stored = readInstance();
 
   if (stored !== undefined && stored.orgId !== getOrgId()) {
-    throw new CommandError(
-      "ORG_MISMATCH",
-      "The saved instance belongs to another Console organization.",
-      "Select an instance for the current organization with aio commerce instance use."
-    );
+    throw new CommandError({
+      code: "org-mismatch",
+      message: "The saved instance belongs to another Console organization.",
+      hint: "Select an instance for the current organization with aio commerce instance use.",
+    });
   }
 
   return stored;

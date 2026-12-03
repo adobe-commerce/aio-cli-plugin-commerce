@@ -10,18 +10,15 @@
  * governing permissions and limitations under the License.
  */
 
+import { dryRunFlag } from "@adobe-commerce/common/flags";
 import { Args, Flags } from "@oclif/core";
 
 import { executeRequest, readInput } from "#lib/instance/api/request";
-import {
-  InstanceCommand,
-  instanceFlag,
-  previewFlag,
-} from "#lib/instance/command";
+import { InstanceCommand, instanceFlag } from "#lib/instance/command";
 import { resolveInstance } from "#lib/instance/context/resolve";
 
 /** Send one authenticated REST or GraphQL request without replaying mutations. */
-export default class Http extends InstanceCommand {
+export default class Http extends InstanceCommand<typeof Http> {
   static override enableJsonFlag = true;
   static override description =
     "Send an authenticated Commerce REST or GraphQL request.";
@@ -30,9 +27,8 @@ export default class Http extends InstanceCommand {
     path: Args.string({ description: "REST path relative to V1" }),
   };
   static override flags = {
-    ...InstanceCommand.flags,
     ...instanceFlag,
-    ...previewFlag,
+    ...dryRunFlag,
     data: Flags.string({ description: "Literal request body or @file" }),
     graphql: Flags.boolean({
       description: "Send a GraphQL query instead of a REST request",
@@ -44,9 +40,9 @@ export default class Http extends InstanceCommand {
   };
 
   override async run() {
-    const { args, flags } = await this.parse(Http);
+    const { args, flags } = this;
 
-    const target = await resolveInstance(flags.instance, this.jsonEnabled());
+    const target = await resolveInstance(flags.instance, this.promptContext);
 
     const data =
       flags.data === undefined ? undefined : await readInput(flags.data);
@@ -63,6 +59,6 @@ export default class Http extends InstanceCommand {
       tenant: target.tenant,
     });
 
-    return "dryRun" in result ? this.preview(result) : this.output(result);
+    return "dryRun" in result ? this.preview(result) : this.result(result);
   }
 }

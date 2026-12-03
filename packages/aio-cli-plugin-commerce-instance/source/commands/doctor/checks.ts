@@ -10,9 +10,9 @@
  * governing permissions and limitations under the License.
  */
 
+import { CommandError, EXIT_CODES } from "@adobe-commerce/common/errors";
 import * as v from "valibot";
 
-import { CommandError } from "#lib/cli/error";
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
 import { executeRequest } from "#lib/instance/api/request";
 import { normalizeBaseUrl } from "#lib/instance/context/url";
@@ -38,12 +38,12 @@ export const parseChecks = (value?: string) => {
   const parsed = v.safeParse(v.array(checkSchema), checks);
 
   if (!parsed.success || new Set(checks).size !== checks.length) {
-    throw new CommandError(
-      "INVALID_CHECKS",
-      "Invalid or duplicate doctor checks.",
-      "Use --checks graphql,rest,admin,assets.",
-      2
-    );
+    throw new CommandError({
+      code: "invalid-checks",
+      message: "Invalid or duplicate doctor checks.",
+      hint: "Use --checks graphql,rest,admin,assets.",
+      exitCode: EXIT_CODES.USAGE,
+    });
   }
 
   return parsed.output;
