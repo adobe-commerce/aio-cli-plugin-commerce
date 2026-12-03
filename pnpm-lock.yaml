@@ -11,9 +11,6 @@ importers:
       '@adobe-commerce/aio-cli-plugin-commerce-extensibility':
         specifier: workspace:*
         version: link:packages/aio-cli-plugin-commerce-extensibility
-      '@adobe-commerce/aio-cli-plugin-commerce-storefront':
-        specifier: workspace:*
-        version: link:packages/aio-cli-plugin-commerce-storefront
       '@adobe/aio-commerce-lib-api':
         specifier: ^1.5.0
         version: 1.5.0(typescript@7.0.2)
@@ -86,7 +83,7 @@ importers:
     dependencies:
       '@adobe/aio-cli-lib-console':
         specifier: ^5.2.0
-        version: 5.2.0(@types/node@24.19.4)
+        version: 5.2.0(@types/node@24.19.4)(supports-color@8.1.1)
       '@adobe/aio-lib-core-config':
         specifier: ^5.0.1
         version: 5.0.1
@@ -98,7 +95,7 @@ importers:
         version: 3.0.1
       '@adobe/aio-lib-ims':
         specifier: ^7.0.2
-        version: 7.0.2
+        version: 7.0.2(supports-color@8.1.1)
       '@inquirer/prompts':
         specifier: ^7.10.1
         version: 7.10.1(@types/node@24.19.4)
@@ -112,33 +109,6 @@ importers:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@24.19.4)(@vitest/browser-preview@5.1.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@24.19.4)(jiti@2.7.0)(publint@0.3.25)(typescript@7.0.2)(yaml@2.9.1))(msw@2.15.0(@types/node@24.19.4)(typescript@7.0.2))(vitest@5.1.1))(@vitest/ui@5.1.1(vitest@5.1.1))(jsdom@25.0.1)(msw@2.15.0(@types/node@24.19.4)(typescript@7.0.2))(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1))
-
-  packages/aio-cli-plugin-commerce-storefront:
-    dependencies:
-      '@adobe/aio-cli-lib-console':
-        specifier: ^5.2.0
-        version: 5.2.0(@types/node@24.19.4)
-      '@adobe/aio-lib-core-config':
-        specifier: ^5.0.1
-        version: 5.0.1
-      '@adobe/aio-lib-core-logging':
-        specifier: ^3.0.2
-        version: 3.0.2
-      '@adobe/aio-lib-env':
-        specifier: ^3.0.1
-        version: 3.0.1
-      '@adobe/aio-lib-ims':
-        specifier: ^7.0.2
-        version: 7.0.2
-      '@inquirer/prompts':
-        specifier: ^7.10.1
-        version: 7.10.1(@types/node@24.19.4)
-      '@oclif/core':
-        specifier: ^4.14.0
-        version: 4.14.0
-      jsdom:
-        specifier: ^25.0.1
-        version: 25.0.1
 
 packages:
 
@@ -3870,10 +3840,10 @@ packages:
 
 snapshots:
 
-  '@adobe/aio-cli-lib-console@5.2.0(@types/node@24.19.4)':
+  '@adobe/aio-cli-lib-console@5.2.0(@types/node@24.19.4)(supports-color@8.1.1)':
     dependencies:
-      '@adobe/aio-cli-plugin-certificate': 2.3.0
-      '@adobe/aio-lib-console': 5.8.0
+      '@adobe/aio-cli-plugin-certificate': 2.3.0(supports-color@8.1.1)
+      '@adobe/aio-lib-console': 5.8.0(supports-color@8.1.1)
       '@adobe/aio-lib-core-logging': 3.0.2
       fs-extra: 11.4.1
       fuzzy: 0.1.3
@@ -3887,7 +3857,7 @@ snapshots:
       - encoding
       - supports-color
 
-  '@adobe/aio-cli-plugin-certificate@2.3.0':
+  '@adobe/aio-cli-plugin-certificate@2.3.0(supports-color@8.1.1)':
     dependencies:
       '@oclif/core': 4.14.0
       debug: 4.4.3(supports-color@8.1.1)
@@ -3936,13 +3906,13 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  '@adobe/aio-lib-console@5.8.0':
+  '@adobe/aio-lib-console@5.8.0(supports-color@8.1.1)':
     dependencies:
       '@adobe/aio-lib-core-errors': 4.0.1
       '@adobe/aio-lib-core-logging': 3.0.2
       '@adobe/aio-lib-core-networking': 5.1.0
       '@adobe/aio-lib-env': 3.0.1
-      swagger-client: 3.39.0
+      swagger-client: 3.39.0(supports-color@8.1.1)
     transitivePeerDependencies:
       - debug
       - encoding
@@ -4007,11 +3977,11 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@adobe/aio-lib-ims-jwt@5.0.3(@adobe/aio-lib-ims@7.0.2)':
+  '@adobe/aio-lib-ims-jwt@5.0.3(@adobe/aio-lib-ims@7.0.2(supports-color@8.1.1))':
     dependencies:
       '@adobe/aio-lib-core-errors': 4.0.1
       '@adobe/aio-lib-core-logging': 3.0.2
-      '@adobe/aio-lib-ims': 7.0.2
+      '@adobe/aio-lib-ims': 7.0.2(supports-color@8.1.1)
       jsonwebtoken: 9.0.3
     transitivePeerDependencies:
       - supports-color
@@ -4025,12 +3995,12 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@adobe/aio-lib-ims-oauth@6.1.1(@adobe/aio-lib-ims@7.0.2)':
+  '@adobe/aio-lib-ims-oauth@6.1.1(@adobe/aio-lib-ims@7.0.2(supports-color@8.1.1))':
     dependencies:
       '@adobe/aio-lib-core-errors': 4.0.1
       '@adobe/aio-lib-core-logging': 3.0.2
       '@adobe/aio-lib-env': 3.0.1
-      '@adobe/aio-lib-ims': 7.0.2
+      '@adobe/aio-lib-ims': 7.0.2(supports-color@8.1.1)
       ci-info: 4.5.0
       open: 10.2.0
       ora: 5.4.1
@@ -4049,16 +4019,16 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@adobe/aio-lib-ims@7.0.2':
+  '@adobe/aio-lib-ims@7.0.2(supports-color@8.1.1)':
     dependencies:
       '@adobe/aio-lib-core-config': 5.0.1
       '@adobe/aio-lib-core-errors': 4.0.1
       '@adobe/aio-lib-core-logging': 3.0.2
       '@adobe/aio-lib-core-networking': 5.1.0
       '@adobe/aio-lib-env': 3.0.1
-      '@adobe/aio-lib-ims-jwt': 5.0.3(@adobe/aio-lib-ims@7.0.2)
-      '@adobe/aio-lib-ims-oauth': 6.1.1(@adobe/aio-lib-ims@7.0.2)
-      '@adobe/aio-lib-state': 3.0.2
+      '@adobe/aio-lib-ims-jwt': 5.0.3(@adobe/aio-lib-ims@7.0.2(supports-color@8.1.1))
+      '@adobe/aio-lib-ims-oauth': 6.1.1(@adobe/aio-lib-ims@7.0.2(supports-color@8.1.1))
+      '@adobe/aio-lib-state': 3.0.2(supports-color@8.1.1)
       form-data: 4.0.6
       lodash.clonedeep: 4.5.0
       lru-cache: 5.1.1
@@ -4083,12 +4053,12 @@ snapshots:
       - encoding
       - supports-color
 
-  '@adobe/aio-lib-state@3.0.2':
+  '@adobe/aio-lib-state@3.0.2(supports-color@8.1.1)':
     dependencies:
       '@adobe/aio-lib-core-errors': 4.0.1
       '@adobe/aio-lib-core-logging': 3.0.2
       '@adobe/aio-lib-core-tvm': 4.0.3
-      '@azure/cosmos': 3.17.3
+      '@azure/cosmos': 3.17.3(supports-color@8.1.1)
       joi: 17.13.9
       lodash.clonedeep: 4.5.0
     transitivePeerDependencies:
@@ -4114,6 +4084,7 @@ snapshots:
       '@csstools/css-parser-algorithms': 3.0.5(@csstools/css-tokenizer@3.0.4)
       '@csstools/css-tokenizer': 3.0.4
       lru-cache: 10.4.3
+    optional: true
 
   '@azure/abort-controller@1.1.0':
     dependencies:
@@ -4155,7 +4126,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@azure/cosmos@3.17.3':
+  '@azure/cosmos@3.17.3(supports-color@8.1.1)':
     dependencies:
       '@azure/abort-controller': 1.1.0
       '@azure/core-auth': 1.11.0
@@ -4351,12 +4322,14 @@ snapshots:
 
   '@colors/colors@1.6.1': {}
 
-  '@csstools/color-helpers@5.1.0': {}
+  '@csstools/color-helpers@5.1.0':
+    optional: true
 
   '@csstools/css-calc@2.1.4(@csstools/css-parser-algorithms@3.0.5(@csstools/css-tokenizer@3.0.4))(@csstools/css-tokenizer@3.0.4)':
     dependencies:
       '@csstools/css-parser-algorithms': 3.0.5(@csstools/css-tokenizer@3.0.4)
       '@csstools/css-tokenizer': 3.0.4
+    optional: true
 
   '@csstools/css-color-parser@3.1.0(@csstools/css-parser-algorithms@3.0.5(@csstools/css-tokenizer@3.0.4))(@csstools/css-tokenizer@3.0.4)':
     dependencies:
@@ -4364,12 +4337,15 @@ snapshots:
       '@csstools/css-calc': 2.1.4(@csstools/css-parser-algorithms@3.0.5(@csstools/css-tokenizer@3.0.4))(@csstools/css-tokenizer@3.0.4)
       '@csstools/css-parser-algorithms': 3.0.5(@csstools/css-tokenizer@3.0.4)
       '@csstools/css-tokenizer': 3.0.4
+    optional: true
 
   '@csstools/css-parser-algorithms@3.0.5(@csstools/css-tokenizer@3.0.4)':
     dependencies:
       '@csstools/css-tokenizer': 3.0.4
+    optional: true
 
-  '@csstools/css-tokenizer@3.0.4': {}
+  '@csstools/css-tokenizer@3.0.4':
+    optional: true
 
   '@dabh/diagnostics@2.0.9':
     dependencies:
@@ -5457,13 +5433,13 @@ snapshots:
       web-tree-sitter: 0.24.5
     optional: true
 
-  '@swagger-api/apidom-reference@1.15.0':
+  '@swagger-api/apidom-reference@1.15.0(supports-color@8.1.1)':
     dependencies:
       '@babel/runtime-corejs3': 7.29.16
       '@swagger-api/apidom-core': 1.16.0
       '@swagger-api/apidom-error': 1.16.0
       '@types/ramda': 0.30.2
-      axios: 1.21.1
+      axios: 1.21.1(supports-color@8.1.1)
       minimatch: 11.0.9
       ramda: 0.30.1
       ramda-adjunct: 5.1.0(ramda@0.30.1)
@@ -5826,7 +5802,7 @@ snapshots:
 
   acorn@8.19.0: {}
 
-  agent-base@6.0.2:
+  agent-base@6.0.2(supports-color@8.1.1):
     dependencies:
       debug: 4.4.3(supports-color@8.1.1)
     transitivePeerDependencies:
@@ -5883,11 +5859,11 @@ snapshots:
 
   at-least-node@1.0.0: {}
 
-  axios@1.21.1:
+  axios@1.21.1(supports-color@8.1.1):
     dependencies:
       follow-redirects: 1.16.3
       form-data: 4.0.6
-      https-proxy-agent: 5.0.1
+      https-proxy-agent: 5.0.1(supports-color@8.1.1)
       proxy-from-env: 2.1.0
     transitivePeerDependencies:
       - debug
@@ -6018,11 +5994,13 @@ snapshots:
     dependencies:
       '@asamuzakjp/css-color': 3.2.0
       rrweb-cssom: 0.8.0
+    optional: true
 
   data-urls@5.0.0:
     dependencies:
       whatwg-mimetype: 4.0.0
       whatwg-url: 14.2.0
+    optional: true
 
   dataloader@2.2.3: {}
 
@@ -6032,7 +6010,8 @@ snapshots:
     optionalDependencies:
       supports-color: 8.1.1
 
-  decimal.js@10.6.0: {}
+  decimal.js@10.6.0:
+    optional: true
 
   deepmerge@4.3.1: {}
 
@@ -6079,7 +6058,8 @@ snapshots:
 
   enabled@2.0.0: {}
 
-  entities@6.0.1: {}
+  entities@6.0.1:
+    optional: true
 
   environment@1.1.0: {}
 
@@ -6310,6 +6290,7 @@ snapshots:
   html-encoding-sniffer@4.0.0:
     dependencies:
       whatwg-encoding: 3.1.1
+    optional: true
 
   http-proxy-agent@7.0.2:
     dependencies:
@@ -6318,9 +6299,9 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  https-proxy-agent@5.0.1:
+  https-proxy-agent@5.0.1(supports-color@8.1.1):
     dependencies:
-      agent-base: 6.0.2
+      agent-base: 6.0.2(supports-color@8.1.1)
       debug: 4.4.3(supports-color@8.1.1)
     transitivePeerDependencies:
       - supports-color
@@ -6339,6 +6320,7 @@ snapshots:
   iconv-lite@0.6.3:
     dependencies:
       safer-buffer: 2.1.2
+    optional: true
 
   iconv-lite@0.7.3:
     dependencies:
@@ -6411,7 +6393,8 @@ snapshots:
 
   is-plain-obj@4.1.0: {}
 
-  is-potential-custom-element-name@1.0.1: {}
+  is-potential-custom-element-name@1.0.1:
+    optional: true
 
   is-stream@2.0.1: {}
 
@@ -6474,6 +6457,7 @@ snapshots:
       - bufferutil
       - supports-color
       - utf-8-validate
+    optional: true
 
   json-parse-even-better-errors@6.0.0: {}
 
@@ -6636,7 +6620,8 @@ snapshots:
       safe-stable-stringify: 2.5.0
       triple-beam: 1.4.1
 
-  lru-cache@10.4.3: {}
+  lru-cache@10.4.3:
+    optional: true
 
   lru-cache@11.5.4: {}
 
@@ -6780,7 +6765,8 @@ snapshots:
       path-key: 4.0.0
       unicorn-magic: 0.3.0
 
-  nwsapi@2.2.28: {}
+  nwsapi@2.2.28:
+    optional: true
 
   nypm@0.6.12:
     dependencies:
@@ -6959,6 +6945,7 @@ snapshots:
   parse5@7.3.0:
     dependencies:
       entities: 6.0.1
+    optional: true
 
   path-key@4.0.0: {}
 
@@ -7026,7 +7013,8 @@ snapshots:
       picocolors: 1.1.1
       sade: 1.8.1
 
-  punycode@2.3.1: {}
+  punycode@2.3.1:
+    optional: true
 
   quansync@1.0.0: {}
 
@@ -7090,9 +7078,11 @@ snapshots:
       '@rolldown/binding-win32-arm64-msvc': 1.3.4
       '@rolldown/binding-win32-x64-msvc': 1.3.4
 
-  rrweb-cssom@0.7.1: {}
+  rrweb-cssom@0.7.1:
+    optional: true
 
-  rrweb-cssom@0.8.0: {}
+  rrweb-cssom@0.8.0:
+    optional: true
 
   run-applescript@7.1.0: {}
 
@@ -7119,6 +7109,7 @@ snapshots:
   saxes@6.0.0:
     dependencies:
       xmlchars: 2.2.0
+    optional: true
 
   semaphore@1.1.0: {}
 
@@ -7208,7 +7199,7 @@ snapshots:
     dependencies:
       has-flag: 4.0.0
 
-  swagger-client@3.39.0:
+  swagger-client@3.39.0(supports-color@8.1.1):
     dependencies:
       '@babel/runtime-corejs3': 7.29.16
       '@scarf/scarf': 1.4.0
@@ -7218,7 +7209,7 @@ snapshots:
       '@swagger-api/apidom-ns-json-schema-2020-12': 1.16.0
       '@swagger-api/apidom-ns-openapi-3-1': 1.16.0
       '@swagger-api/apidom-ns-openapi-3-2': 1.16.0
-      '@swagger-api/apidom-reference': 1.15.0
+      '@swagger-api/apidom-reference': 1.15.0(supports-color@8.1.1)
       '@swaggerexpert/cookie': 2.2.0
       deepmerge: 4.3.1
       fast-json-patch: 3.1.2
@@ -7257,7 +7248,8 @@ snapshots:
       - debug
       - supports-color
 
-  symbol-tree@3.2.4: {}
+  symbol-tree@3.2.4:
+    optional: true
 
   tagged-tag@1.0.0: {}
 
@@ -7278,13 +7270,15 @@ snapshots:
 
   tinyrainbow@3.2.0: {}
 
-  tldts-core@6.1.86: {}
+  tldts-core@6.1.86:
+    optional: true
 
   tldts-core@7.6.4: {}
 
   tldts@6.1.86:
     dependencies:
       tldts-core: 6.1.86
+    optional: true
 
   tldts@7.6.4:
     dependencies:
@@ -7299,6 +7293,7 @@ snapshots:
   tough-cookie@5.1.2:
     dependencies:
       tldts: 6.1.86
+    optional: true
 
   tough-cookie@6.1.0:
     dependencies:
@@ -7309,6 +7304,7 @@ snapshots:
   tr46@5.1.1:
     dependencies:
       punycode: 2.3.1
+    optional: true
 
   tree-sitter-json@0.24.8(tree-sitter@0.21.1):
     dependencies:
@@ -7564,6 +7560,7 @@ snapshots:
   w3c-xmlserializer@5.0.0:
     dependencies:
       xml-name-validator: 5.0.0
+    optional: true
 
   walk-up-path@4.0.0: {}
 
@@ -7576,18 +7573,22 @@ snapshots:
 
   webidl-conversions@3.0.1: {}
 
-  webidl-conversions@7.0.0: {}
+  webidl-conversions@7.0.0:
+    optional: true
 
   whatwg-encoding@3.1.1:
     dependencies:
       iconv-lite: 0.6.3
+    optional: true
 
-  whatwg-mimetype@4.0.0: {}
+  whatwg-mimetype@4.0.0:
+    optional: true
 
   whatwg-url@14.2.0:
     dependencies:
       tr46: 5.1.1
       webidl-conversions: 7.0.0
+    optional: true
 
   whatwg-url@5.0.0:
     dependencies:
@@ -7661,9 +7662,11 @@ snapshots:
       is-wsl: 3.1.1
       powershell-utils: 0.2.1
 
-  xml-name-validator@5.0.0: {}
+  xml-name-validator@5.0.0:
+    optional: true
 
-  xmlchars@2.2.0: {}
+  xmlchars@2.2.0:
+    optional: true
 
   y18n@5.0.8: {}
 

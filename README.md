@@ -16,7 +16,6 @@ aio commerce instance list
 | Command family | Reference |
 | --- | --- |
 | `aio commerce instance` | [Instance management](docs/commands/instance.md): select, inspect, create and delete Commerce instances, and call their REST and GraphQL APIs. |
-| `aio commerce storefront` | [Storefront](docs/commands/storefront.md): scaffold and run an Adobe Commerce storefront on Edge Delivery Services. |
 | `aio commerce extensibility` | [Extensibility](docs/commands/extensibility.md): set up a Commerce Extensibility app and the tools a coding agent uses in it. |
 
 ## Develop locally
