@@ -148,9 +148,6 @@ importers:
 
   packages/common:
     devDependencies:
-      '@adobe/aio-commerce-lib-core':
-        specifier: ^1.4.0
-        version: 1.4.0(typescript@7.0.2)
       '@adobe/aio-lib-core-config':
         specifier: 'catalog:'
         version: 5.0.1

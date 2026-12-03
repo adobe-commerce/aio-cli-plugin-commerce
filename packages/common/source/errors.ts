@@ -10,12 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import {
-  CommerceSdkErrorBase,
-  stringifyError,
-} from "@adobe/aio-commerce-lib-core/error";
-import type { CommerceSdkErrorBaseOptions } from "@adobe/aio-commerce-lib-core/error";
-
+import { stringifyError } from "#error-text";
 import type { Data } from "#mask";
 
 /** The exit codes of the CLI conventions. */
@@ -63,7 +58,8 @@ interface CommandErrorFields {
 }
 
 /** An error a command reports to the user. The command exits with its `exitCode`. */
-export class CommandError extends CommerceSdkErrorBase {
+export class CommandError extends Error {
+  override readonly name = "CommandError";
   /** Printed as `error.code`. */
   readonly code: string;
   /** What the user can do next. */
@@ -79,10 +75,7 @@ export class CommandError extends CommerceSdkErrorBase {
   /** The HTTP status of the failed call. */
   readonly status?: number;
 
-  constructor(
-    fields: CommandErrorFields,
-    options?: CommerceSdkErrorBaseOptions
-  ) {
+  constructor(fields: CommandErrorFields, options?: ErrorOptions) {
     super(fields.message, options);
 
     this.code = fields.code;

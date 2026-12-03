@@ -12,12 +12,12 @@
 
 import { stripVTControlCharacters } from "node:util";
 
-import { stringifyError } from "@adobe/aio-commerce-lib-core/error";
 import { Command, Errors, Flags, ux } from "@oclif/core";
 import type { Config, Interfaces } from "@oclif/core";
 
 import { createDiagnostics } from "#diagnostics";
 import type { Diagnostics } from "#diagnostics";
+import { stringifyError } from "#error-text";
 import { CommandError, EXIT_CODES, toCommandError } from "#errors";
 import type { ErrorMapper } from "#errors";
 import { maskSecrets, maskText } from "#mask";
