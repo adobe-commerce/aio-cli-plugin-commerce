@@ -67,7 +67,7 @@ Nowhere shared. This document is the contract. Each plugin's base command applie
 
 ## 8. Output
 
-- Every plugin uses `@clack/prompts` for everything a person reads and `tslog` for diagnostics. Apart from the `--json` document the base command prints, nothing else writes to stdout or stderr: no `console.*`, no oclif `this.log`/`this.warn`, no consola.
+- Every plugin uses `@clack/prompts` for everything a person reads and `tslog` for diagnostics. Apart from the `--json` document the base command prints and the live progress display, nothing else writes to stdout or stderr: no `console.*`, no oclif `this.log`/`this.warn`, no consola. The progress display may write to the terminal directly, because clack has no in-place redraw of several lines.
 - Human output: prompts, `log.info/success/warn/error/step`, `spinner`, `note`.
 - Diagnostics go through tslog, on stderr, only with `--verbose` or `DEBUG`. tslog masks secret keys (`token`, `apiKey`, `clientSecret` and similar) in every line.
 - With `--json` the base command never calls clack: no prompts, no spinner, no human lines. stdout holds only the JSON document; tslog stays on stderr.
