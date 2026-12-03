@@ -11,39 +11,12 @@ importers:
       '@adobe-commerce/aio-cli-plugin-commerce-extensibility':
         specifier: workspace:*
         version: link:packages/aio-cli-plugin-commerce-extensibility
-      '@adobe/aio-commerce-lib-api':
-        specifier: ^1.5.0
-        version: 1.5.0(typescript@7.0.2)
-      '@adobe/aio-commerce-lib-auth':
-        specifier: ^1.3.0
-        version: 1.3.0(typescript@7.0.2)
-      '@adobe/aio-lib-core-config':
-        specifier: ^5.0.1
-        version: 5.0.1
-      '@adobe/aio-lib-env':
-        specifier: ^3.0.1
-        version: 3.0.1
-      '@adobe/aio-lib-ims':
-        specifier: ^8.1.2
-        version: 8.1.2
-      '@clack/prompts':
-        specifier: ^1.9.0
-        version: 1.9.0
+      '@adobe-commerce/aio-cli-plugin-commerce-instance':
+        specifier: workspace:*
+        version: link:packages/aio-cli-plugin-commerce-instance
       '@oclif/core':
         specifier: ^4.14.0
         version: 4.14.0
-      ky:
-        specifier: ^2.2.0
-        version: 2.2.0
-      open:
-        specifier: ^11.0.4
-        version: 11.0.4
-      tslog:
-        specifier: ^5.5.0
-        version: 5.5.0
-      valibot:
-        specifier: ^1.5.0
-        version: 1.5.0(typescript@7.0.2)
     devDependencies:
       '@changesets/changelog-github':
         specifier: ^2.0.0
@@ -60,9 +33,6 @@ importers:
       knip:
         specifier: 6.49.0
         version: 6.49.0(@clack/prompts@1.9.0)
-      msw:
-        specifier: ^2.14.6
-        version: 2.15.0(@types/node@24.19.4)(typescript@7.0.2)
       oxlint-tsgolint:
         specifier: 7.0.2008
         version: 7.0.2008
@@ -109,6 +79,52 @@ importers:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@24.19.4)(@vitest/browser-preview@5.1.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@24.19.4)(jiti@2.7.0)(publint@0.3.25)(typescript@7.0.2)(yaml@2.9.1))(msw@2.15.0(@types/node@24.19.4)(typescript@7.0.2))(vitest@5.1.1))(@vitest/ui@5.1.1(vitest@5.1.1))(jsdom@25.0.1)(msw@2.15.0(@types/node@24.19.4)(typescript@7.0.2))(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/aio-cli-plugin-commerce-instance:
+    dependencies:
+      '@adobe/aio-commerce-lib-api':
+        specifier: ^1.5.0
+        version: 1.5.0(typescript@7.0.2)
+      '@adobe/aio-commerce-lib-auth':
+        specifier: ^1.3.0
+        version: 1.3.0(typescript@7.0.2)
+      '@adobe/aio-lib-core-config':
+        specifier: ^5.0.1
+        version: 5.0.1
+      '@adobe/aio-lib-env':
+        specifier: ^3.0.1
+        version: 3.0.1
+      '@adobe/aio-lib-ims':
+        specifier: ^8.1.2
+        version: 8.1.2
+      '@clack/prompts':
+        specifier: ^1.9.0
+        version: 1.9.0
+      '@oclif/core':
+        specifier: ^4.14.0
+        version: 4.14.0
+      ky:
+        specifier: ^2.2.0
+        version: 2.2.0
+      open:
+        specifier: ^11.0.4
+        version: 11.0.4
+      tslog:
+        specifier: ^5.5.0
+        version: 5.5.0
+      valibot:
+        specifier: ^1.5.0
+        version: 1.5.0(typescript@7.0.2)
+    devDependencies:
+      '@types/node':
+        specifier: 24.19.4
+        version: 24.19.4
+      msw:
+        specifier: ^2.14.6
+        version: 2.15.0(@types/node@24.19.4)(typescript@7.0.2)
+      vite-plus:
+        specifier: 1.8.0
+        version: 1.8.0(@types/node@24.19.4)(@vitest/ui@5.1.1)(jiti@2.7.0)(jsdom@25.0.1)(msw@2.15.0(@types/node@24.19.4)(typescript@7.0.2))(oxlint-tsgolint@7.0.2008)(publint@0.3.25)(typescript@7.0.2)(yaml@2.9.1)
 
 packages:
 

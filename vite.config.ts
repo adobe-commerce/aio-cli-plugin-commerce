@@ -25,7 +25,7 @@ export default defineConfig({
       "CHANGELOG.md",
       "CODE_OF_CONDUCT.md",
       // The legacy extensibility commands, kept as they were before the rewrite.
-      "packages/**",
+      "packages/aio-cli-plugin-commerce-extensibility/**",
     ],
   },
   lint: {
@@ -34,7 +34,7 @@ export default defineConfig({
     ignorePatterns: [
       ...(core.ignorePatterns ?? []),
       // The legacy extensibility commands, kept as they were before the rewrite.
-      "packages/**",
+      "packages/aio-cli-plugin-commerce-extensibility/**",
     ],
     jsPlugins: [
       { name: "landmines", specifier: "@interfere/landmines" },
@@ -75,19 +75,7 @@ export default defineConfig({
     },
     options: { typeAware: true, typeCheck: true },
   },
-  pack: {
-    dts: false,
-    entry: ["./src/commands/**/*.ts"],
-    failOnWarn: "ci-only",
-    format: "esm",
-    outDir: "./dist",
-    platform: "node",
-    root: "./src",
-    treeshake: true,
-    unbundle: true,
-  },
   test: {
     dir: "./test",
-    setupFiles: ["./test/fixtures/setup.test-utils.ts"],
   },
 });

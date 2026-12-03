@@ -11,7 +11,7 @@
  */
 
 // Writes oclif.manifest.json, as `oclif manifest` does, into this package and
-// into the legacy plugin it bundles, or removes them. prepack writes them so a
+// into the plugins it bundles, or removes them. prepack writes them so a
 // pack carries them, and postpack removes them, so a checkout never loads a
 // stale one. Without a manifest, oclif imports every command of a plugin on
 // each run to list them.
@@ -27,6 +27,7 @@ const root = path.resolve(import.meta.dirname, "..");
 const plugins = [
   root,
   path.join(root, "packages", "aio-cli-plugin-commerce-extensibility"),
+  path.join(root, "packages", "aio-cli-plugin-commerce-instance"),
 ];
 
 /** Builds a plugin's manifest from its commands and writes it into its folder. */

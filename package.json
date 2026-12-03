@@ -16,25 +16,24 @@
   },
   "files": [
     "bin",
-    "dist",
     "oclif.manifest.json",
     "README.md"
   ],
   "type": "module",
   "imports": {
-    "#source/*": "./src/*.ts",
     "#tooling/*": "./tooling/*.ts"
   },
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
-    "build": "vp pack",
+    "build": "vp run -r build",
     "postpack": "node scripts/manifest.ts remove",
     "prepack": "node scripts/manifest.ts write",
     "lint": "vp lint",
     "format": "vp fmt",
-    "check": "vp check && vp test run && pnpm --filter \"./packages/*\" run --if-present test",
+    "check": "vp check && vp run test",
+    "test": "vp test run && vp run -r test",
     "knip": "knip",
     "publint": "publint --pack pnpm",
     "pack": "pnpm pack --pack-destination .local-testing",
@@ -45,17 +44,8 @@
   },
   "dependencies": {
     "@adobe-commerce/aio-cli-plugin-commerce-extensibility": "workspace:*",
-    "@adobe/aio-commerce-lib-api": "^1.5.0",
-    "@adobe/aio-commerce-lib-auth": "^1.3.0",
-    "@adobe/aio-lib-core-config": "^5.0.1",
-    "@adobe/aio-lib-env": "^3.0.1",
-    "@adobe/aio-lib-ims": "^8.1.2",
-    "@clack/prompts": "^1.9.0",
-    "@oclif/core": "^4.14.0",
-    "ky": "^2.2.0",
-    "open": "^11.0.4",
-    "tslog": "^5.5.0",
-    "valibot": "^1.5.0"
+    "@adobe-commerce/aio-cli-plugin-commerce-instance": "workspace:*",
+    "@oclif/core": "^4.14.0"
   },
   "devDependencies": {
     "@changesets/changelog-github": "^2.0.0",
@@ -63,7 +53,6 @@
     "@interfere/landmines": "0.3.1",
     "@types/node": "24.19.4",
     "knip": "6.49.0",
-    "msw": "^2.14.6",
     "oxlint-tsgolint": "7.0.2008",
     "publint": "^0.3.25",
     "typescript": "7.0.2",
@@ -71,21 +60,19 @@
     "vite-plus": "1.8.0"
   },
   "bundledDependencies": [
-    "@adobe-commerce/aio-cli-plugin-commerce-extensibility"
+    "@adobe-commerce/aio-cli-plugin-commerce-extensibility",
+    "@adobe-commerce/aio-cli-plugin-commerce-instance"
   ],
   "oclif": {
     "bin": "aio",
-    "commands": "./dist/commands",
     "plugins": [
-      "@adobe-commerce/aio-cli-plugin-commerce-extensibility"
+      "@adobe-commerce/aio-cli-plugin-commerce-extensibility",
+      "@adobe-commerce/aio-cli-plugin-commerce-instance"
     ],
     "topicSeparator": " ",
     "topics": {
       "commerce": {
         "description": "Extend the aio CLI with Adobe Commerce use cases"
-      },
-      "commerce:instance": {
-        "description": "Manage standalone SaaS Commerce instances"
       }
     }
   },

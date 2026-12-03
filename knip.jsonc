@@ -2,11 +2,14 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": ["bin/*.js", "src/commands/**/*.ts"],
+      "entry": ["bin/*.js"],
+    },
+    "packages/aio-cli-plugin-commerce-instance": {
+      "entry": ["source/commands/**/index.ts"],
     },
   },
   // The legacy extensibility commands, kept as they were before the rewrite.
-  "ignoreWorkspaces": ["packages/*"],
+  "ignoreWorkspaces": ["packages/aio-cli-plugin-commerce-extensibility"],
   "ignoreDependencies": [
     // Loaded by Vite+ for type-aware linting.
     "oxlint-tsgolint",

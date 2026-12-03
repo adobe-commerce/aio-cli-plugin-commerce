@@ -1,5 +1,5 @@
 packages:
-  # The root is listed so changesets releases it; packages/* hold the bundled legacy plugins.
+  # The root is listed so changesets releases it; packages/* hold the plugins it bundles.
   - .
   - packages/*
 allowBuilds:

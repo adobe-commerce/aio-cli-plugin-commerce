@@ -19,5 +19,5 @@
     "resolveJsonModule": true,
     "skipLibCheck": true
   },
-  "include": ["src", "test", "scripts", "tooling", "*.config.ts"]
+  "include": ["test", "scripts", "tooling", "*.config.ts"]
 }
