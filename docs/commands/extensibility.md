@@ -1,6 +1,6 @@
 # Extensibility
 
-Reference for the `aio commerce extensibility` command family. These commands set up a Commerce Extensibility project and the tools a coding agent uses in it. They keep their earlier behavior and do not follow `docs/codebase/conventions.md` (no `--json`, no `--dry-run`, their own prompts and exit codes).
+Reference for the `aio commerce extensibility` command family. These commands set up a Commerce Extensibility project and the tools a coding agent uses in it. They keep their earlier behavior and do not follow the [CLI conventions](../../packages/common/CONVENTIONS.md) (no `--json`, no `--dry-run`, their own prompts and exit codes).
 
 ## Commands
 

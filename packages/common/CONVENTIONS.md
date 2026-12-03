@@ -4,7 +4,7 @@ The contract every `aio commerce` plugin and command follows, where a rule appli
 
 Plugins never run each other's commands. The only state they share is the global instance default in aio's config (section 6).
 
-When a rule changes, change it here, not in a copy.
+When a rule changes, change it here, not in a copy. This package implements the rules that are the same for every plugin; its [README](README.md) says what it provides.
 
 ## 1. `--json`
 
@@ -22,7 +22,7 @@ A command gets `--json` when its result is something a script uses next: data fo
 
 - Every error sets its exit code explicitly; nothing relies on oclif's default (2).
 - A command that starts an operation and finds the same kind of operation already running adopts it: exit 0 with that operation's id, and `--follow` follows it.
-- Under `--json`, stdout holds exactly one JSON document: the result, or `{ "error": { "code", "message", "hint"? } }`. The base command overrides `toErrorJson` so the shape stays fixed. `code` is kebab-case; codes from a service pass through unchanged and the CLI's own codes use the same style. Codes are documented. Never a stack trace, token or credential.
+- Under `--json`, stdout holds exactly one JSON document: the result, or `{ "error": { "code", "message", "hint"?, "details"? } }`. The base command prints errors itself so the shape stays fixed. `code` is kebab-case; codes from a service pass through unchanged and the CLI's own codes use the same style. Codes are documented. `details` holds data a script can use, such as the state of the resource, with the values of secret keys and bearer tokens replaced by `[redacted]`. Never a stack trace, token or credential.
 - Without `--json`, a human error goes to stderr: the message, then the hint on its own line. clack's `log` functions take an `output` stream, so the base command passes `process.stderr` for errors.
 - With `--json`, a "nothing to do" result says what happened, e.g. `{ "kind": "already-current", "version": "2.1.0" }`.
 

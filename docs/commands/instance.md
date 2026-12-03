@@ -162,16 +162,16 @@ CLI-owned codes are kebab-case. Explicit service codes pass through unchanged; o
 
 | Area | Codes |
 | --- | --- |
-| Input and context | `missing-input`, `confirmation-required`, `invalid-input`, `invalid-instance-url`, `invalid-context`, `org-required`, `org-mismatch`, `no-selectable-instance` |
+| Input and context | `invalid-usage`, `missing-input`, `confirmation-required`, `cancelled`, `invalid-instance-url`, `invalid-context`, `org-required`, `org-mismatch`, `no-selectable-instance` |
 | Authentication | `not-logged-in`, `login-env-mismatch` |
 | Discovery and navigation | `instance-not-found`, `ambiguous-instance`, `instance-forbidden`, `admin-unsupported`, `instance-not-ready` |
 | CCM transport | `ccm-unreachable`, `ccm-<status>`, `invalid-ccm-response`, `ccm-org-mismatch`, `ccm-target-mismatch` |
-| Lifecycle | `invalid-timeout`, `invalid-product`, `invalid-create-input`, `invalid-data-pack`, `no-available-values`, `project-owned-instance`, `operation-failed` |
-| API and diagnostics | `invalid-request`, `commerce-unreachable`, `commerce-http-error`, `invalid-graphql-response`, `graphql-error`, `invalid-checks`, `doctor-failed`, `command-failed` |
+| Lifecycle | `invalid-product`, `invalid-create-input`, `invalid-data-pack`, `no-available-values`, `project-owned-instance`, `operation-failed`, `follow-cancelled` |
+| API and diagnostics | `invalid-request`, `commerce-unreachable`, `commerce-http-error`, `invalid-graphql-response`, `graphql-error`, `invalid-checks`, `doctor-failed`, `unexpected-error` |
 
 ### Retained policy decisions
 
-This implementation preserves the agreed `{orgId, baseUrl}` global schema, no implicit browser login, and support for fully specified noninteractive lifecycle commands. These choices differ from the current corresponding policy text in [the codebase conventions](../codebase/conventions.md); that document is not changed here. Tokens come from the current IMS context, falling back to `cli` only when no context is selected.
+This implementation preserves the agreed `{orgId, baseUrl}` global schema, no implicit browser login, and support for fully specified noninteractive lifecycle commands. These choices differ from the current corresponding policy text in [the CLI conventions](../../packages/common/CONVENTIONS.md); that document is not changed here. Tokens come from the current IMS context, falling back to `cli` only when no context is selected.
 
 CCM has no established exact-operation identity/adoption contract here. A conflict remains a failure, not permission to assume an unrelated operation is the same one.
 
