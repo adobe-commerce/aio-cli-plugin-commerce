@@ -24,7 +24,7 @@ export default defineConfig({
       "bin/**",
       "CHANGELOG.md",
       "CODE_OF_CONDUCT.md",
-      // The legacy storefront and extensibility commands, kept as they were before the rewrite.
+      // The legacy extensibility commands, kept as they were before the rewrite.
       "packages/**",
     ],
   },
@@ -33,7 +33,7 @@ export default defineConfig({
     extends: [core, vitest, antiSlop],
     ignorePatterns: [
       ...(core.ignorePatterns ?? []),
-      // The legacy storefront and extensibility commands, kept as they were before the rewrite.
+      // The legacy extensibility commands, kept as they were before the rewrite.
       "packages/**",
     ],
     jsPlugins: [
