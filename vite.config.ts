@@ -32,7 +32,7 @@ export default defineConfig({
     ignorePatterns: core.ignorePatterns,
     jsPlugins: [
       { name: "landmines", specifier: "@interfere/landmines" },
-      { name: "source-header", specifier: "./scripts/lint/source-header.ts" },
+      { name: "source-header", specifier: "./tooling/lint/source-header.ts" },
     ],
     rules: {
       "landmines/colocated-tests": "off",
