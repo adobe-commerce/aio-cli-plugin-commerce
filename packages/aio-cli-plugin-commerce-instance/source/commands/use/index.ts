@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { dryRunFlag } from "@adobe-commerce/common/flags";
+import { dryRunFlag } from "@aio-cli-plugin-commerce/common/flags";
 
 import { InstanceCommand, instanceFlag } from "#lib/instance/command";
 import { resolveInstance, selectInstance } from "#lib/instance/context/resolve";

@@ -10,7 +10,10 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommandError, EXIT_CODES } from "@adobe-commerce/common/errors";
+import {
+  CommandError,
+  EXIT_CODES,
+} from "@aio-cli-plugin-commerce/common/errors";
 
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
 

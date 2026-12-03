@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { dryRunFlag } from "@adobe-commerce/common/flags";
+import { dryRunFlag } from "@aio-cli-plugin-commerce/common/flags";
 import { Args, Flags } from "@oclif/core";
 
 import { executeRequest, readInput } from "#lib/instance/api/request";

@@ -10,8 +10,14 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommandError, EXIT_CODES } from "@adobe-commerce/common/errors";
-import { answerOrExit, requireInput } from "@adobe-commerce/common/prompts";
+import {
+  CommandError,
+  EXIT_CODES,
+} from "@aio-cli-plugin-commerce/common/errors";
+import {
+  answerOrExit,
+  requireInput,
+} from "@aio-cli-plugin-commerce/common/prompts";
 import { autocomplete } from "@clack/prompts";
 
 import { getOrgId } from "#lib/auth/session";

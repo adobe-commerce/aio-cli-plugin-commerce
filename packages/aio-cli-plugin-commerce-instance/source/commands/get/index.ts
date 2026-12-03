@@ -13,7 +13,7 @@
 import {
   DEFAULT_FOLLOW_TIMEOUT_MS,
   followFlags,
-} from "@adobe-commerce/common/flags";
+} from "@aio-cli-plugin-commerce/common/flags";
 
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";

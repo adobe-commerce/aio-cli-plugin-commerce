@@ -1,5 +1,5 @@
 {
-  "name": "@adobe-commerce/aio-cli-plugin-commerce-instance",
+  "name": "@aio-cli-plugin-commerce/instance",
   "version": "0.0.0",
   "private": true,
   "description": "The aio commerce instance commands",
@@ -32,8 +32,8 @@
     "valibot": "catalog:"
   },
   "devDependencies": {
-    "@adobe-commerce/common": "workspace:*",
-    "@adobe-commerce/config-typescript": "workspace:*",
+    "@aio-cli-plugin-commerce/common": "workspace:*",
+    "@aio-cli-plugin-commerce/config-typescript": "workspace:*",
     "@types/node": "catalog:",
     "msw": "^2.14.6",
     "vite-plus": "catalog:"

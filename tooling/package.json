@@ -1,5 +1,5 @@
 {
-  "name": "@adobe-commerce/tooling",
+  "name": "@aio-cli-plugin-commerce/tooling",
   "version": "0.0.0",
   "private": true,
   "description": "Tooling the workspace's lint and format setup loads, such as its lint plugins",
@@ -19,7 +19,7 @@
     "vite-plus": "catalog:"
   },
   "devDependencies": {
-    "@adobe-commerce/config-typescript": "workspace:*",
+    "@aio-cli-plugin-commerce/config-typescript": "workspace:*",
     "@types/node": "catalog:"
   }
 }

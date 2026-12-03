@@ -1,5 +1,5 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  "extends": "@adobe-commerce/config-typescript/tsconfig.base.json",
+  "extends": "@aio-cli-plugin-commerce/config-typescript/tsconfig.base.json",
   "include": ["*.config.ts"]
 }

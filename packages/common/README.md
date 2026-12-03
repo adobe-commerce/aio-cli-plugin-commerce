@@ -1,4 +1,4 @@
-# @adobe-commerce/common
+# @aio-cli-plugin-commerce/common
 
 What every `aio commerce` plugin shares: the base command and the rest of the code behind the [CLI conventions](CONVENTIONS.md). The conventions say how commands behave; this file says how a plugin uses this package.
 
@@ -6,7 +6,7 @@ It holds only what every plugin uses. Code that only some plugins use, such as i
 
 ## Modules
 
-Import each module by its path, such as `@adobe-commerce/common/command`.
+Import each module by its path, such as `@aio-cli-plugin-commerce/common/command`.
 
 | Module | What it provides |
 | --- | --- |
@@ -29,7 +29,7 @@ The package is TypeScript source only. A plugin lists it in `devDependencies`, a
 In this repo:
 
 ```json
-{ "devDependencies": { "@adobe-commerce/common": "workspace:*" } }
+{ "devDependencies": { "@aio-cli-plugin-commerce/common": "workspace:*" } }
 ```
 
 In another repo, as a pnpm git dependency on a branch:
@@ -37,7 +37,7 @@ In another repo, as a pnpm git dependency on a branch:
 ```json
 {
   "devDependencies": {
-    "@adobe-commerce/common": "github:adobe-commerce/aio-cli-plugin-commerce#aio-commerce-cli&path:/packages/common"
+    "@aio-cli-plugin-commerce/common": "github:adobe-commerce/aio-cli-plugin-commerce#aio-commerce-cli&path:/packages/common"
   }
 }
 ```
@@ -49,7 +49,7 @@ Its other dependencies are peers. A plugin declares only what its own code impor
 A command extends `CommerceCommand` with its own class as the type argument:
 
 ```ts
-import { CommerceCommand } from "@adobe-commerce/common/command";
+import { CommerceCommand } from "@aio-cli-plugin-commerce/common/command";
 
 export default class Hello extends CommerceCommand<typeof Hello> {
   static override enableJsonFlag = true;
