@@ -1,4 +1,6 @@
 packages:
+  # The root is listed so changesets releases it; packages/* hold the bundled legacy plugins.
+  - .
   - packages/*
 allowBuilds:
   "@scarf/scarf": false
