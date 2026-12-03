@@ -1,0 +1,38 @@
+{
+  "name": "@adobe-commerce/aio-cli-plugin-commerce-extensibility",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The extensibility commands from aio-cli-plugin-commerce 0.9, kept as they were",
+  "license": "Apache-2.0",
+  "author": "Adobe Inc.",
+  "files": [
+    "oclif.manifest.json",
+    "src"
+  ],
+  "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@adobe/aio-cli-lib-console": "^5.2.0",
+    "@adobe/aio-lib-core-config": "catalog:",
+    "@adobe/aio-lib-core-logging": "^3.0.2",
+    "@adobe/aio-lib-env": "catalog:",
+    "@adobe/aio-lib-ims": "^7.0.2",
+    "@inquirer/prompts": "^7.10.1",
+    "@oclif/core": "catalog:",
+    "ora": "^5.4.1"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
+  },
+  "oclif": {
+    "commands": "./src/commands",
+    "topicSeparator": " ",
+    "topics": {
+      "commerce:extensibility": {
+        "description": "Set up Commerce Extensibility apps and coding agent tools"
+      }
+    }
+  }
+}

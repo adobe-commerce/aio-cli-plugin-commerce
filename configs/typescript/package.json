@@ -1,0 +1,17 @@
+{
+  "name": "@adobe-commerce/config-typescript",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The TypeScript configuration every package of this workspace extends",
+  "license": "Apache-2.0",
+  "author": "Adobe Inc.",
+  "type": "module",
+  "exports": {
+    "./tsconfig.base.json": "./tsconfig.base.json"
+  },
+  "devDependencies": {
+    "@tsconfig/node-lts": "^26.0.0",
+    "@tsconfig/node-ts": "^23.6.1",
+    "@tsconfig/recommended": "^1.0.10"
+  }
+}

@@ -9,3 +9,4 @@ coverage
 .idea
 .local
 .local-testing
+package.json.orig

@@ -1,0 +1,25 @@
+{
+  "name": "@adobe-commerce/tooling",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Tooling the workspace's lint and format setup loads, such as its lint plugins",
+  "license": "Apache-2.0",
+  "author": "Adobe Inc.",
+  "type": "module",
+  "imports": {
+    "#*": "./source/*.ts"
+  },
+  "exports": {
+    "./lint/source-header": "./source/lint/source-header.ts"
+  },
+  "scripts": {
+    "test": "vp test run"
+  },
+  "dependencies": {
+    "vite-plus": "catalog:"
+  },
+  "devDependencies": {
+    "@adobe-commerce/config-typescript": "workspace:*",
+    "@types/node": "catalog:"
+  }
+}

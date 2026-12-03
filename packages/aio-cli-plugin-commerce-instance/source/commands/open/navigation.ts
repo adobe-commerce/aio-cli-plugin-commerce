@@ -1,0 +1,49 @@
+/*
+ * Copyright 2026 Adobe. All rights reserved.
+ * This file is licensed to you under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License. You may obtain a copy
+ * of the License at http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTATIONS
+ * OF ANY KIND, either express or implied. See the License for the specific language
+ * governing permissions and limitations under the License.
+ */
+
+import { getCliEnv } from "@adobe/aio-lib-env";
+
+import { CommandError } from "#lib/cli/error";
+import type { Tenant } from "#lib/commerce-cloud-manager/types";
+import { normalizeBaseUrl } from "#lib/instance/context/url";
+
+/** Construct supported Experience Cloud Admin navigation from advertised capability. */
+export const adminDestination = (tenant: Tenant) => {
+  if (
+    tenant.product !== "COMMERCE_AS_A_CLOUD_SERVICE" ||
+    tenant.serviceURLs.admin === undefined
+  ) {
+    throw new CommandError(
+      "ADMIN_UNSUPPORTED",
+      "The selected instance does not advertise a Commerce Admin.",
+      "Commerce Optimizer and unmanaged PaaS admin navigation are not supported."
+    );
+  }
+
+  normalizeBaseUrl(tenant.serviceURLs.admin);
+
+  if (tenant.state !== "READY") {
+    throw new CommandError(
+      "INSTANCE_NOT_READY",
+      "The selected instance is not ready.",
+      "Inspect instance get before opening its Admin.",
+      4
+    );
+  }
+
+  const host =
+    getCliEnv() === "stage"
+      ? "experience-stage.adobe.com"
+      : "experience.adobe.com";
+
+  return `https://${host}/#/@${encodeURIComponent(tenant.ownerId)}/commerce/cloud-service/admin/${encodeURIComponent(tenant.code)}`;
+};

@@ -24,10 +24,7 @@ Lastly, please follow the [pull request template](.github/PULL_REQUEST_TEMPLATE.
 
 ## Changesets
 
-This project uses [Changesets](https://changesets.dev) to version the package and write the changelog. Every pull request needs a changeset:
-
-- If your change affects users of the plugin (commands, flags, output, behavior or shipped dependencies), run `pnpm changeset`, pick the bump (`patch`, `minor` or `major`) and describe the change for the changelog.
-- If it doesn't (CI, docs, tests, tooling or internal refactors), add an empty changeset with `pnpm changeset --empty`.
+This project uses [Changesets](https://changesets.dev) to version the package and write the changelog. A pull request that affects users of the plugin (commands, flags, output, behavior or shipped dependencies) needs a changeset: run `pnpm changeset`, pick the bump (`patch`, `minor` or `major`) and describe the change for the changelog. A pull request that doesn't (CI, docs, tests, tooling or internal refactors) needs none.
 
 Commit the generated file in `.changeset/` with your pull request. A bot comments on each pull request with its changeset status. Don't edit `CHANGELOG.md` or the `version` in `package.json` by hand.
 

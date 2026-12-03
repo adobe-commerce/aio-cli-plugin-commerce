@@ -24,8 +24,8 @@ export default defineConfig({
       "bin/**",
       "CHANGELOG.md",
       "CODE_OF_CONDUCT.md",
-      // The legacy extensibility commands, kept as they were before the rewrite.
-      "packages/**",
+      // Legacy packages, kept as they were before the rewrite.
+      "packages/legacy/**",
     ],
   },
   lint: {
@@ -33,12 +33,15 @@ export default defineConfig({
     extends: [core, vitest, antiSlop],
     ignorePatterns: [
       ...(core.ignorePatterns ?? []),
-      // The legacy extensibility commands, kept as they were before the rewrite.
-      "packages/**",
+      // Legacy packages, kept as they were before the rewrite.
+      "packages/legacy/**",
     ],
     jsPlugins: [
       { name: "landmines", specifier: "@interfere/landmines" },
-      { name: "source-header", specifier: "./tooling/lint/source-header.ts" },
+      {
+        name: "source-header",
+        specifier: "@adobe-commerce/tooling/lint/source-header",
+      },
     ],
     rules: {
       "landmines/colocated-tests": "off",
@@ -74,20 +77,5 @@ export default defineConfig({
       "source-header/source-header": "error",
     },
     options: { typeAware: true, typeCheck: true },
-  },
-  pack: {
-    dts: false,
-    entry: ["./src/commands/**/*.ts"],
-    failOnWarn: "ci-only",
-    format: "esm",
-    outDir: "./dist",
-    platform: "node",
-    root: "./src",
-    treeshake: true,
-    unbundle: true,
-  },
-  test: {
-    dir: "./test",
-    setupFiles: ["./test/fixtures/setup.test-utils.ts"],
   },
 });
