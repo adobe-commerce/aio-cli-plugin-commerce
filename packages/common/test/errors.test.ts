@@ -18,21 +18,21 @@ const issues = ["Invalid input", "└── name: expected a string"].join("\n")
 
 /**
  * lib-core's CommerceSdkValidationError, as a project's own copy of lib-core throws it, with the
- * brands of its class chain when that copy has them.
+ * brands of its class chain.
  */
-const validationError = (name: string, brands?: string[]) => {
+const validationError = (name: string, brands: string[]) => {
   const error = Object.assign(new Error("Invalid input"), {
     name,
     display: () => issues,
   });
 
-  if (brands !== undefined) {
-    Object.defineProperty(
-      error,
-      Symbol.for("@adobe/aio-commerce-sdk/error-brands"),
-      { value: new Set(brands.map((brand) => Symbol.for(brand))) }
-    );
-  }
+  Object.defineProperty(
+    error,
+    Symbol.for("@adobe/aio-commerce-sdk/error-brands"),
+    {
+      value: new Set(brands.map((brand) => Symbol.for(brand))),
+    }
+  );
 
   return error;
 };
@@ -55,25 +55,15 @@ describe("command errors", () => {
     expect(toCommandError(new Error("wrapped", { cause: error }))).toBe(error);
   });
 
-  it.each([
-    [
-      "a branded one, whose class a bundler renamed",
-      validationError("CommerceSdkValidationError$1", [
-        "@adobe/aio-commerce-sdk/CommerceSdkErrorBase",
-        "@adobe/aio-commerce-sdk/CommerceSdkValidationError",
-      ]),
-    ],
-    [
-      "an unbranded one, from an older lib-core",
-      validationError("CommerceSdkValidationError"),
-    ],
-  ])(
-    "reports a lib-core validation error, %s, with its list of issues",
-    (_case, error) => {
-      expect(toCommandError(error)).toMatchObject({
-        code: "unexpected-error",
-        message: issues,
-      });
-    }
-  );
+  it("reports a lib-core validation error, whose class a bundler renamed, with its list of issues", () => {
+    const error = validationError("CommerceSdkValidationError$1", [
+      "@adobe/aio-commerce-sdk/CommerceSdkErrorBase",
+      "@adobe/aio-commerce-sdk/CommerceSdkValidationError",
+    ]);
+
+    expect(toCommandError(error)).toMatchObject({
+      code: "unexpected-error",
+      message: issues,
+    });
+  });
 });

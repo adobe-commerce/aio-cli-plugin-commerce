@@ -13,14 +13,15 @@
 import { hasBrand } from "#brands";
 
 // Each project carries its own copy of `@adobe/aio-commerce-lib-core`, so its validation errors are
-// matched by brand, not by class. An older lib-core has no brands; its errors are matched by name.
-const VALIDATION_ERROR = "CommerceSdkValidationError";
+// matched by brand, not by class. A lib-core without brands is below the plugins' version floors.
+const VALIDATION_ERROR_BRAND = Symbol.for(
+  "@adobe/aio-commerce-sdk/CommerceSdkValidationError"
+);
 
 const isValidationError = (
   error: Error
 ): error is Error & { display: () => string } =>
-  (hasBrand(error, Symbol.for(`@adobe/aio-commerce-sdk/${VALIDATION_ERROR}`)) ||
-    error.name === VALIDATION_ERROR) &&
+  hasBrand(error, VALIDATION_ERROR_BRAND) &&
   "display" in error &&
   typeof error.display === "function";
 
