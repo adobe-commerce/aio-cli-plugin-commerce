@@ -10,7 +10,7 @@
 - `pnpm check`: format check, lint, type check and all tests (Vite+). It must exit 0 before every commit. Check the exit code, not the test count.
 - `pnpm exec vp fmt <files>` formats; `pnpm exec vp test run <path>` runs some tests.
 - `pnpm build` writes the commands to `dist/`. `./bin/dev.js commerce ...` runs the CLI from source.
-- Validate local installation through packed tarballs with `pnpm run local:install`. Do not assume sibling plugin checkouts or install unrelated Commerce plugins. Never use `aio plugins link`.
+- Validate local installation through packed tarballs with `pnpm run local:install`. Never use `aio plugins link`.
 
 ## Changesets
 
