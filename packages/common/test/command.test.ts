@@ -12,11 +12,13 @@
 
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { LOGIN_HINT } from "#auth";
 import { CallService } from "#test/fixtures/commands/call-service";
 import { Crash } from "#test/fixtures/commands/crash";
 import { Fail } from "#test/fixtures/commands/fail";
 import { Greet } from "#test/fixtures/commands/greet";
 import { Interrupt } from "#test/fixtures/commands/interrupt";
+import { Stop } from "#test/fixtures/commands/stop";
 import { runCommand } from "#test/fixtures/run-command";
 
 describe("the base command", () => {
@@ -117,6 +119,20 @@ describe("the base command", () => {
     expect(JSON.parse(run.stdout)).toMatchObject({
       error: { code: "service-unavailable" },
     });
+  });
+
+  it("reports a command error that a service error wraps, not the service error", async () => {
+    const run = await runCommand(CallService, ["--logged-out", "--json"]);
+
+    expect(JSON.parse(run.stdout)).toMatchObject({
+      error: { code: "not-logged-in", hint: LOGIN_HINT },
+    });
+  });
+
+  it("keeps a command's own exit code without the launcher printing it", async () => {
+    const run = await runCommand(Stop, ["--json"]);
+
+    expect(run).toMatchObject({ exitCode: 4, launcherPrints: false });
   });
 
   it("stops with 130 and the operation id on stderr, without a JSON document", async () => {

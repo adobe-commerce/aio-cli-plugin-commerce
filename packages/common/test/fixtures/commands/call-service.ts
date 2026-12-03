@@ -10,6 +10,9 @@
  * governing permissions and limitations under the License.
  */
 
+import { Flags } from "@oclif/core";
+
+import { LOGIN_HINT } from "#auth";
 import { CommerceCommand } from "#command";
 import { CommandError } from "#errors";
 import type { ErrorMapper } from "#errors";
@@ -25,13 +28,27 @@ const mapServiceError: ErrorMapper = (error) =>
       })
     : undefined;
 
-/** Fails with a service error that the plugin's mapper turns into a command error. */
+/**
+ * Fails with a service error that the plugin's mapper turns into a command error. With
+ * `--logged-out`, the service error wraps the command error of a failed token read, as a client
+ * that reads the token itself does.
+ */
 export class CallService extends CommerceCommand<typeof CallService> {
   static override enableJsonFlag = true;
+  static override flags = { "logged-out": Flags.boolean() };
   protected override readonly errorMappers = [mapServiceError];
-  protected readonly failure = new ServiceError("The service is down.");
 
   override async run() {
-    return await Promise.reject(this.failure);
+    const cause = this.flags["logged-out"]
+      ? new CommandError({
+          code: "not-logged-in",
+          message: "aio is not logged in.",
+          hint: LOGIN_HINT,
+        })
+      : undefined;
+
+    return await Promise.reject(
+      new ServiceError("The service is down.", { cause })
+    );
   }
 }
