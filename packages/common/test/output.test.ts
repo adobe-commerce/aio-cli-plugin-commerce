@@ -47,10 +47,38 @@ describe("formatting", () => {
     );
   });
 
-  it("wraps a branch under its text and keeps the trunk going", () => {
-    expect(
-      wrapText(["  ├── alpha beta gamma", "  └── delta"].join("\n"), 16)
-    ).toBe(["  ├── alpha beta", "  │   gamma", "  └── delta"].join("\n"));
+  it.each([
+    ["a plain line", "alpha beta gamma", 10, "alpha beta\ngamma"],
+    [
+      "a branch under its text, keeping the trunk going",
+      ["  ├── alpha beta gamma", "  └── delta"].join("\n"),
+      16,
+      ["  ├── alpha beta", "  │   gamma", "  └── delta"].join("\n"),
+    ],
+    [
+      "the last branch under spaces",
+      "  └── alpha beta gamma",
+      16,
+      ["  └── alpha beta", "      gamma"].join("\n"),
+    ],
+    ["a word longer than the line", "abcdefghij", 4, "abcd\nefgh\nij"],
+  ])("wraps %s", (_case, text, width, expected) => {
+    expect(wrapText(text, width)).toBe(expected);
+  });
+
+  it("puts clack's guide line above a message, and none above a tight one", () => {
+    const output = collect();
+    const log = createLog(output.stream);
+
+    log.info("one");
+
+    log.info.tight("two");
+
+    log.message("three");
+
+    expect(output.read()).toBe(
+      ["│", "●  one", "●  two", "│", "│  three", ""].join("\n")
+    );
   });
 
   it("styles code spans only with colors", () => {
