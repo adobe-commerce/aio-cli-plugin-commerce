@@ -24,7 +24,7 @@ pnpm packs bundled dependencies only from a hoisted `node_modules`, and the repo
 
 ## Changesets
 
-Every pull request needs a changeset, as [CONTRIBUTING.md](CONTRIBUTING.md#changesets) describes. Releases follow [MAINTAINING.md](MAINTAINING.md).
+A pull request that affects users needs a changeset, as [CONTRIBUTING.md](CONTRIBUTING.md#changesets) describes. Releases follow [MAINTAINING.md](MAINTAINING.md).
 
 ## Rules the linter won't catch
 
