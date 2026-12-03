@@ -12,14 +12,6 @@
 
 import * as v from "valibot";
 
-/**
- * The key of the static property that holds a class's own brand, as the Commerce SDK's errors
- * declare it. A brand identifies a class across copies of its code.
- */
-export const ERROR_BRAND: unique symbol = Symbol.for(
-  "@adobe/aio-commerce-sdk/error-brand"
-);
-
 /** The key of the instance property that holds the brands of an error's class chain. */
 export const ERROR_BRANDS: unique symbol = Symbol.for(
   "@adobe/aio-commerce-sdk/error-brands"

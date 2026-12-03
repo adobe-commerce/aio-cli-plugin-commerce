@@ -10,9 +10,15 @@
  * governing permissions and limitations under the License.
  */
 
-import { ERROR_BRAND, ERROR_BRANDS, hasBrand } from "#brands";
+import { ERROR_BRANDS, hasBrand } from "#brands";
 import { stringifyError } from "#error-text";
 import type { Data } from "#mask";
+
+// The key of the static property that holds a class's own brand, as the Commerce SDK's errors
+// declare it. Classes reach it through `CommandError.brandKey`.
+const BRAND_KEY: unique symbol = Symbol.for(
+  "@adobe/aio-commerce-sdk/error-brand"
+);
 
 /** The exit codes of the CLI conventions. */
 export const EXIT_CODES = {
@@ -65,14 +71,18 @@ interface CommandErrorFields {
  */
 export class CommandError extends Error {
   /**
-   * Identifies the class across copies of this package. A subclass that declares its own brand
-   * under this key is recognized by `instanceof` in the same way.
+   * The key of a class's own brand, which identifies it across copies of its code. A subclass
+   * declares `static override readonly [CommandError.brandKey] = Symbol.for("<its name>")` to be
+   * recognized by `instanceof` in the same way.
    */
-  static readonly [ERROR_BRAND]: symbol = Symbol.for(
+  static readonly brandKey: typeof BRAND_KEY = BRAND_KEY;
+
+  /** Identifies the class across copies of this package. See {@link CommandError.brandKey}. */
+  static readonly [BRAND_KEY]: symbol = Symbol.for(
     "@adobe/aio-commerce-sdk/CommandError"
   );
 
-  override readonly name = "CommandError";
+  override readonly name: string = "CommandError";
   /** Printed as `error.code`. */
   readonly code: string;
   /** What the user can do next. */
@@ -99,15 +109,15 @@ export class CommandError extends Error {
     this.retryAfterMs = fields.retryAfterMs;
     this.status = fields.status;
 
-    const brands = new Set([CommandError[ERROR_BRAND]]);
+    const brands = new Set([CommandError[BRAND_KEY]]);
 
     // `new.target` may be any function, through `Reflect.construct`, so the walk also stops at the
     // end of the prototype chain.
     let target: typeof CommandError | null = new.target;
 
     while (target !== null && target !== CommandError) {
-      if (Object.hasOwn(target, ERROR_BRAND)) {
-        brands.add(target[ERROR_BRAND]);
+      if (Object.hasOwn(target, BRAND_KEY)) {
+        brands.add(target[BRAND_KEY]);
       }
 
       // SAFETY: a class in the chain is read only for a brand of its own, which only a subclass
@@ -132,9 +142,7 @@ export class CommandError extends Error {
       return true;
     }
 
-    return (
-      Object.hasOwn(this, ERROR_BRAND) && hasBrand(value, this[ERROR_BRAND])
-    );
+    return Object.hasOwn(this, BRAND_KEY) && hasBrand(value, this[BRAND_KEY]);
   }
 }
 
