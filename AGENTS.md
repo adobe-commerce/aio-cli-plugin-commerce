@@ -7,15 +7,18 @@
 ## Commands
 
 - `pnpm install`: pnpm is the only package manager. Don't add npm, yarn or bun files.
-- `pnpm check`: format check, lint, type check and all tests (Vite+). It must exit 0 before every commit. Check the exit code, not the test count.
-- `pnpm exec vp fmt <files>` formats; `pnpm exec vp test run <path>` runs some tests.
-- `pnpm build` writes the commands to `dist/`. `./bin/dev.js commerce ...` runs the CLI from source.
+- The root scripts run across the workspace: `pnpm check` (format check, lint and type check of the whole repo, then every package's tests), `pnpm test` and `pnpm build`. `pnpm check` must exit 0 before every commit. Check the exit code, not the test count.
+- `pnpm exec vp fmt <files>` formats; `pnpm exec vp test run <path>` in a package runs some of its tests.
+- `pnpm build` writes each package's commands to its `dist/`. `./bin/dev.js commerce ...` runs the CLI from those builds.
 - Validate local installation through packed tarballs with `pnpm run local:install`. Never use `aio plugins link`.
-- Packing needs a hoisted `node_modules` (see "Legacy plugin"). `pnpm run local:install` switches to one, packs and switches back.
+- Packing needs a hoisted `node_modules` (see "Packages"). `pnpm run local:install` switches to one, packs and switches back.
 
-## Legacy plugin
+## Packages
 
-`packages/aio-cli-plugin-commerce-extensibility` holds the extensibility commands from 0.9, kept as they were. It is a private oclif plugin with its own dependencies, listed in this package's `dependencies`, `bundledDependencies` and `oclif.plugins`. It is never published: the tarball carries it. The lint, format and test rules here don't apply to it. It doesn't import from `src/`.
+The root package is the facade, the only package that is released. Each command family is a private oclif plugin in `packages/`, with its own code, tests and dependencies, listed in the facade's `dependencies`, `bundledDependencies` and `oclif.plugins`. The tarball carries them; they are never published on their own. `scripts/` is a private package whose bins the packages run, such as writing the oclif manifest of every bundled plugin before a pack.
+
+- `packages/aio-cli-plugin-commerce-extensibility` is legacy: the extensibility commands from 0.9, kept as they were. The lint, format and test rules here don't apply to it. Don't extend it or any other legacy package. New code goes into a new package that follows `docs/codebase/conventions.md` and this repo's lint, format and test setup.
+- A command is a folder under `source/commands/` whose `index.ts` is the command, next to the files only that command uses. `source/lib/` holds only code shared by more than one command.
 
 pnpm packs bundled dependencies only from a hoisted `node_modules`, and the repo keeps pnpm's isolated one. Any job that packs or publishes, such as a changesets release, sets `pnpm_config_node_linker=hoisted` for the whole job, so both `pnpm install` and `pnpm publish` see it. Without it, `pnpm pack` and `pnpm publish` fail with `ERR_PNPM_BUNDLED_DEPENDENCIES_WITHOUT_HOISTED`.
 
@@ -31,8 +34,8 @@ Never edit `CHANGELOG.md` or the `version` in `package.json` by hand. Releases f
 ## Rules the linter won't catch
 
 - Read `docs/codebase/conventions.md` before you add or change a command, and follow it for flags, exit codes, errors, `--json`, prompts and output. If it doesn't cover a case, raise the gap instead of inventing a rule. A change to it changes what every `aio commerce` plugin must do.
-- Plugins don't import from each other, and there is no shared package. Each plugin applies the conventions in its own code.
-- Imports inside the package use the `#source/*` alias.
+- Packages may import from each other when they need to, through a `workspace:*` dependency.
+- Every import inside a package, in source and tests, goes through a subpath import from its `package.json` `imports` (such as `#lib/*` or `#test/*`), never a relative path.
 - Exported symbols get JSDoc. Line comments are only for quirks of external systems (aio, oclif, IMS, CCM) and invariants the code can't show.
 
 ## Tests
@@ -44,7 +47,7 @@ Never edit `CHANGELOG.md` or the `version` in `package.json` by hand. Releases f
 - Assert behavior, not prose. Check what a caller or a script relies on: the exit code, the error code, the `--json` document, files written, requests sent. Never match a human sentence; rewording a message must not fail a test. When the human output is the behavior, assert the stable fact in it (an id, a path, a code). Test formatting code with literal inputs and outputs of its own.
 - Take expected values from literals or the spec, never from a computation that mirrors the code.
 - A new test for a bug must fail without the fix.
-- Fixtures: content big enough to be a file (a real API response, a config, a generated output) lives in `test/fixtures/`. Small content stays inline in the test; write multi-line text as an array of lines joined with `"\n"`.
+- Fixtures: content big enough to be a file (a real API response, a config, a generated output) lives in the package's `test/fixtures/`. Small content stays inline in the test; write multi-line text as an array of lines joined with `"\n"`.
 - Import test helpers from `vite-plus/test`.
 
 ## Lint limits (@interfere/landmines)
