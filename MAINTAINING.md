@@ -4,12 +4,12 @@ This guide is for maintainers who release `@adobe/aio-cli-plugin-commerce` to np
 
 ## How releases work
 
-Versions and the changelog come from [Changesets](https://changesets.dev). Each pull request adds a file to `.changeset/` that describes its change and the bump it needs. The [Release workflow](.github/workflows/release.yml) runs on every push to `main` (and to `v<major>` maintenance branches), and can also be started by hand. It does one of three things depending on the branch state:
+Versions, tags and the changelog come from [Changesets](https://changesets.dev). The repository is a pnpm workspace, so Changesets tags each release as `<package name>@<version>`. Each pull request adds a file to `.changeset/` that describes its change and the bump it needs. The [Release workflow](.github/workflows/release.yml) runs on every push to `main` (and to `v<major>` maintenance branches), and can also be started by hand. It does one of three things depending on the branch state:
 
 | Branch state | What the workflow does |
 | --- | --- |
 | Pending changesets with a bump | Opens or updates the "[CI] Release package" pull request. It bumps `version`, updates `CHANGELOG.md` and deletes the consumed changesets. |
-| No pending changesets, and the version in `package.json` isn't on npm | Publishes to npm with provenance, pushes the `v<version>` git tag and creates a GitHub release from the changelog entry. |
+| No pending changesets, and the version in `package.json` isn't on npm | Publishes to npm with provenance, pushes the `@adobe/aio-cli-plugin-commerce@<version>` git tag and creates a GitHub release from the changelog entry. |
 | Anything else, including only empty changesets | Nothing. |
 
 ## Releasing
@@ -41,7 +41,7 @@ Do this once per major, when you need the first backport. For example, for `1.x`
 1. Create the branch from the last `1.x` tag:
 
    ```bash
-   git checkout -b v1 v1.4.0
+   git checkout -b v1 @adobe/aio-cli-plugin-commerce@1.4.0
    ```
 
 2. In `.changeset/config.json`, set `"baseBranch": "v1"`.
