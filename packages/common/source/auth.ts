@@ -13,10 +13,10 @@
 import timers from "node:timers/promises";
 import { format } from "node:util";
 
-import { stringifyError } from "@adobe/aio-commerce-lib-core/error";
 import ims from "@adobe/aio-lib-ims";
 import * as v from "valibot";
 
+import { stringifyError } from "#error-text";
 import { CommandError } from "#errors";
 import type { OutputStream } from "#output/streams";
 import { canPrompt } from "#prompts";
