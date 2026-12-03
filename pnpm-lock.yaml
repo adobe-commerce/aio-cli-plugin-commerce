@@ -36,6 +36,15 @@ catalogs:
     '@oclif/core':
       specifier: ^4.14.0
       version: 4.14.0
+    '@tsconfig/node-lts':
+      specifier: ^26.0.0
+      version: 26.0.1
+    '@tsconfig/node-ts':
+      specifier: ^23.6.1
+      version: 23.6.5
+    '@tsconfig/recommended':
+      specifier: ^1.0.10
+      version: 1.0.14
     '@types/node':
       specifier: 24.19.4
       version: 24.19.4
@@ -124,7 +133,17 @@ importers:
         specifier: 'catalog:'
         version: 1.8.0(@types/node@24.19.4)(@vitest/ui@5.1.1)(jiti@2.7.0)(jsdom@25.0.1)(msw@2.15.0(@types/node@24.19.4)(typescript@7.0.2))(oxlint-tsgolint@7.0.2008)(publint@0.3.25)(typescript@7.0.2)(yaml@2.9.1)
 
-  configs/typescript: {}
+  configs/typescript:
+    devDependencies:
+      '@tsconfig/node-lts':
+        specifier: 'catalog:'
+        version: 26.0.1
+      '@tsconfig/node-ts':
+        specifier: 'catalog:'
+        version: 23.6.5
+      '@tsconfig/recommended':
+        specifier: 'catalog:'
+        version: 1.0.14
 
   packages/aio-cli-plugin-commerce-extensibility:
     dependencies:
@@ -1586,6 +1605,15 @@ packages:
     peerDependenciesMeta:
       tree-sitter:
         optional: true
+
+  '@tsconfig/node-lts@26.0.1':
+    resolution: {integrity: sha512-Z8DWX8MgVR006YMHZYf7d2lzWMBfYAhW4lMyhdeMG9+KGAgbJuGYuoWOAlYipfggCkiHCAZVm/Wiw6IuG5lcnw==}
+
+  '@tsconfig/node-ts@23.6.5':
+    resolution: {integrity: sha512-Wi2qMgKqBddhC/rN1CfYAB+Ayk5KxR8i8bVOQGPI26+2URbY435D9f28pRKmplWOIR0Ii/MmyWPDH12P38pRXw==}
+
+  '@tsconfig/recommended@1.0.14':
+    resolution: {integrity: sha512-iYgWhyVNgsxXiflM97anZ6sVmKTmcMSCL9x7RutV7owLOb8b+hmLPtmd6wqeKvvkaWa4Zx4eOWfn56Fc2KMHrA==}
 
   '@tsrs/darwin-arm64@7.1.0-beta.tsrs4':
     resolution: {integrity: sha512-Be1McQGyHipWIjnkvytZmh7Wi4YVATvTfiEuPX34kfk+W7QCtTdUUHnuLZ7bzwy8LgL9VDCmyvQtWiF3MENxBQ==}
@@ -5624,6 +5652,12 @@ snapshots:
     optionalDependencies:
       tree-sitter: 0.22.4
     optional: true
+
+  '@tsconfig/node-lts@26.0.1': {}
+
+  '@tsconfig/node-ts@23.6.5': {}
+
+  '@tsconfig/recommended@1.0.14': {}
 
   '@tsrs/darwin-arm64@7.1.0-beta.tsrs4':
     optional: true

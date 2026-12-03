@@ -1,22 +1,32 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": [
+    "@tsconfig/recommended/tsconfig.json",
+    "@tsconfig/node-lts/tsconfig.json",
+    "@tsconfig/node-ts/tsconfig.json"
+  ],
+
   "compilerOptions": {
-    "target": "ES2024",
-    "lib": ["ES2024"],
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
+    "rootDir": "${configDir}",
+    "outDir": "${configDir}/dist",
+
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+
     "types": ["node"],
-    "strict": true,
-    "noEmit": true,
-    "noUncheckedIndexedAccess": true,
-    "noFallthroughCasesInSwitch": true,
-    "noImplicitOverride": true,
-    "useUnknownInCatchVariables": true,
-    "forceConsistentCasingInFileNames": true,
-    "allowImportingTsExtensions": true,
-    "erasableSyntaxOnly": true,
-    "verbatimModuleSyntax": true,
+
+    "allowJs": false,
+    "noImplicitThis": true,
+    "removeComments": false,
     "resolveJsonModule": true,
-    "skipLibCheck": true
-  }
+    "forceConsistentCasingInFileNames": true,
+    "noFallthroughCasesInSwitch": true,
+    "useUnknownInCatchVariables": true,
+
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true
+  },
+
+  "include": ["${configDir}/**/*.ts"],
+  "exclude": ["${configDir}/**/node_modules", "${configDir}/**/dist"]
 }

@@ -8,5 +8,10 @@
   "type": "module",
   "exports": {
     "./tsconfig.base.json": "./tsconfig.base.json"
+  },
+  "devDependencies": {
+    "@tsconfig/node-lts": "catalog:",
+    "@tsconfig/node-ts": "catalog:",
+    "@tsconfig/recommended": "catalog:"
   }
 }

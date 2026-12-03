@@ -15,6 +15,9 @@ catalog:
   "@clack/prompts": ^1.9.0
   "@interfere/landmines": 0.3.1
   "@oclif/core": ^4.14.0
+  "@tsconfig/node-lts": ^26.0.0
+  "@tsconfig/node-ts": ^23.6.1
+  "@tsconfig/recommended": ^1.0.10
   "@types/node": 24.19.4
   knip: 6.49.0
   ky: ^2.2.0
