@@ -10,6 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
+import * as v from "valibot";
+
 import { hasBrand } from "#brands";
 
 // Each project carries its own copy of `@adobe/aio-commerce-lib-core`, so its validation errors are
@@ -18,12 +20,7 @@ const VALIDATION_ERROR_BRAND = Symbol.for(
   "@adobe/aio-commerce-sdk/CommerceSdkValidationError"
 );
 
-const isValidationError = (
-  error: Error
-): error is Error & { display: () => string } =>
-  hasBrand(error, VALIDATION_ERROR_BRAND) &&
-  "display" in error &&
-  typeof error.display === "function";
+const displaySchema = v.object({ display: v.function() });
 
 /**
  * The text of anything thrown: an error's message, or the list of issues of a validation error of
@@ -37,5 +34,7 @@ export const stringifyError = (error: unknown) => {
     return String(error);
   }
 
-  return isValidationError(error) ? error.display() : error.message;
+  return hasBrand(error, VALIDATION_ERROR_BRAND) && v.is(displaySchema, error)
+    ? String(error.display())
+    : error.message;
 };

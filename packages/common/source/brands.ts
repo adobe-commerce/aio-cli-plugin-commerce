@@ -10,6 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
+import * as v from "valibot";
+
 /**
  * The key of the static property that holds a class's own brand, as the Commerce SDK's errors
  * declare it. A brand identifies a class across copies of its code.
@@ -23,18 +25,11 @@ export const ERROR_BRANDS: unique symbol = Symbol.for(
   "@adobe/aio-commerce-sdk/error-brands"
 );
 
-// Read by shape, not with `instanceof`, so an error from another realm also counts.
+// Checked by shape, not with `instanceof`, so a set or an error from another realm also counts.
+const brandSetSchema = v.object({ has: v.function() });
+
 const isError = (value: unknown): value is Error =>
   Object.prototype.toString.call(value) === "[object Error]";
-
-const isBrandSet = (
-  value: unknown
-): value is { has: (brand: symbol) => boolean } =>
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- A set of brands from any realm or copy.
-  typeof value === "object" &&
-  value !== null &&
-  "has" in value &&
-  typeof value.has === "function";
 
 /**
  * Whether a value is an error that carries a brand: its class, or a class it extends, declares
@@ -51,5 +46,5 @@ export const hasBrand = (value: unknown, brand: symbol) => {
 
   const brands = value[ERROR_BRANDS];
 
-  return isBrandSet(brands) && brands.has(brand);
+  return v.is(brandSetSchema, brands) && brands.has(brand) === true;
 };
