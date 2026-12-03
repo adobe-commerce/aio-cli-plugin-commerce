@@ -11,8 +11,9 @@ Import each module by its path, such as `@aio-cli-plugin-commerce/common/command
 | Module | What it provides |
 | --- | --- |
 | `command` | `CommerceCommand`, the base command: typed `this.flags` and `this.args`, `--verbose`, the error output and exit codes, and the streams it prints to. |
-| `errors` | `CommandError`, `EXIT_CODES`, and the `ErrorMapper` type for a service's errors. |
+| `errors` | `CommandError`, `EXIT_CODES`, and the `ErrorMapper` type for a service's errors. `instanceof CommandError` also matches an error from another plugin's copy of this package. |
 | `error-text` | `stringifyError`, the text of anything thrown, with the list of issues of a lib-core validation error. |
+| `brands` | The Commerce SDK's error brands, which identify an error's class across copies of its code. |
 | `flags` | `followFlags` (`--follow`, `--timeout`), `dryRunFlag` and `yesFlag`. |
 | `prompts` | `canPrompt`, `requireInput`, `requireConfirmation` and `answerOrExit`. |
 | `auth` | `createTokenReader`, which reads the user's token from aio's login, and `readContextName`. |

@@ -10,6 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
+import { ERROR_BRANDS, hasBrand } from "#brands";
 import { stringifyError } from "#error-text";
 import type { Data } from "#mask";
 
@@ -57,8 +58,20 @@ interface CommandErrorFields {
   status?: number;
 }
 
-/** An error a command reports to the user. The command exits with its `exitCode`. */
+/**
+ * An error a command reports to the user. The command exits with its `exitCode`. It carries the
+ * Commerce SDK's error brands, so `instanceof CommandError` also matches an error from another
+ * plugin's copy of this package.
+ */
 export class CommandError extends Error {
+  /**
+   * Identifies the class across copies of this package. A subclass that declares its own brand
+   * is recognized by `instanceof` in the same way.
+   */
+  static readonly brand: symbol = Symbol.for(
+    "@adobe/aio-commerce-sdk/CommandError"
+  );
+
   override readonly name = "CommandError";
   /** Printed as `error.code`. */
   readonly code: string;
@@ -85,6 +98,42 @@ export class CommandError extends Error {
     this.retryable = fields.retryable ?? false;
     this.retryAfterMs = fields.retryAfterMs;
     this.status = fields.status;
+
+    const brands = new Set([CommandError.brand]);
+
+    let target: typeof CommandError = new.target;
+
+    while (target !== CommandError) {
+      if (Object.hasOwn(target, "brand")) {
+        brands.add(target.brand);
+      }
+
+      // SAFETY: every class between `new.target` and CommandError extends CommandError.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- See the SAFETY note.
+      target = Object.getPrototypeOf(target) as typeof CommandError;
+    }
+
+    Object.defineProperty(this, ERROR_BRANDS, { value: brands });
+  }
+
+  /**
+   * Whether the value is an instance of the class: by its prototype, or, for a class with its own
+   * `brand`, by the brands an error from another copy of the class carries.
+   *
+   * @param value - The value on the left of `instanceof`.
+   */
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- `instanceof` passes any value.
+  static override [Symbol.hasInstance](value: unknown) {
+    // `this` is the class on the right of `instanceof`, which may be a subclass.
+    if (Function.prototype[Symbol.hasInstance].call(this, value)) {
+      return true;
+    }
+
+    return (
+      Object.hasOwn(this, "brand") &&
+      value instanceof Error &&
+      hasBrand(value, this.brand)
+    );
   }
 }
 

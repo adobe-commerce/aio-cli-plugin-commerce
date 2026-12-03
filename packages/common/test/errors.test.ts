@@ -10,23 +10,70 @@
  * governing permissions and limitations under the License.
  */
 
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
-import { toCommandError } from "#errors";
+import { CommandError, toCommandError } from "#errors";
+
+const issues = ["Invalid input", "└── name: expected a string"].join("\n");
+
+/**
+ * lib-core's CommerceSdkValidationError, as a project's own copy of lib-core throws it, with the
+ * brands of its class chain when that copy has them.
+ */
+const validationError = (name: string, brands?: string[]) => {
+  const error = Object.assign(new Error("Invalid input"), {
+    name,
+    display: () => issues,
+  });
+
+  if (brands !== undefined) {
+    Object.defineProperty(
+      error,
+      Symbol.for("@adobe/aio-commerce-sdk/error-brands"),
+      { value: new Set(brands.map((brand) => Symbol.for(brand))) }
+    );
+  }
+
+  return error;
+};
 
 describe("command errors", () => {
-  it("reports a validation error of another lib-core copy with its list of issues", () => {
-    const issues = ["Invalid input", "└── name: expected a string"].join("\n");
+  it("recognizes a command error from another copy of this package", async () => {
+    vi.resetModules();
 
-    // lib-core's CommerceSdkValidationError, as a project's own copy of lib-core throws it.
-    const error = Object.assign(new Error("Invalid input"), {
-      name: "CommerceSdkValidationError",
-      display: () => issues,
+    const other = await import("#errors");
+
+    const error = new other.CommandError({
+      code: "thing-missing",
+      message: "No thing t-1.",
     });
 
-    expect(toCommandError(error)).toMatchObject({
-      code: "unexpected-error",
-      message: issues,
-    });
+    expect(other.CommandError).not.toBe(CommandError);
+
+    expect(error).toBeInstanceOf(CommandError);
+
+    expect(toCommandError(new Error("wrapped", { cause: error }))).toBe(error);
   });
+
+  it.each([
+    [
+      "a branded one, whose class a bundler renamed",
+      validationError("CommerceSdkValidationError$1", [
+        "@adobe/aio-commerce-sdk/CommerceSdkErrorBase",
+        "@adobe/aio-commerce-sdk/CommerceSdkValidationError",
+      ]),
+    ],
+    [
+      "an unbranded one, from an older lib-core",
+      validationError("CommerceSdkValidationError"),
+    ],
+  ])(
+    "reports a lib-core validation error, %s, with its list of issues",
+    (_case, error) => {
+      expect(toCommandError(error)).toMatchObject({
+        code: "unexpected-error",
+        message: issues,
+      });
+    }
+  );
 });
