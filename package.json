@@ -22,7 +22,8 @@
   ],
   "type": "module",
   "imports": {
-    "#source/*": "./src/*.ts"
+    "#source/*": "./src/*.ts",
+    "#tooling/*": "./tooling/*.ts"
   },
   "publishConfig": {
     "access": "public"

@@ -42,6 +42,8 @@ Never edit `CHANGELOG.md` or the `version` in `package.json` by hand. Releases f
 
 `vite.config.ts` turns on most `@interfere/landmines` rules. The ones you will hit: at most 500 lines per file, 6 exports per module and 20 files per directory, no test doubles, and strict msw handlers. Split a module or fix the test rather than turning a rule off.
 
+Every source file starts with the Adobe Apache 2.0 license header, after the shebang if there is one. `pnpm exec vp lint --fix` adds it to new files with the current year. Keep the year of existing headers.
+
 ## Boundaries
 
 - Ask before you add a dependency, change `docs/codebase/conventions.md`, change the lint rules, or touch release or CI config.
