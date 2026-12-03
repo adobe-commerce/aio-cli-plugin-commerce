@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { ERROR_BRANDS, hasBrand } from "#brands";
+import { ERROR_BRAND, ERROR_BRANDS, hasBrand } from "#brands";
 import { stringifyError } from "#error-text";
 import type { Data } from "#mask";
 
@@ -66,9 +66,9 @@ interface CommandErrorFields {
 export class CommandError extends Error {
   /**
    * Identifies the class across copies of this package. A subclass that declares its own brand
-   * is recognized by `instanceof` in the same way.
+   * under this key is recognized by `instanceof` in the same way.
    */
-  static readonly brand: symbol = Symbol.for(
+  static readonly [ERROR_BRAND]: symbol = Symbol.for(
     "@adobe/aio-commerce-sdk/CommandError"
   );
 
@@ -99,26 +99,29 @@ export class CommandError extends Error {
     this.retryAfterMs = fields.retryAfterMs;
     this.status = fields.status;
 
-    const brands = new Set([CommandError.brand]);
+    const brands = new Set([CommandError[ERROR_BRAND]]);
 
-    let target: typeof CommandError = new.target;
+    // `new.target` may be any function, through `Reflect.construct`, so the walk also stops at the
+    // end of the prototype chain.
+    let target: typeof CommandError | null = new.target;
 
-    while (target !== CommandError) {
-      if (Object.hasOwn(target, "brand")) {
-        brands.add(target.brand);
+    while (target !== null && target !== CommandError) {
+      if (Object.hasOwn(target, ERROR_BRAND)) {
+        brands.add(target[ERROR_BRAND]);
       }
 
-      // SAFETY: every class between `new.target` and CommandError extends CommandError.
+      // SAFETY: a class in the chain is read only for a brand of its own, which only a subclass
+      // of CommandError declares.
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- See the SAFETY note.
-      target = Object.getPrototypeOf(target) as typeof CommandError;
+      target = Object.getPrototypeOf(target) as typeof CommandError | null;
     }
 
     Object.defineProperty(this, ERROR_BRANDS, { value: brands });
   }
 
   /**
-   * Whether the value is an instance of the class: by its prototype, or, for a class with its own
-   * `brand`, by the brands an error from another copy of the class carries.
+   * Whether the value is an instance of the class: by its prototype, or, for a class with a brand
+   * of its own, by the brands an error from another copy of the class or another realm carries.
    *
    * @param value - The value on the left of `instanceof`.
    */
@@ -130,9 +133,7 @@ export class CommandError extends Error {
     }
 
     return (
-      Object.hasOwn(this, "brand") &&
-      value instanceof Error &&
-      hasBrand(value, this.brand)
+      Object.hasOwn(this, ERROR_BRAND) && hasBrand(value, this[ERROR_BRAND])
     );
   }
 }

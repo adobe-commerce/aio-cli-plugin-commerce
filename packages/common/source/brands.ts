@@ -11,21 +11,45 @@
  */
 
 /**
- * The key of the instance property that holds the brands of an error's class chain, as the
- * Commerce SDK's errors set it. A brand identifies a class across copies of its code.
+ * The key of the static property that holds a class's own brand, as the Commerce SDK's errors
+ * declare it. A brand identifies a class across copies of its code.
  */
+export const ERROR_BRAND: unique symbol = Symbol.for(
+  "@adobe/aio-commerce-sdk/error-brand"
+);
+
+/** The key of the instance property that holds the brands of an error's class chain. */
 export const ERROR_BRANDS: unique symbol = Symbol.for(
   "@adobe/aio-commerce-sdk/error-brands"
 );
 
+// Read by shape, not with `instanceof`, so an error from another realm also counts.
+const isError = (value: unknown): value is Error =>
+  Object.prototype.toString.call(value) === "[object Error]";
+
+const isBrandSet = (
+  value: unknown
+): value is { has: (brand: symbol) => boolean } =>
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- A set of brands from any realm or copy.
+  typeof value === "object" &&
+  value !== null &&
+  "has" in value &&
+  typeof value.has === "function";
+
 /**
- * Whether an error carries a brand: its class, or a class it extends, declares it, in any copy of
- * that class's code.
+ * Whether a value is an error that carries a brand: its class, or a class it extends, declares
+ * it, in any copy of that class's code or any realm.
  *
- * @param error - The error.
+ * @param value - The value, such as the one on the left of `instanceof`.
  * @param brand - The brand of the class.
  */
-export const hasBrand = (error: Error, brand: symbol) =>
-  ERROR_BRANDS in error &&
-  error[ERROR_BRANDS] instanceof Set &&
-  error[ERROR_BRANDS].has(brand);
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- `instanceof` passes any value.
+export const hasBrand = (value: unknown, brand: symbol) => {
+  if (!(isError(value) && ERROR_BRANDS in value)) {
+    return false;
+  }
+
+  const brands = value[ERROR_BRANDS];
+
+  return isBrandSet(brands) && brands.has(brand);
+};
