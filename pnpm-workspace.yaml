@@ -2,6 +2,7 @@ packages:
   # The root is listed so changesets releases it; packages/* hold the plugins it bundles.
   - .
   - packages/*
+  - scripts
 allowBuilds:
   "@scarf/scarf": false
   "@tree-sitter-grammars/tree-sitter-yaml": false

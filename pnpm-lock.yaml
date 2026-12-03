@@ -18,6 +18,9 @@ importers:
         specifier: ^4.14.0
         version: 4.14.0
     devDependencies:
+      '@adobe-commerce/scripts':
+        specifier: workspace:*
+        version: link:scripts
       '@changesets/changelog-github':
         specifier: ^2.0.0
         version: 2.0.0
@@ -122,6 +125,19 @@ importers:
       msw:
         specifier: ^2.14.6
         version: 2.15.0(@types/node@24.19.4)(typescript@7.0.2)
+      vite-plus:
+        specifier: 1.8.0
+        version: 1.8.0(@types/node@24.19.4)(@vitest/ui@5.1.1)(jiti@2.7.0)(jsdom@25.0.1)(msw@2.15.0(@types/node@24.19.4)(typescript@7.0.2))(oxlint-tsgolint@7.0.2008)(publint@0.3.25)(typescript@7.0.2)(yaml@2.9.1)
+
+  scripts:
+    dependencies:
+      '@oclif/core':
+        specifier: ^4.14.0
+        version: 4.14.0
+    devDependencies:
+      '@types/node':
+        specifier: 24.19.4
+        version: 24.19.4
       vite-plus:
         specifier: 1.8.0
         version: 1.8.0(@types/node@24.19.4)(@vitest/ui@5.1.1)(jiti@2.7.0)(jsdom@25.0.1)(msw@2.15.0(@types/node@24.19.4)(typescript@7.0.2))(oxlint-tsgolint@7.0.2008)(publint@0.3.25)(typescript@7.0.2)(yaml@2.9.1)

@@ -28,8 +28,8 @@
   },
   "scripts": {
     "build": "vp run -r build",
-    "postpack": "node scripts/manifest.ts remove",
-    "prepack": "node scripts/manifest.ts write",
+    "postpack": "plugin-postpack",
+    "prepack": "plugin-prepack",
     "lint": "vp lint",
     "format": "vp fmt",
     "check": "vp check && vp run test",
@@ -48,6 +48,7 @@
     "@oclif/core": "^4.14.0"
   },
   "devDependencies": {
+    "@adobe-commerce/scripts": "workspace:*",
     "@changesets/changelog-github": "^2.0.0",
     "@changesets/cli": "^3.1.0",
     "@interfere/landmines": "0.3.1",
