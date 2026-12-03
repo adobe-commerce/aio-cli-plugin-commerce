@@ -9,7 +9,7 @@
     },
   },
   // Legacy packages, kept as they were before the rewrite.
-  "ignoreWorkspaces": ["legacy/*"],
+  "ignoreWorkspaces": ["packages/legacy/*"],
   "ignoreDependencies": [
     // Loaded by Vite+ for type-aware linting.
     "oxlint-tsgolint",

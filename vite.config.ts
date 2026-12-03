@@ -25,7 +25,7 @@ export default defineConfig({
       "CHANGELOG.md",
       "CODE_OF_CONDUCT.md",
       // Legacy packages, kept as they were before the rewrite.
-      "legacy/**",
+      "packages/legacy/**",
     ],
   },
   lint: {
@@ -34,7 +34,7 @@ export default defineConfig({
     ignorePatterns: [
       ...(core.ignorePatterns ?? []),
       // Legacy packages, kept as they were before the rewrite.
-      "legacy/**",
+      "packages/legacy/**",
     ],
     jsPlugins: [
       { name: "landmines", specifier: "@interfere/landmines" },

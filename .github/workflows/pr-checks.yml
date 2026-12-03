@@ -46,7 +46,7 @@ jobs:
       - name: Build
         run: pnpm build
 
-      # The package bundles the plugins in packages/ and legacy/, and pnpm packs bundled dependencies only from a
+      # The package bundles the plugins in packages/, and pnpm packs bundled dependencies only from a
       # hoisted node_modules. A release job sets this variable for the whole job.
       - name: Install dependencies with a hoisted node_modules
         run: pnpm install --frozen-lockfile --config.confirm-modules-purge=false
