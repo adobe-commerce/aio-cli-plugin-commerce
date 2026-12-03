@@ -102,6 +102,10 @@ jobs:
     permissions:
       contents: write
       id-token: write
+    # The package bundles packages/*, and pnpm packs bundled dependencies only from a
+    # hoisted node_modules, so both the install and the publish need it.
+    env:
+      pnpm_config_node_linker: hoisted
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

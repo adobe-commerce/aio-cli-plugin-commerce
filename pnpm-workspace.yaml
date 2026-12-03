@@ -1,2 +1,11 @@
+packages:
+  # The root is listed so changesets releases it; packages/* hold the bundled legacy plugins.
+  - .
+  - packages/*
 allowBuilds:
+  "@scarf/scarf": false
+  "@tree-sitter-grammars/tree-sitter-yaml": false
+  core-js-pure: false
   msw: true
+  tree-sitter: false
+  tree-sitter-json: false

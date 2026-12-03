@@ -24,12 +24,18 @@ export default defineConfig({
       "bin/**",
       "CHANGELOG.md",
       "CODE_OF_CONDUCT.md",
+      // The legacy storefront and extensibility commands, kept as they were before the rewrite.
+      "packages/**",
     ],
   },
   lint: {
     env: core.env,
     extends: [core, vitest, antiSlop],
-    ignorePatterns: core.ignorePatterns,
+    ignorePatterns: [
+      ...(core.ignorePatterns ?? []),
+      // The legacy storefront and extensibility commands, kept as they were before the rewrite.
+      "packages/**",
+    ],
     jsPlugins: [
       { name: "landmines", specifier: "@interfere/landmines" },
       { name: "source-header", specifier: "./tooling/lint/source-header.ts" },
@@ -81,6 +87,7 @@ export default defineConfig({
     unbundle: true,
   },
   test: {
+    dir: "./test",
     setupFiles: ["./test/fixtures/setup.test-utils.ts"],
   },
 });

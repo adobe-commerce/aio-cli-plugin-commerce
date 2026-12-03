@@ -46,8 +46,17 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # The package bundles packages/*, and pnpm packs bundled dependencies only from a
+      # hoisted node_modules. A release job sets this variable for the whole job.
+      - name: Install dependencies with a hoisted node_modules
+        run: pnpm install --frozen-lockfile --config.confirm-modules-purge=false
+        env:
+          pnpm_config_node_linker: hoisted
+
       - name: Check package
         run: pnpm publint
+        env:
+          pnpm_config_node_linker: hoisted
 
   knip:
     name: Knip

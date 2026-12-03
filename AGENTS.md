@@ -11,6 +11,13 @@
 - `pnpm exec vp fmt <files>` formats; `pnpm exec vp test run <path>` runs some tests.
 - `pnpm build` writes the commands to `dist/`. `./bin/dev.js commerce ...` runs the CLI from source.
 - Validate local installation through packed tarballs with `pnpm run local:install`. Never use `aio plugins link`.
+- Packing needs a hoisted `node_modules` (see "Legacy plugins"). `pnpm run local:install` switches to one, packs and switches back.
+
+## Legacy plugins
+
+`packages/aio-cli-plugin-commerce-storefront` and `packages/aio-cli-plugin-commerce-extensibility` hold the storefront and extensibility commands from 0.9, kept as they were. Each is a private oclif plugin with its own dependencies, listed in this package's `dependencies`, `bundledDependencies` and `oclif.plugins`. They are never published: the tarball carries them. The lint, format and test rules here don't apply to them. They don't import from each other or from `src/`, so the files they share are copied in each.
+
+pnpm packs bundled dependencies only from a hoisted `node_modules`, and the repo keeps pnpm's isolated one. Any job that packs or publishes, such as a changesets release, sets `pnpm_config_node_linker=hoisted` for the whole job, so both `pnpm install` and `pnpm publish` see it. Without it, `pnpm pack` and `pnpm publish` fail with `ERR_PNPM_BUNDLED_DEPENDENCIES_WITHOUT_HOISTED`.
 
 ## Changesets
 

@@ -10,9 +10,11 @@
  * governing permissions and limitations under the License.
  */
 
-// Writes oclif.manifest.json from the build, as `oclif manifest` does, or
-// removes it. prepack writes it so a pack carries it, and postpack removes it,
-// so a linked checkout never loads a stale one.
+// Writes oclif.manifest.json, as `oclif manifest` does, into this package and
+// into the legacy plugins it bundles, or removes them. prepack writes them so a
+// pack carries them, and postpack removes them, so a checkout never loads a
+// stale one. Without a manifest, oclif imports every command of a plugin on
+// each run to list them.
 
 import { rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -21,15 +23,20 @@ import process from "node:process";
 import { Plugin, settings } from "@oclif/core";
 
 const root = path.resolve(import.meta.dirname, "..");
-const file = path.join(root, "oclif.manifest.json");
 
-/** Builds the manifest from the build and writes it into the package's folder. */
-const write = async () => {
+const plugins = [
+  root,
+  path.join(root, "packages", "aio-cli-plugin-commerce-extensibility"),
+  path.join(root, "packages", "aio-cli-plugin-commerce-storefront"),
+];
+
+/** Builds a plugin's manifest from its commands and writes it into its folder. */
+const write = async (pluginRoot: string) => {
   // UPSTREAM: oclif 4.14 looks up each command's TypeScript source through the tsconfig when NODE_ENV is development or test; the tarball holds only dist.
   settings.enableAutoTranspile = false;
 
   const plugin = new Plugin({
-    root,
+    root: pluginRoot,
     errorOnManifestCreate: true,
     ignoreManifest: true,
     respectNoCacheDefault: true,
@@ -38,15 +45,20 @@ const write = async () => {
 
   await plugin.load();
 
-  writeFileSync(file, `${JSON.stringify(plugin.manifest, null, 2)}\n`);
+  writeFileSync(
+    path.join(pluginRoot, "oclif.manifest.json"),
+    `${JSON.stringify(plugin.manifest, null, 2)}\n`
+  );
 };
 
 const [action] = process.argv.slice(2);
 
 if (action === "write") {
-  await write();
+  await Promise.all(plugins.map(write));
 } else if (action === "remove") {
-  rmSync(file, { force: true });
+  for (const pluginRoot of plugins) {
+    rmSync(path.join(pluginRoot, "oclif.manifest.json"), { force: true });
+  }
 } else {
   throw new Error("Usage: node scripts/manifest.ts write | remove");
 }
