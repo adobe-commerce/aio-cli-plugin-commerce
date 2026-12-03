@@ -12,6 +12,15 @@
 - `pnpm build` writes the commands to `dist/`. `./bin/dev.js commerce ...` runs the CLI from source.
 - Validate local installation through packed tarballs with `pnpm run local:install`. Do not assume sibling plugin checkouts or install unrelated Commerce plugins. Never use `aio plugins link`.
 
+## Changesets
+
+Every pull request needs a changeset in `.changeset/`:
+
+- A user-facing change (commands, flags, output, behavior or shipped dependencies) needs `pnpm changeset` with the right bump: `patch` for fixes, `minor` for new features, `major` for breaking changes.
+- A change with no user-facing effect (CI, docs, tests, tooling or internal refactors) needs an empty changeset: `pnpm changeset --empty`.
+
+Never edit `CHANGELOG.md` or the `version` in `package.json` by hand. Releases follow [MAINTAINING.md](MAINTAINING.md).
+
 ## Rules the linter won't catch
 
 - Read `docs/codebase/conventions.md` before you add or change a command, and follow it for flags, exit codes, errors, `--json`, prompts and output. If it doesn't cover a case, raise the gap instead of inventing a rule. A change to it changes what every `aio commerce` plugin must do.

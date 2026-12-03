@@ -10,6 +10,7 @@ export default defineConfig({
     ignorePatterns: [
       ...(ultracite.ignorePatterns ?? []),
       "bin/**",
+      "CHANGELOG.md",
       "CODE_OF_CONDUCT.md",
     ],
   },

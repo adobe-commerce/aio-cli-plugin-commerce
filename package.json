@@ -1,6 +1,6 @@
 {
   "name": "@adobe/aio-cli-plugin-commerce",
-  "version": "0.0.0",
+  "version": "0.9.0",
   "description": "Extend the aio CLI with Adobe Commerce use cases",
   "keywords": [
     "adobe-commerce",
@@ -10,6 +10,10 @@
   ],
   "license": "Apache-2.0",
   "author": "Adobe Inc.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/adobe-commerce/aio-cli-plugin-commerce.git"
+  },
   "files": [
     "bin",
     "dist",
@@ -19,6 +23,9 @@
   "type": "module",
   "imports": {
     "#source/*": "./src/*.ts"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "build": "vp pack",
@@ -30,7 +37,10 @@
     "knip": "knip",
     "publint": "publint --pack pnpm",
     "pack": "pnpm pack --pack-destination .local-testing",
-    "local:install": "pnpm build && pnpm run pack && aio plugins install file:$PWD/.local-testing/adobe-aio-cli-plugin-commerce-0.0.0.tgz"
+    "local:install": "pnpm build && pnpm run pack && aio plugins install file:$PWD/.local-testing/adobe-aio-cli-plugin-commerce-$npm_package_version.tgz",
+    "changeset": "changeset",
+    "release:version": "changeset version",
+    "release:publish": "changeset publish"
   },
   "dependencies": {
     "@adobe/aio-commerce-lib-api": "^1.5.0",
@@ -46,6 +56,8 @@
     "valibot": "^1.5.0"
   },
   "devDependencies": {
+    "@changesets/changelog-github": "^2.0.0",
+    "@changesets/cli": "^3.1.0",
     "@interfere/landmines": "0.3.1",
     "@types/node": "24.19.4",
     "knip": "6.49.0",
