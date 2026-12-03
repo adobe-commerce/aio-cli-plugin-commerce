@@ -204,7 +204,10 @@ try {
   if (error instanceof Errors.CLIError) {
     process.exitCode = error.oclif.exit ?? 1;
 
-    process.stderr.write(`${error.message}\n`);
+    // As oclif's handle in aio's bin/run: an exit error was already reported by the command.
+    if (!(error instanceof Errors.ExitError)) {
+      process.stderr.write(`${error.message}\n`);
+    }
   } else {
     throw error;
   }

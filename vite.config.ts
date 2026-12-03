@@ -40,7 +40,7 @@ export default defineConfig({
       { name: "landmines", specifier: "@interfere/landmines" },
       {
         name: "source-header",
-        specifier: "@adobe-commerce/tooling/lint/source-header",
+        specifier: "@aio-cli-plugin-commerce/tooling/lint/source-header",
       },
     ],
     rules: {

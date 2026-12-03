@@ -47,7 +47,7 @@ describe("lifecycle following", () => {
   it("requires follow when an observation timeout is supplied", () => {
     expect(runCli("create", [...create, "--timeout", "1m"])).toMatchObject({
       code: 2,
-      output: { error: { code: "invalid-input" } },
+      output: { error: { code: "invalid-usage" } },
       requests: "",
     });
   });

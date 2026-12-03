@@ -10,6 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
+import { CommandError } from "@aio-cli-plugin-commerce/common/errors";
 import {
   HTTPError,
   NetworkError,
@@ -18,7 +19,6 @@ import {
 } from "ky";
 import { is, object, optional, safeParse, string } from "valibot";
 
-import { CommandError } from "#lib/cli/error";
 import { parseResponse } from "#lib/http/response";
 
 const serviceErrorSchema = object({
@@ -59,22 +59,20 @@ const fromHttpError = (error: HTTPError) => {
   const hint = service.success ? service.output.hint : undefined;
   const read = request.method === "GET";
 
-  return new CommandError(
-    code ?? `CCM_${response.status}`,
-    `CCM rejected the request (HTTP ${response.status}).`,
-    hint ??
+  return new CommandError({
+    code: code ?? `ccm-${response.status}`,
+    message: `CCM rejected the request (HTTP ${response.status}).`,
+    hint:
+      hint ??
       (response.status === 403
         ? "Verify organization permissions, manager role and enabled capabilities."
         : "Verify your aio login, selected organization and target instance."),
-    response.status === 404 ? 3 : 1,
-    { status: response.status, body: details },
-    {
-      serviceCode: code !== undefined,
-      status: response.status,
-      retryable: read && (response.status === 429 || response.status >= 500),
-      retryAfterMs: retryDelay(response.headers.get("retry-after")),
-    }
-  );
+    exitCode: response.status === 404 ? 3 : 1,
+    details: { status: response.status, body: details },
+    status: response.status,
+    retryable: read && (response.status === 429 || response.status >= 500),
+    retryAfterMs: retryDelay(response.headers.get("retry-after")),
+  });
 };
 
 const describeIssue = (issue: SchemaValidationError["issues"][number]) => ({
@@ -95,27 +93,23 @@ export const toCommerceCloudManagerError = (error: Error) => {
   }
 
   if (error instanceof SchemaValidationError || error instanceof SyntaxError) {
-    return new CommandError(
-      "INVALID_CCM_RESPONSE",
-      "CCM returned an unexpected response.",
-      "Retry the read operation or contact Commerce support.",
-      1,
-      error instanceof SchemaValidationError
-        ? { issues: error.issues.map(describeIssue) }
-        : undefined
-    );
+    return new CommandError({
+      code: "invalid-ccm-response",
+      message: "CCM returned an unexpected response.",
+      hint: "Retry the read operation or contact Commerce support.",
+      details:
+        error instanceof SchemaValidationError
+          ? { issues: error.issues.map(describeIssue) }
+          : undefined,
+    });
   }
 
-  return new CommandError(
-    "CCM_UNREACHABLE",
-    "The CCM request did not complete.",
-    "Check connectivity. Do not retry a mutation until its result is reconciled.",
-    1,
-    undefined,
-    {
-      retryable:
-        (error instanceof NetworkError || error instanceof TimeoutError) &&
-        error.request.method === "GET",
-    }
-  );
+  return new CommandError({
+    code: "ccm-unreachable",
+    message: "The CCM request did not complete.",
+    hint: "Check connectivity. Do not retry a mutation until its result is reconciled.",
+    retryable:
+      (error instanceof NetworkError || error instanceof TimeoutError) &&
+      error.request.method === "GET",
+  });
 };

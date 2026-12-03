@@ -228,7 +228,7 @@ describe("lifecycle observation", () => {
         runCli("create", [...create, "--follow", "--timeout", duration])
       ).toMatchObject({
         code: 2,
-        output: { error: { code: "invalid-timeout" } },
+        output: { error: { code: "invalid-usage" } },
         requests: "",
       });
     }

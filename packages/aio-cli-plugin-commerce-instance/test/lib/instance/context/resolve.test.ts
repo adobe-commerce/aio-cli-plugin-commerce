@@ -22,6 +22,9 @@ import {
 import { runCli, runScenario } from "#test/fixtures/cli.test-utils";
 import type { Scenario } from "#test/fixtures/cli.test-utils";
 import { tenant } from "#test/fixtures/commerce-cloud-manager.fixture";
+import { createTestSession } from "#test/fixtures/session.test-utils";
+
+const session = createTestSession();
 
 const listing = "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org";
 
@@ -113,12 +116,12 @@ describe("instance resolution", () => {
 
     expect(readInstance()?.orgId).toBe("org@AdobeOrg");
 
-    await expect(resolveInstance()).rejects.toMatchObject({
+    await expect(resolveInstance(undefined, session)).rejects.toMatchObject({
       code: "org-mismatch",
     });
 
     await expect(
-      resolveInstance("https://explicit.example.com")
+      resolveInstance("https://explicit.example.com", session)
     ).resolves.toMatchObject({
       baseUrl: "https://explicit.example.com",
       orgId: "another@AdobeOrg",
@@ -137,7 +140,7 @@ describe("instance resolution", () => {
   ])(
     "rejects API endpoint URLs from explicit and saved context: %s",
     async (baseUrl) => {
-      await expect(resolveInstance(baseUrl)).rejects.toMatchObject({
+      await expect(resolveInstance(baseUrl, session)).rejects.toMatchObject({
         code: "invalid-instance-url",
         exitCode: 2,
       });
@@ -151,7 +154,7 @@ describe("instance resolution", () => {
   it("never prompts for an absent target outside a TTY, even with a previous default", async () => {
     setInstance("https://store.example.com");
 
-    await expect(selectInstance()).rejects.toMatchObject({
+    await expect(selectInstance(session)).rejects.toMatchObject({
       code: "missing-input",
     });
   });

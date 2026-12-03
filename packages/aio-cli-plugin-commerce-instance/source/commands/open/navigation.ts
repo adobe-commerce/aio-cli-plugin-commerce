@@ -11,8 +11,11 @@
  */
 
 import { getCliEnv } from "@adobe/aio-lib-env";
+import {
+  CommandError,
+  EXIT_CODES,
+} from "@aio-cli-plugin-commerce/common/errors";
 
-import { CommandError } from "#lib/cli/error";
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
 import { normalizeBaseUrl } from "#lib/instance/context/url";
 
@@ -22,22 +25,22 @@ export const adminDestination = (tenant: Tenant) => {
     tenant.product !== "COMMERCE_AS_A_CLOUD_SERVICE" ||
     tenant.serviceURLs.admin === undefined
   ) {
-    throw new CommandError(
-      "ADMIN_UNSUPPORTED",
-      "The selected instance does not advertise a Commerce Admin.",
-      "Commerce Optimizer and unmanaged PaaS admin navigation are not supported."
-    );
+    throw new CommandError({
+      code: "admin-unsupported",
+      message: "The selected instance does not advertise a Commerce Admin.",
+      hint: "Commerce Optimizer and unmanaged PaaS admin navigation are not supported.",
+    });
   }
 
   normalizeBaseUrl(tenant.serviceURLs.admin);
 
   if (tenant.state !== "READY") {
-    throw new CommandError(
-      "INSTANCE_NOT_READY",
-      "The selected instance is not ready.",
-      "Inspect instance get before opening its Admin.",
-      4
-    );
+    throw new CommandError({
+      code: "instance-not-ready",
+      message: "The selected instance is not ready.",
+      hint: "Inspect instance get before opening its Admin.",
+      exitCode: EXIT_CODES.NOT_READY,
+    });
   }
 
   const host =

@@ -1,5 +1,5 @@
 {
-  "name": "@adobe-commerce/scripts",
+  "name": "@aio-cli-plugin-commerce/scripts",
   "version": "0.0.0",
   "private": true,
   "description": "Scripts the packages of this workspace run",
@@ -22,7 +22,7 @@
     "valibot": "catalog:"
   },
   "devDependencies": {
-    "@adobe-commerce/config-typescript": "workspace:*",
+    "@aio-cli-plugin-commerce/config-typescript": "workspace:*",
     "@types/node": "catalog:",
     "vite-plus": "catalog:"
   }

@@ -2,7 +2,7 @@
 
 Reference for the `aio commerce instance` command family.
 
-Connected instance commands reuse the current aio IMS user login and the globally selected Console organization. They do not open a login browser or store separate Commerce credentials. An expired or nearly expired login requires `aio login` again. CCM discovery and lifecycle operations require organization access; metadata and creation require manager permissions. Deletion also requires the backend deletion capability. CLI stage/prod selection determines the public CCM environment.
+Connected instance commands reuse the current aio IMS user login and the globally selected Console organization, and store no separate Commerce credentials. aio renews an expiring login. Without a usable login, a command on a terminal starts aio's browser login; under `--json`, without a terminal or in CI it fails with `not-logged-in` instead. CCM discovery and lifecycle operations require organization access; metadata and creation require manager permissions. Deletion also requires the backend deletion capability. CLI stage/prod selection determines the public CCM environment.
 
 ## Instance context
 
@@ -127,8 +127,8 @@ JSON errors have a stable envelope; optional `details` carry sanitized response 
 {
   "error": {
     "code": "not-logged-in",
-    "message": "A current aio IMS user login is required.",
-    "hint": "Run aio login, then select the intended organization with aio console org select."
+    "message": "aio is not logged in.",
+    "hint": "Run `aio login`, then try again."
   }
 }
 ```
@@ -162,16 +162,16 @@ CLI-owned codes are kebab-case. Explicit service codes pass through unchanged; o
 
 | Area | Codes |
 | --- | --- |
-| Input and context | `missing-input`, `confirmation-required`, `invalid-input`, `invalid-instance-url`, `invalid-context`, `org-required`, `org-mismatch`, `no-selectable-instance` |
+| Input and context | `invalid-usage`, `missing-input`, `confirmation-required`, `cancelled`, `invalid-instance-url`, `invalid-context`, `org-required`, `org-mismatch`, `no-selectable-instance` |
 | Authentication | `not-logged-in`, `login-env-mismatch` |
 | Discovery and navigation | `instance-not-found`, `ambiguous-instance`, `instance-forbidden`, `admin-unsupported`, `instance-not-ready` |
 | CCM transport | `ccm-unreachable`, `ccm-<status>`, `invalid-ccm-response`, `ccm-org-mismatch`, `ccm-target-mismatch` |
-| Lifecycle | `invalid-timeout`, `invalid-product`, `invalid-create-input`, `invalid-data-pack`, `no-available-values`, `project-owned-instance`, `operation-failed` |
-| API and diagnostics | `invalid-request`, `commerce-unreachable`, `commerce-http-error`, `invalid-graphql-response`, `graphql-error`, `invalid-checks`, `doctor-failed`, `command-failed` |
+| Lifecycle | `invalid-product`, `invalid-create-input`, `invalid-data-pack`, `no-available-values`, `project-owned-instance`, `operation-failed`, `follow-cancelled` |
+| API and diagnostics | `invalid-request`, `commerce-unreachable`, `commerce-http-error`, `invalid-graphql-response`, `graphql-error`, `invalid-checks`, `doctor-failed`, `unexpected-error` |
 
 ### Retained policy decisions
 
-This implementation preserves the agreed `{orgId, baseUrl}` global schema, no implicit browser login, and support for fully specified noninteractive lifecycle commands. These choices differ from the current corresponding policy text in [the codebase conventions](../codebase/conventions.md); that document is not changed here. Tokens come from the current IMS context, falling back to `cli` only when no context is selected.
+This implementation preserves the agreed `{orgId, baseUrl}` global schema and support for fully specified noninteractive lifecycle commands. The global schema differs from the instance keys in [the CLI conventions](../../packages/common/CONVENTIONS.md). Tokens come from the current IMS context, falling back to `cli` only when no context is selected, and the login follows the conventions.
 
 CCM has no established exact-operation identity/adoption contract here. A conflict remains a failure, not permission to assume an unrelated operation is the same one.
 

@@ -4,7 +4,7 @@ The contract every `aio commerce` plugin and command follows, where a rule appli
 
 Plugins never run each other's commands. The only state they share is the global instance default in aio's config (section 6).
 
-When a rule changes, change it here, not in a copy.
+When a rule changes, change it here, not in a copy. This package implements the rules that are the same for every plugin; its [README](README.md) says what it provides.
 
 ## 1. `--json`
 
@@ -22,7 +22,7 @@ A command gets `--json` when its result is something a script uses next: data fo
 
 - Every error sets its exit code explicitly; nothing relies on oclif's default (2).
 - A command that starts an operation and finds the same kind of operation already running adopts it: exit 0 with that operation's id, and `--follow` follows it.
-- Under `--json`, stdout holds exactly one JSON document: the result, or `{ "error": { "code", "message", "hint"? } }`. The base command overrides `toErrorJson` so the shape stays fixed. `code` is kebab-case; codes from a service pass through unchanged and the CLI's own codes use the same style. Codes are documented. Never a stack trace, token or credential.
+- Under `--json`, stdout holds exactly one JSON document: the result, or `{ "error": { "code", "message", "hint"?, "details"? } }`. The base command prints errors itself so the shape stays fixed. `code` is kebab-case; codes from a service pass through unchanged and the CLI's own codes use the same style. Codes are documented. `details` holds data a script can use, such as the state of the resource, with the values of secret keys and bearer tokens replaced by `[redacted]`. Never a stack trace, token or credential.
 - Without `--json`, a human error goes to stderr: the message, then the hint on its own line. clack's `log` functions take an `output` stream, so the base command passes `process.stderr` for errors.
 - With `--json`, a "nothing to do" result says what happened, e.g. `{ "kind": "already-current", "version": "2.1.0" }`.
 
@@ -57,7 +57,7 @@ A command gets `--json` when its result is something a script uses next: data fo
 - Order: an explicit `--instance`, then the instance the current project is bound to (when the plugin has such a binding), then the global default. Never guess; a stale or inaccessible instance is an error, not a reason to switch.
 - A command that acts on an existing binding takes it as the source of truth: an explicit `--instance` must match it (mismatch: exit 1), and it never falls back to the global default.
 - The global default lives in aio's config through `@adobe/aio-lib-core-config`: `commerce.instance.url` (base URL) and `commerce.instance.env` (`paas` or `saas`). The key paths may still change. Only the facade writes them (`aio commerce instance use`); other plugins read them directly.
-- The IMS org is always the org logged in to the aio CLI. Tokens always come from `@adobe/aio-lib-ims` (`getToken` on the current context, else `cli`); plugins never implement a login. On a terminal, a missing login starts aio's browser login, as `aio app deploy` does. In CI, `@adobe/aio-lib-ims-oauth` refuses an interactive login (`IMSOAUTHCLI_LOGIN_CI_ERROR`, detected with `ci-info`); the base command maps that to exit 1, `not-logged-in`, with a hint about server-to-server credentials.
+- The IMS org is always the org logged in to the aio CLI. Tokens always come from `@adobe/aio-lib-ims` (`getToken` on the current context, else `cli`); plugins never implement a login. On a terminal, a missing login starts aio's browser login, as `aio app deploy` does, and what the login prints goes to stderr. Where a prompt can't run (section 3), it never starts: the command fails with exit 1, `not-logged-in`. In CI, `@adobe/aio-lib-ims-oauth` refuses an interactive login (`IMSOAUTHCLI_LOGIN_CI_ERROR`, detected with `ci-info`); the base command maps that to exit 1, `not-logged-in`, with a hint about server-to-server credentials.
 - CI authenticates with `adobe/aio-apps-action`'s `oauth_sts` step, which puts a server-to-server token in the `cli` context (`AIO_IMS_CONTEXTS_CLI_ACCESS__TOKEN_TOKEN`), plus the project's `AIO_PROJECT_*` variables. The action records the token as expiring 30 minutes after it is generated, so docs say to run `oauth_sts` close to the steps that use it.
 - Creating and deleting Commerce instances in CI is not supported.
 

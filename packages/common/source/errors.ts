@@ -1,0 +1,135 @@
+/*
+ * Copyright 2026 Adobe. All rights reserved.
+ * This file is licensed to you under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License. You may obtain a copy
+ * of the License at http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTATIONS
+ * OF ANY KIND, either express or implied. See the License for the specific language
+ * governing permissions and limitations under the License.
+ */
+
+import {
+  CommerceSdkErrorBase,
+  stringifyError,
+} from "@adobe/aio-commerce-lib-core/error";
+import type { CommerceSdkErrorBaseOptions } from "@adobe/aio-commerce-lib-core/error";
+
+import type { Data } from "#mask";
+
+/** The exit codes of the CLI conventions. */
+export const EXIT_CODES = {
+  FAILED: 1,
+  USAGE: 2,
+  NOT_FOUND: 3,
+  NOT_READY: 4,
+  INTERRUPTED: 130,
+} as const;
+
+/** An exit code of {@link EXIT_CODES}. */
+export type ExitCode = (typeof EXIT_CODES)[keyof typeof EXIT_CODES];
+
+/** The error codes of the CLI itself that every plugin shares. Plugins add their own. */
+export type CommonErrorCode =
+  | "cancelled"
+  | "confirmation-required"
+  | "invalid-usage"
+  | "missing-input"
+  | "not-logged-in"
+  | "unexpected-error";
+
+/** The fields of a {@link CommandError}. */
+interface CommandErrorFields {
+  /**
+   * Printed as `error.code`: a {@link CommonErrorCode}, a plugin's own kebab-case code, or a code
+   * a service sent, unchanged.
+   */
+  code: CommonErrorCode | (string & Record<never, never>);
+  /** What went wrong, for people. An empty message prints nothing, as for a cancelled prompt. */
+  message: string;
+  /** What the user can do next, printed on its own line. */
+  hint?: string;
+  /** The exit code of the command, 1 by default. */
+  exitCode?: ExitCode;
+  /** Data a script can use, such as the state of the resource. Secrets are masked before printing. */
+  details?: Data;
+  /** Whether the same call may succeed if it is tried again, for polling. */
+  retryable?: boolean;
+  /** How long the service asked to wait before trying again. */
+  retryAfterMs?: number;
+  /** The HTTP status of the failed call, when there was one. */
+  status?: number;
+}
+
+/** An error a command reports to the user. The command exits with its `exitCode`. */
+export class CommandError extends CommerceSdkErrorBase {
+  /** Printed as `error.code`. */
+  readonly code: string;
+  /** What the user can do next. */
+  readonly hint?: string;
+  /** The exit code of the command. */
+  readonly exitCode: ExitCode;
+  /** Data a script can use, printed with secrets masked. */
+  readonly details?: Data;
+  /** Whether the same call may succeed if it is tried again. */
+  readonly retryable: boolean;
+  /** How long the service asked to wait before trying again. */
+  readonly retryAfterMs?: number;
+  /** The HTTP status of the failed call. */
+  readonly status?: number;
+
+  constructor(
+    fields: CommandErrorFields,
+    options?: CommerceSdkErrorBaseOptions
+  ) {
+    super(fields.message, options);
+
+    this.code = fields.code;
+    this.hint = fields.hint;
+    this.exitCode = fields.exitCode ?? EXIT_CODES.FAILED;
+    this.details = fields.details;
+    this.retryable = fields.retryable ?? false;
+    this.retryAfterMs = fields.retryAfterMs;
+    this.status = fields.status;
+  }
+}
+
+/** Turns an error of a service a plugin calls into the {@link CommandError} it reports. */
+export type ErrorMapper = (error: Error) => CommandError | undefined;
+
+/**
+ * Turns anything a command threw into the {@link CommandError} it reports: for the error and each
+ * of its causes in turn, the error itself when it is one, else what a mapper makes of it. Else
+ * `unexpected-error` with the error's own message.
+ *
+ * @param error - What the command threw.
+ * @param mappers - The plugin's mappers for the errors of the services it calls.
+ */
+export const toCommandError = (
+  error: Error,
+  mappers: readonly ErrorMapper[] = []
+) => {
+  for (
+    let current: unknown = error;
+    current instanceof Error;
+    current = current.cause
+  ) {
+    if (current instanceof CommandError) {
+      return current;
+    }
+
+    for (const mapper of mappers) {
+      const mapped = mapper(current);
+
+      if (mapped !== undefined) {
+        return mapped;
+      }
+    }
+  }
+
+  return new CommandError(
+    { code: "unexpected-error", message: stringifyError(error) },
+    { cause: error }
+  );
+};

@@ -10,34 +10,39 @@
  * governing permissions and limitations under the License.
  */
 
+import { jsonSchema } from "@aio-cli-plugin-commerce/common/json";
 import {
   array,
   boolean,
   looseObject,
   nullish,
+  objectWithRest,
   optional,
   picklist,
   record,
   string,
 } from "valibot";
 
-/** Validate required public tenant fields while retaining service diagnostics. */
-export const tenantSchema = looseObject({
-  tenantId: string(),
-  ownerId: string(),
-  name: string(),
-  code: string(),
-  state: string(),
-  product: picklist([
-    "COMMERCE_AS_A_CLOUD_SERVICE",
-    "COMMERCE_OPTIMIZER",
-    "CATALOG_LITE",
-  ]),
-  serviceURLs: nullish(record(string(), string()), {}),
-  userCanAccess: optional(boolean()),
-  userCanAdminister: optional(boolean()),
-  projectCode: nullish(string()),
-});
+/** Validate required public tenant fields while retaining the other fields as JSON. */
+export const tenantSchema = objectWithRest(
+  {
+    tenantId: string(),
+    ownerId: string(),
+    name: string(),
+    code: string(),
+    state: string(),
+    product: picklist([
+      "COMMERCE_AS_A_CLOUD_SERVICE",
+      "COMMERCE_OPTIMIZER",
+      "CATALOG_LITE",
+    ]),
+    serviceURLs: nullish(record(string(), string()), {}),
+    userCanAccess: optional(boolean()),
+    userCanAdminister: optional(boolean()),
+    projectCode: nullish(string()),
+  },
+  jsonSchema
+);
 
 /** Validate the owner-scoped collection, including pending resources without URLs. */
 export const listingSchema = looseObject({ tenants: array(tenantSchema) });

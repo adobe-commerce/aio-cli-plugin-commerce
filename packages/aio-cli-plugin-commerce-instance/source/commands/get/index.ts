@@ -10,33 +10,34 @@
  * governing permissions and limitations under the License.
  */
 
-import { getOrgId, sessionAuth } from "#lib/auth/session";
+import {
+  DEFAULT_FOLLOW_TIMEOUT_MS,
+  followFlags,
+} from "@aio-cli-plugin-commerce/common/flags";
+
+import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import { InstanceCommand, instanceFlag } from "#lib/instance/command";
 import { requireTenant, resolveInstance } from "#lib/instance/context/resolve";
-import { followFlags, followTenant } from "#lib/instance/lifecycle/follow";
-import { parseTimeout } from "#lib/instance/lifecycle/wait";
+import { followTenant } from "#lib/instance/lifecycle/follow";
 
 /** Read managed status once, or follow its exact canonical tenant identity. */
-export default class Get extends InstanceCommand {
+export default class Get extends InstanceCommand<typeof Get> {
   static override enableJsonFlag = true;
   static override description = "Get the selected authorized CCM instance";
   static override flags = {
-    ...InstanceCommand.flags,
     ...instanceFlag,
     ...followFlags,
   };
 
   override async run() {
-    const { flags } = await this.parse(Get);
+    const { flags } = this;
 
-    const timeoutMs = parseTimeout(flags.timeout ?? "5m");
+    const target = await resolveInstance(flags.instance, this.session);
 
-    const target = await resolveInstance(flags.instance, this.jsonEnabled());
+    const selected = await requireTenant(target, this.session);
 
-    const selected = await requireTenant(target);
-
-    const client = createCommerceCloudManagerClient({ auth: sessionAuth });
+    const client = createCommerceCloudManagerClient({ auth: this.session });
 
     const instance = await client.getTenant({
       ownerId: getOrgId(),
@@ -46,12 +47,12 @@ export default class Get extends InstanceCommand {
     const result = flags.follow
       ? await followTenant(client, instance, {
           operation: "status",
-          timeoutMs,
-          json: this.jsonEnabled(),
+          timeoutMs: flags.timeout ?? DEFAULT_FOLLOW_TIMEOUT_MS,
+          ...this.promptContext,
           baseUrl: target.baseUrl,
         })
       : { instance };
 
-    return this.output(result);
+    return this.result(result);
   }
 }

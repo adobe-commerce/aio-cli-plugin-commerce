@@ -14,11 +14,14 @@ import { readFile } from "node:fs/promises";
 
 import { AdobeCommerceHttpClient } from "@adobe/aio-commerce-lib-api";
 import { getForwardedImsAuthProvider } from "@adobe/aio-commerce-lib-auth";
+import {
+  CommandError,
+  EXIT_CODES,
+} from "@aio-cli-plugin-commerce/common/errors";
 import ky from "ky";
 import * as v from "valibot";
 
-import { getSession } from "#lib/auth/session";
-import { CommandError } from "#lib/cli/error";
+import type { Session } from "#lib/auth/session";
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
 import { parseResponse } from "#lib/http/response";
 import { isSaasUrl, normalizeBaseUrl } from "#lib/instance/context/url";
@@ -34,6 +37,7 @@ interface RequestInput {
   store?: string;
   dryRun?: boolean;
   tenant?: Tenant;
+  session: Session;
 }
 
 const methodSchema = v.picklist([
@@ -52,12 +56,12 @@ const graphSchema = v.pipe(
 );
 
 const usage = (message: string) =>
-  new CommandError(
-    "INVALID_REQUEST",
+  new CommandError({
+    code: "invalid-request",
     message,
-    "Check the command arguments with --help.",
-    2
-  );
+    hint: "Check the command arguments with --help.",
+    exitCode: EXIT_CODES.USAGE,
+  });
 
 /** Read literal input or a caller-selected file without exposing file contents on failure. */
 export const readInput = async (value: string) => {
@@ -166,8 +170,8 @@ const validate = (input: RequestInput) => {
   };
 };
 
-const buildClient = async (baseUrl: string, store?: string) => {
-  const session = await getSession();
+const buildClient = async (input: RequestInput, baseUrl: string) => {
+  const session = await input.session.getSession();
 
   const auth = getForwardedImsAuthProvider({
     from: "getter",
@@ -188,11 +192,11 @@ const buildClient = async (baseUrl: string, store?: string) => {
     isSaasUrl(baseUrl)
       ? {
           ...clientOptions,
-          config: { flavor: "saas", baseUrl, storeViewCode: store },
+          config: { flavor: "saas", baseUrl, storeViewCode: input.store },
         }
       : {
           ...clientOptions,
-          config: { flavor: "paas", baseUrl, storeViewCode: store },
+          config: { flavor: "paas", baseUrl, storeViewCode: input.store },
         }
   );
 
@@ -261,11 +265,11 @@ const send = async ({
 
     return await transport[method](path, options);
   } catch {
-    throw new CommandError(
-      "COMMERCE_UNREACHABLE",
-      "The Commerce request did not complete.",
-      "Check connectivity and permissions. Reconcile mutations before retrying."
-    );
+    throw new CommandError({
+      code: "commerce-unreachable",
+      message: "The Commerce request did not complete.",
+      hint: "Check connectivity and permissions. Reconcile mutations before retrying.",
+    });
   }
 };
 
@@ -284,7 +288,7 @@ export const executeRequest = async (input: RequestInput) => {
   const endpoint =
     input.graphql === true ? `${baseUrl}/${graphPath}` : `${baseUrl}${rest}`;
 
-  const { client, session } = await buildClient(baseUrl, input.store);
+  const { client, session } = await buildClient(input, baseUrl);
 
   if (input.dryRun === true) {
     return preview({ orgId: session.orgId, baseUrl, tenant: input.tenant }, [
@@ -319,33 +323,31 @@ export const executeRequest = async (input: RequestInput) => {
   const result = { status: response.status, body: parsed.body };
 
   if (!response.ok) {
-    throw new CommandError(
-      "COMMERCE_HTTP_ERROR",
-      `Commerce returned HTTP ${response.status}.`,
-      "Verify the request, permissions and instance configuration.",
-      response.status === 404 ? 3 : 1,
-      result
-    );
+    throw new CommandError({
+      code: "commerce-http-error",
+      message: `Commerce returned HTTP ${response.status}.`,
+      hint: "Verify the request, permissions and instance configuration.",
+      exitCode: response.status === 404 ? 3 : 1,
+      details: result,
+    });
   }
 
   if (input.graphql === true && !parsed.graphValid) {
-    throw new CommandError(
-      "INVALID_GRAPHQL_RESPONSE",
-      "Commerce did not return a valid GraphQL response.",
-      "Verify the instance base URL and its GraphQL capability.",
-      1,
-      result
-    );
+    throw new CommandError({
+      code: "invalid-graphql-response",
+      message: "Commerce did not return a valid GraphQL response.",
+      hint: "Verify the instance base URL and its GraphQL capability.",
+      details: result,
+    });
   }
 
   if (input.graphql === true && parsed.graphErrors) {
-    throw new CommandError(
-      "GRAPHQL_ERROR",
-      "Commerce returned GraphQL errors.",
-      "Review the sanitized response and query permissions.",
-      1,
-      result
-    );
+    throw new CommandError({
+      code: "graphql-error",
+      message: "Commerce returned GraphQL errors.",
+      hint: "Review the sanitized response and query permissions.",
+      details: result,
+    });
   }
 
   return result;

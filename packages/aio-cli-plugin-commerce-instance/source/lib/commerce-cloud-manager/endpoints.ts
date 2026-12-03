@@ -10,9 +10,9 @@
  * governing permissions and limitations under the License.
  */
 
+import { CommandError } from "@aio-cli-plugin-commerce/common/errors";
 import type { Options } from "ky";
 
-import { CommandError } from "#lib/cli/error";
 import type { CommerceCloudManagerHttpClient } from "#lib/commerce-cloud-manager/http-client";
 import {
   listingSchema,
@@ -45,11 +45,11 @@ export const listTenants = async (
     .json(listingSchema);
 
   if (result.tenants.some((tenant) => tenant.ownerId !== params.ownerId)) {
-    throw new CommandError(
-      "CCM_ORG_MISMATCH",
-      "CCM returned resources for another organization.",
-      "Verify your aio login and Console organization."
-    );
+    throw new CommandError({
+      code: "ccm-org-mismatch",
+      message: "CCM returned resources for another organization.",
+      hint: "Verify your aio login and Console organization.",
+    });
   }
 
   return result;
@@ -72,11 +72,11 @@ export const getTenant = async (
     result.ownerId !== params.ownerId ||
     result.tenantId !== params.tenantId
   ) {
-    throw new CommandError(
-      "CCM_TARGET_MISMATCH",
-      "CCM returned a different instance or organization.",
-      "Verify your aio login and selected instance."
-    );
+    throw new CommandError({
+      code: "ccm-target-mismatch",
+      message: "CCM returned a different instance or organization.",
+      hint: "Verify your aio login and selected instance.",
+    });
   }
 
   return result;
@@ -102,11 +102,11 @@ export const createTenant = async (
     .json(tenantSchema);
 
   if (result.ownerId !== params.ownerId) {
-    throw new CommandError(
-      "CCM_ORG_MISMATCH",
-      "CCM returned a created resource for another organization.",
-      "Reconcile the submitted creation before retrying."
-    );
+    throw new CommandError({
+      code: "ccm-org-mismatch",
+      message: "CCM returned a created resource for another organization.",
+      hint: "Reconcile the submitted creation before retrying.",
+    });
   }
 
   return result;

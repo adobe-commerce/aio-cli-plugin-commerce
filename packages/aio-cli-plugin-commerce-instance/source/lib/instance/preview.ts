@@ -13,21 +13,22 @@
 import { homedir } from "node:os";
 import path from "node:path";
 
-import { log } from "@clack/prompts";
+import type {
+  Preview,
+  PreviewChange,
+  PreviewTarget,
+} from "@aio-cli-plugin-commerce/common/preview";
 
 import type { CreateInput, Tenant } from "#lib/commerce-cloud-manager/types";
 
-interface PreviewTarget {
+interface Target {
   orgId: string;
   baseUrl?: string;
   tenant?: Tenant;
   name?: string;
 }
 
-interface Change {
-  action: string;
-  resource: string;
-  id?: string;
+interface InstanceChange extends PreviewChange {
   request?: CreateInput;
   method?: string;
   endpoint?: string;
@@ -35,50 +36,45 @@ interface Change {
   hasBody?: boolean;
 }
 
-/** Describe a checked preview without inventing unmanaged or not-yet-created identity. */
+interface InstanceTarget extends PreviewTarget {
+  org: string;
+  instance: { id: string | null; name: string | null; baseUrl: string | null };
+}
+
+/** The `--json` document of an instance command's `--dry-run`. */
+export type InstancePreview = Preview<InstanceChange, InstanceTarget>;
+
+/**
+ * Builds the preview of a change to an instance, or to aio's config when `local` is set.
+ *
+ * @param target - The org and instance the change acts on.
+ * @param changes - What would change.
+ * @param local - Whether the change only writes aio's config file.
+ */
 export const preview = (
-  target: PreviewTarget,
-  changes: Change[],
+  target: Target,
+  changes: InstanceChange[],
   local = false
-) => ({
-  dryRun: true,
-  target: {
-    org: target.orgId,
-    instance: {
-      id: target.tenant?.tenantId ?? null,
-      name: target.tenant?.name ?? target.name ?? null,
-      baseUrl: target.baseUrl ?? null,
+) =>
+  ({
+    dryRun: true,
+    target: {
+      org: target.orgId,
+      instance: {
+        id: target.tenant?.tenantId ?? null,
+        name: target.tenant?.name ?? target.name ?? null,
+        baseUrl: target.baseUrl ?? null,
+      },
+      file: local
+        ? (process.env.AIO_CONFIG_FILE ??
+          path.join(
+            process.env.XDG_CONFIG_HOME ?? path.join(homedir(), ".config"),
+            process.env.AIO_CONFIG_KEY ?? "aio"
+          ))
+        : undefined,
     },
-    file: local
-      ? (process.env.AIO_CONFIG_FILE ??
-        path.join(
-          process.env.XDG_CONFIG_HOME ?? path.join(homedir(), ".config"),
-          process.env.AIO_CONFIG_KEY ?? "aio"
-        ))
-      : undefined,
-  },
-  changes,
-  note: local
-    ? "Local configuration preview; no file will be changed."
-    : "Preview checked locally; server acceptance and permissions are not guaranteed.",
-});
-
-/** Present the target before the proposed changes, naming the file for local writes. */
-export const renderPreview = (data: ReturnType<typeof preview>) => {
-  const { target } = data;
-
-  log.info(
-    target.file ??
-      [
-        `Organization: ${target.org}`,
-        `Instance: ${target.instance.id ?? "(not assigned)"}`,
-        `Name: ${target.instance.name ?? "(unavailable)"}`,
-        `Base URL: ${target.instance.baseUrl ?? "(not assigned)"}`,
-      ].join("\n"),
-    { output: process.stdout }
-  );
-
-  log.step(JSON.stringify(data.changes, null, 2), { output: process.stdout });
-
-  log.message(data.note, { output: process.stdout });
-};
+    changes,
+    note: local
+      ? "Local configuration preview; no file will be changed."
+      : "Preview checked locally; server acceptance and permissions are not guaranteed.",
+  }) satisfies InstancePreview;

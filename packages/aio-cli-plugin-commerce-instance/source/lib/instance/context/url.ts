@@ -10,7 +10,11 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommandError } from "#lib/cli/error";
+import {
+  CommandError,
+  EXIT_CODES,
+} from "@aio-cli-plugin-commerce/common/errors";
+
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
 
 const saasHost = /^(?:[a-z\d-]+\.)?api\.commerce\.adobe\.com$/iu;
@@ -36,12 +40,12 @@ export const normalizeBaseUrl = (value: string) => {
       pathname = decoded;
     }
   } catch {
-    throw new CommandError(
-      "INVALID_INSTANCE_URL",
-      "An instance must be an absolute base URL.",
-      "Pass --instance https://your-instance.example.com (not an ID or name).",
-      2
-    );
+    throw new CommandError({
+      code: "invalid-instance-url",
+      message: "An instance must be an absolute base URL.",
+      hint: "Pass --instance https://your-instance.example.com (not an ID or name).",
+      exitCode: EXIT_CODES.USAGE,
+    });
   }
 
   if (
@@ -54,12 +58,13 @@ export const normalizeBaseUrl = (value: string) => {
     pathname.includes("%") ||
     /\/(?:graphql|rest|v1)(?:\/|$)/iu.test(pathname)
   ) {
-    throw new CommandError(
-      "INVALID_INSTANCE_URL",
-      "The base URL must use HTTPS and exclude credentials, query, fragment and API endpoint paths.",
-      "Keep the installation or tenant prefix, but remove /graphql, /rest/... and /V1/... paths. HTTP is allowed only for loopback development.",
-      2
-    );
+    throw new CommandError({
+      code: "invalid-instance-url",
+      message:
+        "The base URL must use HTTPS and exclude credentials, query, fragment and API endpoint paths.",
+      hint: "Keep the installation or tenant prefix, but remove /graphql, /rest/... and /V1/... paths. HTTP is allowed only for loopback development.",
+      exitCode: EXIT_CODES.USAGE,
+    });
   }
 
   return url.href.replace(/\/+$/u, "");

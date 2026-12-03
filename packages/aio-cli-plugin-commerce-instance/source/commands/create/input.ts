@@ -10,11 +10,18 @@
  * governing permissions and limitations under the License.
  */
 
+import {
+  CommandError,
+  EXIT_CODES,
+} from "@aio-cli-plugin-commerce/common/errors";
+import {
+  answerOrExit,
+  requireInput,
+} from "@aio-cli-plugin-commerce/common/prompts";
+import type { PromptContext } from "@aio-cli-plugin-commerce/common/prompts";
 import { autocomplete, text } from "@clack/prompts";
 import { picklist, safeParse } from "valibot";
 
-import { CommandError } from "#lib/cli/error";
-import { promptValue, requirePrompt } from "#lib/cli/interaction";
 import type { CreateInput, Metadata } from "#lib/commerce-cloud-manager/types";
 
 interface CreateFlags {
@@ -29,38 +36,41 @@ interface CreateFlags {
 const requiredInput = async (
   name: string,
   value: string | undefined,
-  json: boolean,
+  context: PromptContext,
   choices?: string[]
 ) => {
   if (value !== undefined) {
     return value;
   }
 
-  requirePrompt(json, name);
+  requireInput(context, name);
 
-  const context = { output: process.stdout };
+  const streams = {
+    input: context.output.stdin,
+    output: context.output.stdout,
+  };
 
   if (choices) {
     if (!choices.length) {
-      throw new CommandError(
-        "NO_AVAILABLE_VALUES",
-        `No ${name} values are available.`,
-        "Check instance metadata and organization entitlements."
-      );
+      throw new CommandError({
+        code: "no-available-values",
+        message: `No ${name} values are available.`,
+        hint: "Check instance metadata and organization entitlements.",
+      });
     }
 
-    return promptValue(
+    return answerOrExit(
       await autocomplete({
-        ...context,
+        ...streams,
         message: `Choose ${name}`,
         options: choices.map((choice) => ({ value: choice })),
       })
     );
   }
 
-  return promptValue(
+  return answerOrExit(
     await text({
-      ...context,
+      ...streams,
       message: `Enter ${name}`,
       validate: (answer) =>
         (answer ?? "").trim() === "" ? `Enter ${name}.` : undefined,
@@ -72,7 +82,7 @@ const requiredInput = async (
 export const creationInput = async (
   flags: CreateFlags,
   metadata: Metadata,
-  json = false
+  context: PromptContext
 ) => {
   const product = safeParse(
     picklist(["COMMERCE_AS_A_CLOUD_SERVICE", "COMMERCE_OPTIMIZER"]),
@@ -80,19 +90,19 @@ export const creationInput = async (
   );
 
   if (!product.success) {
-    throw new CommandError(
-      "INVALID_PRODUCT",
-      "Unsupported creation product.",
-      "Choose COMMERCE_AS_A_CLOUD_SERVICE or COMMERCE_OPTIMIZER.",
-      2
-    );
+    throw new CommandError({
+      code: "invalid-product",
+      message: "Unsupported creation product.",
+      hint: "Choose COMMERCE_AS_A_CLOUD_SERVICE or COMMERCE_OPTIMIZER.",
+      exitCode: EXIT_CODES.USAGE,
+    });
   }
 
-  const suppliedName = await requiredInput("name", flags.name, json);
+  const suppliedName = await requiredInput("name", flags.name, context);
 
   const name = suppliedName.trim();
 
-  const suppliedType = await requiredInput("type", flags.type, json, [
+  const suppliedType = await requiredInput("type", flags.type, context, [
     ...new Set(
       metadata.regions
         .filter((region) => region.products.includes(flags.product))
@@ -112,15 +122,15 @@ export const creationInput = async (
     )
     .map((region) => region.code);
 
-  const region = await requiredInput("region", flags.region, json, regions);
+  const region = await requiredInput("region", flags.region, context, regions);
 
   if (!name || !regions.includes(region)) {
-    throw new CommandError(
-      "INVALID_CREATE_INPUT",
-      "The creation inputs do not match available metadata.",
-      "Use instance metadata to choose a supported product, type and region.",
-      2
-    );
+    throw new CommandError({
+      code: "invalid-create-input",
+      message: "The creation inputs do not match available metadata.",
+      hint: "Use instance metadata to choose a supported product, type and region.",
+      exitCode: EXIT_CODES.USAGE,
+    });
   }
 
   const dataPack = flags["data-pack"];
@@ -134,12 +144,12 @@ export const creationInput = async (
         entry.environments.includes(type)
     )
   ) {
-    throw new CommandError(
-      "INVALID_DATA_PACK",
-      "The data pack is unavailable for this product and type.",
-      "Choose a compatible data pack from instance metadata.",
-      2
-    );
+    throw new CommandError({
+      code: "invalid-data-pack",
+      message: "The data pack is unavailable for this product and type.",
+      hint: "Choose a compatible data pack from instance metadata.",
+      exitCode: EXIT_CODES.USAGE,
+    });
   }
 
   const result: CreateInput = {

@@ -10,18 +10,15 @@
  * governing permissions and limitations under the License.
  */
 
+import { dryRunFlag } from "@aio-cli-plugin-commerce/common/flags";
 import { Args, Flags } from "@oclif/core";
 
 import { executeRequest, readInput } from "#lib/instance/api/request";
-import {
-  InstanceCommand,
-  instanceFlag,
-  previewFlag,
-} from "#lib/instance/command";
+import { InstanceCommand, instanceFlag } from "#lib/instance/command";
 import { resolveInstance } from "#lib/instance/context/resolve";
 
 /** Execute a GraphQL document through the authenticated Commerce transport. */
-export default class Graphql extends InstanceCommand {
+export default class Graphql extends InstanceCommand<typeof Graphql> {
   static override enableJsonFlag = true;
   static override description = "Send a Commerce GraphQL query or mutation.";
   static override args = {
@@ -31,18 +28,17 @@ export default class Graphql extends InstanceCommand {
     }),
   };
   static override flags = {
-    ...InstanceCommand.flags,
     ...instanceFlag,
-    ...previewFlag,
+    ...dryRunFlag,
     admin: Flags.boolean({
       description: "Send GraphQL to the SaaS Admin API with your IMS login",
     }),
   };
 
   override async run() {
-    const { args, flags } = await this.parse(Graphql);
+    const { args, flags } = this;
 
-    const target = await resolveInstance(flags.instance, this.jsonEnabled());
+    const target = await resolveInstance(flags.instance, this.session);
 
     const data = await readInput(args.query);
 
@@ -54,8 +50,9 @@ export default class Graphql extends InstanceCommand {
       data,
       dryRun: flags["dry-run"],
       tenant: target.tenant,
+      session: this.session,
     });
 
-    return "dryRun" in result ? this.preview(result) : this.output(result);
+    return "dryRun" in result ? this.preview(result) : this.result(result);
   }
 }

@@ -40,14 +40,14 @@
     "release:publish": "changeset publish"
   },
   "dependencies": {
-    "@adobe-commerce/aio-cli-plugin-commerce-extensibility": "workspace:*",
-    "@adobe-commerce/aio-cli-plugin-commerce-instance": "workspace:*",
+    "@aio-cli-plugin-commerce/extensibility": "workspace:*",
+    "@aio-cli-plugin-commerce/instance": "workspace:*",
     "@oclif/core": "catalog:"
   },
   "devDependencies": {
-    "@adobe-commerce/config-typescript": "workspace:*",
-    "@adobe-commerce/scripts": "workspace:*",
-    "@adobe-commerce/tooling": "workspace:*",
+    "@aio-cli-plugin-commerce/config-typescript": "workspace:*",
+    "@aio-cli-plugin-commerce/scripts": "workspace:*",
+    "@aio-cli-plugin-commerce/tooling": "workspace:*",
     "@changesets/changelog-github": "^2.0.0",
     "@changesets/cli": "^3.1.0",
     "@interfere/landmines": "0.3.1",
@@ -60,14 +60,14 @@
     "vite-plus": "catalog:"
   },
   "bundledDependencies": [
-    "@adobe-commerce/aio-cli-plugin-commerce-extensibility",
-    "@adobe-commerce/aio-cli-plugin-commerce-instance"
+    "@aio-cli-plugin-commerce/extensibility",
+    "@aio-cli-plugin-commerce/instance"
   ],
   "oclif": {
     "bin": "aio",
     "plugins": [
-      "@adobe-commerce/aio-cli-plugin-commerce-extensibility",
-      "@adobe-commerce/aio-cli-plugin-commerce-instance"
+      "@aio-cli-plugin-commerce/extensibility",
+      "@aio-cli-plugin-commerce/instance"
     ],
     "topicSeparator": " ",
     "topics": {

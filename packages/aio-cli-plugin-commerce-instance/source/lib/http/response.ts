@@ -10,20 +10,10 @@
  * governing permissions and limitations under the License.
  */
 
+import { jsonSchema } from "@aio-cli-plugin-commerce/common/json";
+import type { Json } from "@aio-cli-plugin-commerce/common/json";
+import { MASK } from "@aio-cli-plugin-commerce/common/mask";
 import * as v from "valibot";
-
-type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
-
-const jsonSchema: v.GenericSchema<Json> = v.lazy(() =>
-  v.union([
-    v.string(),
-    v.number(),
-    v.boolean(),
-    v.null(),
-    v.array(jsonSchema),
-    v.record(v.string(), jsonSchema),
-  ])
-);
 
 const arraySchema = v.array(jsonSchema);
 
@@ -49,7 +39,7 @@ const sanitize: (value: Json, secrets: string[]) => Json = (value, secrets) => {
 
     for (const secret of secrets) {
       if (secret !== "") {
-        result = result.replaceAll(secret, "[redacted]");
+        result = result.replaceAll(secret, MASK);
       }
     }
 
@@ -64,7 +54,7 @@ const sanitize: (value: Json, secrets: string[]) => Json = (value, secrets) => {
     return Object.fromEntries(
       Object.entries(value).map(([key, item]) => [
         key,
-        sensitiveKey.test(key) ? "[redacted]" : sanitize(item, secrets),
+        sensitiveKey.test(key) ? MASK : sanitize(item, secrets),
       ])
     );
   }

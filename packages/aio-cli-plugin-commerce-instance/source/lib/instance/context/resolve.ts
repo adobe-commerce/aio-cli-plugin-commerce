@@ -10,11 +10,18 @@
  * governing permissions and limitations under the License.
  */
 
+import {
+  CommandError,
+  EXIT_CODES,
+} from "@aio-cli-plugin-commerce/common/errors";
+import {
+  answerOrExit,
+  requireInput,
+} from "@aio-cli-plugin-commerce/common/prompts";
 import { autocomplete } from "@clack/prompts";
 
-import { getOrgId, sessionAuth } from "#lib/auth/session";
-import { CommandError } from "#lib/cli/error";
-import { promptValue, requirePrompt } from "#lib/cli/interaction";
+import { getOrgId } from "#lib/auth/session";
+import type { Session } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import type { CommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
@@ -36,41 +43,42 @@ const findTenant = async (
   const [tenant] = matches;
 
   if (matches.length !== 1 || !tenant) {
-    throw new CommandError(
-      matches.length ? "AMBIGUOUS_INSTANCE" : "INSTANCE_NOT_FOUND",
-      "The base URL does not identify exactly one current-org CCM instance.",
-      "Use instance list to find an authorized SaaS base URL. CCM does not manage PaaS instances.",
-      matches.length ? 1 : 3
-    );
+    throw new CommandError({
+      code: matches.length ? "ambiguous-instance" : "instance-not-found",
+      message:
+        "The base URL does not identify exactly one current-org CCM instance.",
+      hint: "Use instance list to find an authorized SaaS base URL. CCM does not manage PaaS instances.",
+      exitCode: matches.length ? 1 : 3,
+    });
   }
 
   if (tenant.userCanAccess === false) {
-    throw new CommandError(
-      "INSTANCE_FORBIDDEN",
-      "You do not have access to the selected instance.",
-      "Ask an organization administrator to assign access."
-    );
+    throw new CommandError({
+      code: "instance-forbidden",
+      message: "You do not have access to the selected instance.",
+      hint: "Ask an organization administrator to assign access.",
+    });
   }
 
   if (tenant.state === "DEPROVISIONED") {
-    throw new CommandError(
-      "INSTANCE_NOT_FOUND",
-      "The selected instance has been deprovisioned.",
-      "Select an existing instance with aio commerce instance use.",
-      3
-    );
+    throw new CommandError({
+      code: "instance-not-found",
+      message: "The selected instance has been deprovisioned.",
+      hint: "Select an existing instance with aio commerce instance use.",
+      exitCode: EXIT_CODES.NOT_FOUND,
+    });
   }
 
   return tenant;
 };
 
 /** Select an accessible managed instance without ever reusing the saved default. */
-export const selectInstance = async (json = false) => {
+export const selectInstance = async (session: Session) => {
   const orgId = getOrgId();
 
-  requirePrompt(json, "instance");
+  requireInput(session.prompts, "instance");
 
-  const client = createCommerceCloudManagerClient({ auth: sessionAuth });
+  const client = createCommerceCloudManagerClient({ auth: session });
 
   const { tenants } = await client.listTenants({ ownerId: orgId });
 
@@ -87,19 +95,20 @@ export const selectInstance = async (json = false) => {
     }));
 
   if (!choices.length) {
-    throw new CommandError(
-      "NO_SELECTABLE_INSTANCE",
-      "No accessible CCM instances have a base URL yet.",
-      "Use instance list or pass a PaaS base URL explicitly.",
-      3
-    );
+    throw new CommandError({
+      code: "no-selectable-instance",
+      message: "No accessible CCM instances have a base URL yet.",
+      hint: "Use instance list or pass a PaaS base URL explicitly.",
+      exitCode: EXIT_CODES.NOT_FOUND,
+    });
   }
 
-  const baseUrl = promptValue(
+  const baseUrl = answerOrExit(
     await autocomplete({
       message: "Select a Commerce instance",
       options: choices,
-      output: process.stdout,
+      input: session.prompts.output.stdin,
+      output: session.prompts.output.stdout,
     })
   );
 
@@ -111,7 +120,10 @@ export const selectInstance = async (json = false) => {
 };
 
 /** Resolve only explicit, global or interactive context, never falling back after a failure. */
-export const resolveInstance = async (explicit?: string, json = false) => {
+export const resolveInstance = async (
+  explicit: string | undefined,
+  session: Session
+) => {
   const orgId = getOrgId();
 
   const selected =
@@ -120,14 +132,14 @@ export const resolveInstance = async (explicit?: string, json = false) => {
       : { orgId, baseUrl: normalizeBaseUrl(explicit) };
 
   if (selected === undefined) {
-    return await selectInstance(json);
+    return await selectInstance(session);
   }
 
   let tenant: Tenant | undefined;
 
   if (isSaasUrl(selected.baseUrl)) {
     tenant = await findTenant(
-      createCommerceCloudManagerClient({ auth: sessionAuth }),
+      createCommerceCloudManagerClient({ auth: session }),
       selected.baseUrl
     );
   }
@@ -137,10 +149,11 @@ export const resolveInstance = async (explicit?: string, json = false) => {
 
 /** Resolve canonical managed identity for commands that require CCM ownership. */
 export const requireTenant = async (
-  target: Awaited<ReturnType<typeof resolveInstance>>
+  target: Awaited<ReturnType<typeof resolveInstance>>,
+  session: Session
 ) =>
   target.tenant ??
   (await findTenant(
-    createCommerceCloudManagerClient({ auth: sessionAuth }),
+    createCommerceCloudManagerClient({ auth: session }),
     target.baseUrl
   ));
