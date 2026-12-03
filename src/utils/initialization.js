@@ -112,7 +112,7 @@ Now, let's get started!\n`)
  */
 function validateAndFormatURL (url) {
   // Regular expression to check if the string is a valid URL
-  const urlPattern = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([\/\w .-]*)*\/?$/
+  const urlPattern = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([/\w .-]*)*\/?$/
 
   // If the URL doesn't match the pattern, return null
   if (!urlPattern.test(url)) {

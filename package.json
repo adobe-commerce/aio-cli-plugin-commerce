@@ -10,12 +10,15 @@
     "@inquirer/prompts": "^7.3.2",
     "@oclif/core": "^4",
     "@oclif/plugin-help": "^6",
-    "jsdom": "^25.0.1"
+    "jsdom": "^25.0.1",
+    "ora": "^5.4.1"
   },
   "devDependencies": {
     "@adobe/eslint-config-aio-lib-config": "^4",
     "@babel/core": "^7.29.0",
     "@babel/eslint-parser": "^7.28.6",
+    "@changesets/changelog-github": "^2.0.0",
+    "@changesets/cli": "^3.1.0",
     "@jest/globals": "^29",
     "eslint": "^8",
     "eslint-config-standard": "^17.1.0",
@@ -43,11 +46,18 @@
     "oclif-plugin"
   ],
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/adobe-commerce/aio-cli-plugin-commerce.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "oclif": {
     "commands": "./src/commands",
     "bin": "aio",
     "topicSeparator": " ",
-    "repositoryPrefix": "<%- repo %>/blob/<%- version %>/<%- commandPath %>",
+    "repositoryPrefix": "<%- repo %>/blob/v<%- version %>/<%- commandPath %>",
     "plugins": [
       "@oclif/plugin-help"
     ]
@@ -59,7 +69,9 @@
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --testRegex '.+\\.test\\.js' --ci",
     "prepack": "oclif manifest && oclif readme",
     "postpack": "rm -f oclif.manifest.json",
-    "version": "oclif readme && git add README.md",
+    "changeset": "changeset",
+    "release:version": "changeset version",
+    "release:publish": "changeset publish",
     "e2e": "node --experimental-vm-modules node_modules/jest/bin/jest.js --collectCoverage=false --testRegex 'e2e/e2e.js'"
   },
   "jest": {

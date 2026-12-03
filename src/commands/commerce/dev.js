@@ -9,17 +9,15 @@ the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTA
 OF ANY KIND, either express or implied. See the License for the specific language
 governing permissions and limitations under the License.
 */
-import { Args, Command, Flags } from '@oclif/core'
-import Logger from '@adobe/aio-lib-core-logging'
+import { Command } from '@oclif/core'
 import { runCommand } from '../../utils/runCommand.js'
 import config from '@adobe/aio-lib-core-config'
 
 import path from 'path'
-const aioLogger = Logger('commerce:dev.js')
 
 export class DevCommand extends Command {
   async run () {
-    const { args, flags } = await this.parse(DevCommand)
+    await this.parse(DevCommand)
     const org = config.get('commerce.github.org')
     const repo = config.get('commerce.github.repo')
     await runCommand(`gh repo clone ${org}/${repo}`)

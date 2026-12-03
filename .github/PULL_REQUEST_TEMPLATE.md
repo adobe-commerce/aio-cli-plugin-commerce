@@ -41,5 +41,6 @@
 - [ ] My change requires a change to the documentation.
 - [ ] I have updated the documentation accordingly.
 - [ ] I have read the **CONTRIBUTING** document.
+- [ ] I have added a changeset (`npx changeset`), or an empty one (`npx changeset --empty`) if there is no user-facing change.
 - [ ] I have added tests to cover my changes.
 - [ ] All new and existing tests passed.

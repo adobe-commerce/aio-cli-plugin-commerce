@@ -1,0 +1,126 @@
+name: Release
+
+# Runs on every push to main or a maintenance branch (v1, v2, ...), and on demand.
+# Pending changesets: opens or updates the release PR. No pending changesets and an
+# unpublished version (the release PR was merged): publishes to npm, pushes the git tag
+# and creates a GitHub release.
+on:
+  push:
+    branches:
+      - main
+      - "v[0-9]+"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  select-mode:
+    name: Select mode
+    if: github.repository == 'adobe-commerce/aio-cli-plugin-commerce'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      mode: ${{ steps.select-mode.outputs.mode }}
+    steps:
+      # Manual runs can target any branch; expressions have no regex, so check it here.
+      - name: Check branch
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          if [[ ! "$REF" =~ ^refs/heads/(main|v[0-9]+)$ ]]; then
+            echo "::error::Releases run only from main or a v<major> maintenance branch, not $REF."
+            exit 1
+          fi
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      # The legacy eslint config pins conflicting peer dependencies.
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Select Changesets mode
+        id: select-mode
+        uses: changesets/action/select-mode@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+
+      - name: Summary
+        if: steps.select-mode.outputs.mode == 'none'
+        run: echo "Nothing to release. Either only empty changesets are pending, or there are none and the current version is already on npm." >> "$GITHUB_STEP_SUMMARY"
+
+  version:
+    name: Open release PR
+    needs: select-mode
+    if: needs.select-mode.outputs.mode == 'version'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Version package
+        uses: changesets/action/version@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          script: npm run release:version
+          commit-message: "ci: release package"
+          pr-title: "[CI] Release package"
+
+  publish:
+    name: Publish to npm
+    needs: select-mode
+    if: needs.select-mode.outputs.mode == 'publish'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          registry-url: https://registry.npmjs.org/
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Test and lint
+        run: npm test
+
+      # Backports must not move the `latest` dist-tag away from the newest major.
+      - name: Publish package
+        uses: changesets/action/publish@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          script: ${{ github.ref == 'refs/heads/main' && 'npm run release:publish' || 'npm run release:publish -- --tag previous' }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: "true"
