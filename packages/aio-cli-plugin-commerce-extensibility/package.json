@@ -15,12 +15,12 @@
   },
   "dependencies": {
     "@adobe/aio-cli-lib-console": "^5.2.0",
-    "@adobe/aio-lib-core-config": "^5.0.1",
+    "@adobe/aio-lib-core-config": "catalog:",
     "@adobe/aio-lib-core-logging": "^3.0.2",
-    "@adobe/aio-lib-env": "^3.0.1",
+    "@adobe/aio-lib-env": "catalog:",
     "@adobe/aio-lib-ims": "^7.0.2",
     "@inquirer/prompts": "^7.10.1",
-    "@oclif/core": "^4.14.0",
+    "@oclif/core": "catalog:",
     "ora": "^5.4.1"
   },
   "devDependencies": {

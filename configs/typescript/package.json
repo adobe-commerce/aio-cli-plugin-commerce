@@ -10,8 +10,8 @@
     "./tsconfig.base.json": "./tsconfig.base.json"
   },
   "devDependencies": {
-    "@tsconfig/node-lts": "catalog:",
-    "@tsconfig/node-ts": "catalog:",
-    "@tsconfig/recommended": "catalog:"
+    "@tsconfig/node-lts": "^26.0.0",
+    "@tsconfig/node-ts": "^23.6.1",
+    "@tsconfig/recommended": "^1.0.10"
   }
 }
