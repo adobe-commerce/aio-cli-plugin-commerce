@@ -4,6 +4,7 @@ packages:
   - configs/*
   - packages/*
   - scripts
+  - tooling
 catalog:
   "@adobe/aio-commerce-lib-api": ^1.5.0
   "@adobe/aio-commerce-lib-auth": ^1.3.0

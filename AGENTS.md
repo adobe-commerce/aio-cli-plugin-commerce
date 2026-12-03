@@ -13,10 +13,10 @@
 
 ## Packages
 
-The root package is the facade, the only package that is released. Each command family is a private oclif plugin in `packages/`, with its own code, tests and dependencies, listed in the facade's `dependencies`, `bundledDependencies` and `oclif.plugins`. The tarball carries them; they are never published on their own. `scripts/` is a private package whose bins the packages run: before a pack they write the oclif manifest of every bundled plugin and give the bundled plugins the published form of their package.json. `configs/` holds shared configuration packages.
+The root package is the facade, the only package that is released. Each command family is a private oclif plugin in `packages/`, with its own code, tests and dependencies, listed in the facade's `dependencies`, `bundledDependencies` and `oclif.plugins`. The tarball carries them; they are never published on their own. `scripts/` is a private package whose bins the packages run: before a pack they write the oclif manifest of every bundled plugin and give the bundled plugins the published form of their package.json. `tooling/` is a private package with the lint plugins the root `vite.config.ts` loads, and `configs/` holds the shared configuration packages.
 
 - Every dependency range lives in the catalog in `pnpm-workspace.yaml`; packages use `catalog:`, and `workspace:*` for each other.
-- Every package's `tsconfig.json` extends the shared base and only says what it includes. Format and lint run once over the whole repo from the root `vite.config.ts`; a package's own `vite.config.ts` holds only its build and tests.
+- Every `tsconfig.json` extends the shared base in `configs/typescript`. Format and lint run once over the whole repo from the root `vite.config.ts`; a package's own `vite.config.ts` holds only its build and tests.
 - `packages/aio-cli-plugin-commerce-extensibility` is legacy: the extensibility commands from 0.9, kept as they were. The lint, format and test rules here don't apply to it. Don't extend it or any other legacy package. New code goes into a new package that follows `docs/codebase/conventions.md` and this repo's lint, format and test setup.
 - A command is a folder under `source/commands/` whose `index.ts` is the command, next to the files only that command uses. `source/lib/` holds only code shared by more than one command.
 

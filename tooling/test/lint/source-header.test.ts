@@ -20,7 +20,7 @@ import {
   vi,
 } from "vite-plus/test";
 
-import plugin from "#tooling/lint/source-header";
+import plugin from "#lint/source-header";
 
 const header = (year: string) => `/*
  * Copyright ${year} Adobe. All rights reserved.

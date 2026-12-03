@@ -38,7 +38,10 @@ export default defineConfig({
     ],
     jsPlugins: [
       { name: "landmines", specifier: "@interfere/landmines" },
-      { name: "source-header", specifier: "./tooling/lint/source-header.ts" },
+      {
+        name: "source-header",
+        specifier: "@adobe-commerce/tooling/lint/source-header",
+      },
     ],
     rules: {
       "landmines/colocated-tests": "off",
@@ -74,8 +77,5 @@ export default defineConfig({
       "source-header/source-header": "error",
     },
     options: { typeAware: true, typeCheck: true },
-  },
-  test: {
-    dir: "./test",
   },
 });

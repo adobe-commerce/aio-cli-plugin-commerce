@@ -20,9 +20,6 @@
     "README.md"
   ],
   "type": "module",
-  "imports": {
-    "#tooling/*": "./tooling/*.ts"
-  },
   "publishConfig": {
     "access": "public"
   },
@@ -33,7 +30,7 @@
     "lint": "vp lint",
     "format": "vp fmt",
     "check": "vp check && vp run test",
-    "test": "vp test run && vp run -r test",
+    "test": "vp run -r test",
     "knip": "knip",
     "publint": "publint --pack pnpm",
     "pack": "pnpm pack --pack-destination .local-testing",
@@ -50,6 +47,7 @@
   "devDependencies": {
     "@adobe-commerce/config-typescript": "workspace:*",
     "@adobe-commerce/scripts": "workspace:*",
+    "@adobe-commerce/tooling": "workspace:*",
     "@changesets/changelog-github": "catalog:",
     "@changesets/cli": "catalog:",
     "@interfere/landmines": "catalog:",

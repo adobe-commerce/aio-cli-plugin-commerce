@@ -102,6 +102,9 @@ importers:
       '@adobe-commerce/scripts':
         specifier: workspace:*
         version: link:scripts
+      '@adobe-commerce/tooling':
+        specifier: workspace:*
+        version: link:tooling
       '@changesets/changelog-github':
         specifier: 'catalog:'
         version: 2.0.0
@@ -243,6 +246,19 @@ importers:
       vite-plus:
         specifier: 'catalog:'
         version: 1.8.0(@types/node@24.19.4)(@vitest/ui@5.1.1)(jiti@2.7.0)(jsdom@25.0.1)(msw@2.15.0(@types/node@24.19.4)(typescript@7.0.2))(oxlint-tsgolint@7.0.2008)(publint@0.3.25)(typescript@7.0.2)(yaml@2.9.1)
+
+  tooling:
+    dependencies:
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.8.0(@types/node@24.19.4)(@vitest/ui@5.1.1)(jiti@2.7.0)(jsdom@25.0.1)(msw@2.15.0(@types/node@24.19.4)(typescript@7.0.2))(oxlint-tsgolint@7.0.2008)(publint@0.3.25)(typescript@7.0.2)(yaml@2.9.1)
+    devDependencies:
+      '@adobe-commerce/config-typescript':
+        specifier: workspace:*
+        version: link:../configs/typescript
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.19.4
 
 packages:
 
