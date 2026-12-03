@@ -8,8 +8,8 @@
       "entry": ["source/commands/**/index.ts"],
     },
   },
-  // The legacy extensibility commands, kept as they were before the rewrite.
-  "ignoreWorkspaces": ["packages/aio-cli-plugin-commerce-extensibility"],
+  // Legacy packages, kept as they were before the rewrite.
+  "ignoreWorkspaces": ["legacy/*"],
   "ignoreDependencies": [
     // Loaded by Vite+ for type-aware linting.
     "oxlint-tsgolint",

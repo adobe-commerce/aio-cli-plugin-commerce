@@ -1,7 +1,8 @@
 packages:
-  # The root is listed so changesets releases it; packages/* hold the plugins it bundles.
+  # The root is listed so changesets releases it; packages/* and legacy/* hold the plugins it bundles.
   - .
   - configs/*
+  - legacy/*
   - packages/*
   - scripts
   - tooling

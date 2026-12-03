@@ -24,8 +24,8 @@ export default defineConfig({
       "bin/**",
       "CHANGELOG.md",
       "CODE_OF_CONDUCT.md",
-      // The legacy extensibility commands, kept as they were before the rewrite.
-      "packages/aio-cli-plugin-commerce-extensibility/**",
+      // Legacy packages, kept as they were before the rewrite.
+      "legacy/**",
     ],
   },
   lint: {
@@ -33,8 +33,8 @@ export default defineConfig({
     extends: [core, vitest, antiSlop],
     ignorePatterns: [
       ...(core.ignorePatterns ?? []),
-      // The legacy extensibility commands, kept as they were before the rewrite.
-      "packages/aio-cli-plugin-commerce-extensibility/**",
+      // Legacy packages, kept as they were before the rewrite.
+      "legacy/**",
     ],
     jsPlugins: [
       { name: "landmines", specifier: "@interfere/landmines" },
