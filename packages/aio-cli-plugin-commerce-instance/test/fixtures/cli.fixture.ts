@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 
 import { Errors } from "@oclif/core";
 import type { Command } from "@oclif/core";
+import { flush } from "@oclif/core/flush";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 
@@ -183,19 +184,22 @@ if (command === undefined) {
 try {
   const root = fileURLToPath(new URL("../../", import.meta.url));
 
-  await command.run(process.argv.slice(3), {
-    root,
-    pjson: {
-      ...pjson,
-      oclif: {
-        ...pjson.oclif,
-        // Load only this command: without this, Config.load imports every command under
-        // dist/commands to build its index, which is slow.
-        commands: undefined,
-        topicSeparator: " ",
+  // Ends like aio's bin/run (aio-cli 11.2.0), which passes the command's result to flush.
+  await command
+    .run(process.argv.slice(3), {
+      root,
+      pjson: {
+        ...pjson,
+        oclif: {
+          ...pjson.oclif,
+          // Load only this command: without this, Config.load imports every command under
+          // dist/commands to build its index, which is slow.
+          commands: undefined,
+          topicSeparator: " ",
+        },
       },
-    },
-  });
+    })
+    .then(flush);
 } catch (error) {
   if (error instanceof Errors.CLIError) {
     process.exitCode = error.oclif.exit ?? 1;

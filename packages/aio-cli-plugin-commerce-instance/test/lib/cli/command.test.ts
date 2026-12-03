@@ -58,6 +58,14 @@ describe("shared command runtime", () => {
     expect(verbose.output).toMatchObject({ error: { code: "ccm-403" } });
   });
 
+  it("hands no result to aio's launcher, which would pass it to flush as a timeout", () => {
+    const result = runCli("where", [], { env: { NODE_NO_WARNINGS: "0" } });
+
+    expect(result.code).toBe(0);
+
+    expect(result.stderr).not.toMatch(/TimeoutNaNWarning/u);
+  });
+
   it("honors DEBUG for stderr diagnostics", () => {
     expect(
       runCli("list", [], {

@@ -41,6 +41,22 @@ export abstract class CommerceCommand extends Command {
     this.argv.includes("--verbose")
   );
 
+  /**
+   * Workaround for aio-cli 11.2.0, whose `bin/run` does `run().then(flush)`: it passes
+   * the command's result to oclif's `flush(ms)` as its timeout, so Node warns about a
+   * NaN timeout and flush gives up after 1 ms. oclif has already printed the result by
+   * the time `super._run()` returns, so nothing is lost by returning nothing.
+   * Remove once https://github.com/adobe/aio-cli/pull/859 is released.
+   */
+  // oxlint-disable-next-line landmines/no-explicit-return-types -- oclif declares _run generic, and an override must keep its signature.
+  protected override async _run<T>(): Promise<T> {
+    await super._run<T>();
+
+    // SAFETY: aio's launcher and oclif's execute only pass this value on (to flush) or drop it.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- No T exists to return; see above.
+    return undefined as T;
+  }
+
   protected output<T>(data: T) {
     if (!this.jsonEnabled()) {
       log.info(JSON.stringify(data, null, 2), { output: process.stdout });
