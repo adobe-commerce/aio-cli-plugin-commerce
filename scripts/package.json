@@ -11,17 +11,19 @@
   },
   "type": "module",
   "imports": {
-    "#*": "./source/*.ts"
+    "#*": "./source/*.ts",
+    "#test/*": "./test/*.ts"
   },
   "scripts": {
     "test": "vp test run"
   },
   "dependencies": {
-    "@oclif/core": "^4.14.0"
+    "@oclif/core": "catalog:",
+    "valibot": "catalog:"
   },
   "devDependencies": {
     "@adobe-commerce/config-typescript": "workspace:*",
-    "@types/node": "24.19.4",
-    "vite-plus": "1.8.0"
+    "@types/node": "catalog:",
+    "vite-plus": "catalog:"
   }
 }

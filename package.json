@@ -45,21 +45,21 @@
   "dependencies": {
     "@adobe-commerce/aio-cli-plugin-commerce-extensibility": "workspace:*",
     "@adobe-commerce/aio-cli-plugin-commerce-instance": "workspace:*",
-    "@oclif/core": "^4.14.0"
+    "@oclif/core": "catalog:"
   },
   "devDependencies": {
     "@adobe-commerce/config-typescript": "workspace:*",
     "@adobe-commerce/scripts": "workspace:*",
-    "@changesets/changelog-github": "^2.0.0",
-    "@changesets/cli": "^3.1.0",
-    "@interfere/landmines": "0.3.1",
-    "@types/node": "24.19.4",
-    "knip": "6.49.0",
-    "oxlint-tsgolint": "7.0.2008",
-    "publint": "^0.3.25",
-    "typescript": "7.0.2",
-    "ultracite": "8.3.1",
-    "vite-plus": "1.8.0"
+    "@changesets/changelog-github": "catalog:",
+    "@changesets/cli": "catalog:",
+    "@interfere/landmines": "catalog:",
+    "@types/node": "catalog:",
+    "knip": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "publint": "catalog:",
+    "typescript": "catalog:",
+    "ultracite": "catalog:",
+    "vite-plus": "catalog:"
   },
   "bundledDependencies": [
     "@adobe-commerce/aio-cli-plugin-commerce-extensibility",

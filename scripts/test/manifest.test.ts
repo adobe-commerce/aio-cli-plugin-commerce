@@ -10,109 +10,51 @@
  * governing permissions and limitations under the License.
  */
 
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { removeManifests, writeManifests } from "#manifest";
+import { createWorkspace } from "#test/fixtures/workspace";
 
-interface FixturePlugin {
-  root: string;
-  name: string;
-  command: string;
-  bundles?: string;
-}
-
-let root = "";
-
-// pnpm links a workspace package into node_modules.
-const bundledRoot = () => path.join(root, "node_modules", "bundled");
-
-const writePlugin = (plugin: FixturePlugin) => {
-  mkdirSync(path.join(plugin.root, "commands"), { recursive: true });
-
-  writeFileSync(
-    path.join(plugin.root, "package.json"),
-    JSON.stringify({
-      name: plugin.name,
-      version: "1.0.0",
-      type: "module",
-      ...(plugin.bundles !== undefined && {
-        dependencies: { [plugin.bundles]: "1.0.0" },
-        bundledDependencies: [plugin.bundles],
-      }),
-      oclif: {
-        commands: "./commands",
-        plugins: plugin.bundles === undefined ? [] : [plugin.bundles],
-      },
-    })
-  );
-
-  writeFileSync(
-    path.join(plugin.root, "commands", `${plugin.command}.js`),
-    ["export default class Command {", "  static async run() {}", "}"].join(
-      "\n"
-    )
-  );
-};
+let workspace = { root: "", bundledRoot: "" };
 
 const manifestFile = (pluginRoot: string) =>
   path.join(pluginRoot, "oclif.manifest.json");
 
 describe("plugin manifests", () => {
   beforeEach(() => {
-    root = mkdtempSync(path.join(tmpdir(), "plugin-manifest-test-"));
-
-    writePlugin({ root, name: "facade", command: "hello", bundles: "bundled" });
-
-    writePlugin({
-      root: path.join(root, "packages", "bundled"),
-      name: "bundled",
-      command: "bye",
-    });
-
-    mkdirSync(path.join(root, "node_modules"));
-
-    symlinkSync(path.join("..", "packages", "bundled"), bundledRoot());
+    workspace = createWorkspace();
   });
 
   afterEach(() => {
-    rmSync(root, { recursive: true });
+    rmSync(workspace.root, { recursive: true });
   });
 
   it("writes the manifest of the package and of every plugin it bundles", async () => {
-    await writeManifests(root);
-
-    expect(JSON.parse(readFileSync(manifestFile(root), "utf-8"))).toMatchObject(
-      {
-        commands: { hello: { relativePath: ["commands", "hello.js"] } },
-      }
-    );
+    await writeManifests(workspace.root);
 
     expect(
-      JSON.parse(readFileSync(manifestFile(bundledRoot()), "utf-8"))
+      JSON.parse(readFileSync(manifestFile(workspace.root), "utf-8"))
+    ).toMatchObject({
+      commands: { hello: { relativePath: ["commands", "hello.js"] } },
+    });
+
+    expect(
+      JSON.parse(readFileSync(manifestFile(workspace.bundledRoot), "utf-8"))
     ).toMatchObject({
       commands: { bye: { relativePath: ["commands", "bye.js"] } },
     });
   });
 
   it("removes the manifests it wrote", async () => {
-    await writeManifests(root);
+    await writeManifests(workspace.root);
 
-    await removeManifests(root);
+    await removeManifests(workspace.root);
 
-    expect(existsSync(manifestFile(root))).toBeFalsy();
+    expect(existsSync(manifestFile(workspace.root))).toBeFalsy();
 
-    expect(existsSync(manifestFile(bundledRoot()))).toBeFalsy();
+    expect(existsSync(manifestFile(workspace.bundledRoot))).toBeFalsy();
   });
 });

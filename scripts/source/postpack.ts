@@ -15,5 +15,8 @@
 import process from "node:process";
 
 import { removeManifests } from "#manifest";
+import { restoreBundledPackageJsons } from "#package-json";
 
 await removeManifests(process.cwd());
+
+await restoreBundledPackageJsons(process.cwd());

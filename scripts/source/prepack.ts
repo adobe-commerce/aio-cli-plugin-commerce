@@ -14,10 +14,14 @@
 
 // Without a manifest, oclif imports every command of a plugin on each run to list them.
 // prepack writes one into each plugin the tarball carries, and postpack removes them, so a
-// checkout never loads a stale one.
+// checkout never loads a stale one. pnpm resolves `catalog:` and `workspace:` ranges only
+// in the package it packs, and npm can't install a bundled plugin that still has them.
 
 import process from "node:process";
 
 import { writeManifests } from "#manifest";
+import { resolveBundledPackageJsons } from "#package-json";
+
+await resolveBundledPackageJsons(process.cwd());
 
 await writeManifests(process.cwd());
