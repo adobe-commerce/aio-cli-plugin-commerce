@@ -171,7 +171,7 @@ CLI-owned codes are kebab-case. Explicit service codes pass through unchanged; o
 
 ### Retained policy decisions
 
-This implementation preserves the agreed `{orgId, baseUrl}` global schema and support for fully specified noninteractive lifecycle commands. The global schema differs from the instance keys in [the CLI conventions](../../packages/common/CONVENTIONS.md). Tokens come from the current IMS context, falling back to `cli` only when no context is selected, and the login follows the conventions.
+This implementation preserves the agreed `{orgId, baseUrl}` global schema and support for fully specified noninteractive lifecycle commands. The global schema differs from the instance keys in [the CLI conventions](../../../common/CONVENTIONS.md). Tokens come from the current IMS context, falling back to `cli` only when no context is selected, and the login follows the conventions.
 
 CCM has no established exact-operation identity/adoption contract here. A conflict remains a failure, not permission to assume an unrelated operation is the same one.
 

@@ -7,13 +7,13 @@
 - `pnpm install`: pnpm is the only package manager. Don't add npm, yarn or bun files.
 - The root scripts run across the workspace: `pnpm check` (format check, lint and type check of the whole repo, then every package's tests), `pnpm test` and `pnpm build`. `pnpm check` must exit 0 before every commit. Check the exit code, not the test count.
 - `pnpm exec vp fmt <files>` formats; `pnpm exec vp test run <path>` in a package runs some of its tests.
-- `pnpm build` writes each package's commands to its `dist/`. `./bin/dev.js commerce ...` runs the CLI from those builds.
+- `pnpm build` writes each package's commands to its `dist/`. `./packages/aio-cli-plugin-commerce/bin/dev.js commerce ...` runs the CLI from those builds.
 - Validate local installation through packed tarballs with `pnpm run local:install`. Never use `aio plugins link`.
 - Packing needs a hoisted `node_modules` (see "Packages"). `pnpm run local:install` switches to one, packs and switches back.
 
 ## Packages
 
-The root package is the facade, the only package that is released. Each command family is a private oclif plugin in `packages/`, or in `packages/legacy/` for the code from before 1.0, with its own code, tests and dependencies, listed in the facade's `dependencies`, `bundledDependencies` and `oclif.plugins`. The tarball carries them; they are never published on their own. `scripts/` is a private package whose bins the packages run: before a pack they write the oclif manifest of every bundled plugin and give the bundled plugins the published form of their package.json. `tooling/` is a private package with the lint plugins the root `vite.config.ts` loads, and `configs/` holds the shared configuration packages.
+`packages/aio-cli-plugin-commerce` is the facade, the only package that is released. The workspace root is private and holds only the tooling: the workspace scripts, format, lint, knip and changesets. Each command family is a private oclif plugin in `packages/`, or in `packages/legacy/` for the code from before 1.0, with its own code, tests and dependencies, listed in the facade's `dependencies`, `bundledDependencies` and `oclif.plugins`. The tarball carries them; they are never published on their own. `scripts/` is a private package whose bins the packages run: before a pack they write the oclif manifest of every bundled plugin and give the bundled plugins the published form of their package.json. `tooling/` is a private package with the lint plugins the root `vite.config.ts` loads, and `configs/` holds the shared configuration packages.
 
 - `packages/common` (`@aio-cli-plugin-commerce/common`) holds what every plugin uses: the base command and the rest of the code behind `packages/common/CONVENTIONS.md`. Code only some plugins use stays in those plugins. Its [README](packages/common/README.md) says how a plugin uses it.
 - A dependency that more than one package uses takes its range from the catalog in `pnpm-workspace.yaml` (`catalog:`), the legacy package included; any other keeps its range in the one package that uses it. Packages depend on each other with `workspace:*`.
@@ -21,7 +21,7 @@ The root package is the facade, the only package that is released. Each command 
 - `packages/legacy/` holds code kept as it was, such as the extensibility commands from 0.9. The lint, format and test rules here don't apply to it. Don't extend a legacy package. New code goes into a new package directly in `packages/` that follows `packages/common/CONVENTIONS.md` and this repo's lint, format and test setup.
 - A command is a folder under `source/commands/` whose `index.ts` is the command, next to the files only that command uses. `source/lib/` holds only code shared by more than one command.
 
-pnpm packs bundled dependencies only from a hoisted `node_modules`, and the repo keeps pnpm's isolated one. Any job that packs or publishes, such as a changesets release, sets `pnpm_config_node_linker=hoisted` for the whole job, so both `pnpm install` and `pnpm publish` see it. Without it, `pnpm pack` and `pnpm publish` fail with `ERR_PNPM_BUNDLED_DEPENDENCIES_WITHOUT_HOISTED`.
+pnpm packs bundled dependencies only from a hoisted `node_modules`, and the repo keeps pnpm's isolated one. Any job that packs or publishes, such as a changesets release, sets `pnpm_config_node_linker=hoisted` for the whole job, so both `pnpm install` and `pnpm publish` see it. Without it, `pnpm pack` and `pnpm publish` fail with `ERR_PNPM_BUNDLED_DEPENDENCIES_WITHOUT_HOISTED`. `hoistingLimits: workspaces` in `pnpm-workspace.yaml` keeps each package's dependencies in its own `node_modules` when hoisted, so the tarball holds what its bundled plugins resolve and nothing from the root.
 
 ## Changesets
 

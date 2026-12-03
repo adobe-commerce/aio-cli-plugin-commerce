@@ -1,6 +1,5 @@
 packages:
-  # The root is listed so changesets releases it; packages/* and packages/legacy/* hold the plugins it bundles.
-  - .
+  # packages/aio-cli-plugin-commerce is the published package; the other packages are the plugins it bundles.
   - configs/*
   - packages/*
   - packages/legacy/*
@@ -16,6 +15,9 @@ catalog:
   valibot: ^1.5.0
   vite-plus: 1.8.0
 strictPeerDependencies: true
+# Packing needs a hoisted node_modules (pnpm_config_node_linker=hoisted). Each workspace package then keeps
+# its own dependencies, so the published package's tarball holds exactly what its bundled plugins resolve.
+hoistingLimits: workspaces
 allowBuilds:
   "@scarf/scarf": false
   "@tree-sitter-grammars/tree-sitter-yaml": false

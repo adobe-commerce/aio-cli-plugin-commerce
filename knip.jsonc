@@ -1,7 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
-    ".": {
+    "packages/aio-cli-plugin-commerce": {
       "entry": ["bin/*.js"],
     },
     "packages/aio-cli-plugin-commerce-instance": {

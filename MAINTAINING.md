@@ -9,7 +9,7 @@ Versions, tags and the changelog come from [Changesets](https://changesets.dev).
 | Branch state | What the workflow does |
 | --- | --- |
 | Pending changesets with a bump | Opens or updates the "[CI] Release package" pull request. It bumps `version`, updates `CHANGELOG.md` and deletes the consumed changesets. |
-| No pending changesets, and the version in `package.json` isn't on npm | Publishes to npm with provenance, pushes the `@adobe/aio-cli-plugin-commerce@<version>` git tag and creates a GitHub release from the changelog entry. |
+| No pending changesets, and the version in `packages/aio-cli-plugin-commerce/package.json` isn't on npm | Publishes to npm with provenance, pushes the `@adobe/aio-cli-plugin-commerce@<version>` git tag and creates a GitHub release from the changelog entry. |
 | Anything else, including only empty changesets | Nothing. |
 
 ## Releasing
@@ -24,7 +24,7 @@ If publishing fails, fix the cause and run the workflow on `main` from **Actions
 
 ### First release
 
-`0.9.0` is in `package.json` but has never been published. Merging the pull request that adds the Release workflow runs it on `main`, and that run publishes `0.9.0` directly, with no release pull request. If it fails, fix the cause and run the workflow by hand before merging any pull request that adds a changeset, including an empty one.
+`0.9.0` is in `packages/aio-cli-plugin-commerce/package.json` but has never been published. Merging the pull request that adds the Release workflow runs it on `main`, and that run publishes `0.9.0` directly, with no release pull request. If it fails, fix the cause and run the workflow by hand before merging any pull request that adds a changeset, including an empty one.
 
 `1.0.0` comes with the first `major` changeset.
 
@@ -66,7 +66,7 @@ The workflow only runs on `main` and branches named `v<major>`; started by hand 
 
 - **Settings > Actions > General**: enable "Allow GitHub Actions to create and approve pull requests". The release pull request needs it.
 - **`NPM_TOKEN` secret**: an npm token that can publish to the `@adobe` scope without a one-time password. Granular tokens expire after 90 days at most, so ask the npm organization admin to rotate it before it expires.
-- **Provenance**: npm links each published version to the workflow run that built it. It needs no npm setup, only the `repository` field in `package.json` and the `id-token: write` permission on the publish job.
+- **Provenance**: npm links each published version to the workflow run that built it. It needs no npm setup, only the `repository` field in the package's `package.json` and the `id-token: write` permission on the publish job.
 
 ### Planned: trusted publishing
 

@@ -21,8 +21,8 @@ export default defineConfig({
     ...ultracite,
     ignorePatterns: [
       ...(ultracite.ignorePatterns ?? []),
-      "bin/**",
-      "CHANGELOG.md",
+      "packages/aio-cli-plugin-commerce/bin/**",
+      "packages/aio-cli-plugin-commerce/CHANGELOG.md",
       "CODE_OF_CONDUCT.md",
       // Legacy packages, kept as they were before the rewrite.
       "packages/legacy/**",
