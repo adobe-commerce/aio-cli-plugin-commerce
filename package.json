@@ -48,6 +48,7 @@
     "@oclif/core": "^4.14.0"
   },
   "devDependencies": {
+    "@adobe-commerce/config-typescript": "workspace:*",
     "@adobe-commerce/scripts": "workspace:*",
     "@changesets/changelog-github": "^2.0.0",
     "@changesets/cli": "^3.1.0",

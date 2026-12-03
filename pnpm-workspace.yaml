@@ -1,6 +1,7 @@
 packages:
   # The root is listed so changesets releases it; packages/* hold the plugins it bundles.
   - .
+  - configs/*
   - packages/*
   - scripts
 allowBuilds:
