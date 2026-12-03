@@ -133,6 +133,9 @@ export abstract class CommerceCommand<
    */
   protected override async catch(error: Error) {
     if (error instanceof Errors.ExitError) {
+      // A command's own `this.exit(code)`: see the flag below.
+      error.skipOclifErrorHandling = true;
+
       throw error;
     }
 

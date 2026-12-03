@@ -98,10 +98,26 @@ export class CommandError extends CommerceSdkErrorBase {
 /** Turns an error of a service a plugin calls into the {@link CommandError} it reports. */
 export type ErrorMapper = (error: Error) => CommandError | undefined;
 
+/** The error and its causes, outermost first. */
+const causeChain = (error: Error) => {
+  const chain: Error[] = [];
+
+  for (
+    let current: unknown = error;
+    current instanceof Error;
+    current = current.cause
+  ) {
+    chain.push(current);
+  }
+
+  return chain;
+};
+
 /**
- * Turns anything a command threw into the {@link CommandError} it reports: for the error and each
- * of its causes in turn, the error itself when it is one, else what a mapper makes of it. Else
- * `unexpected-error` with the error's own message.
+ * Turns anything a command threw into the {@link CommandError} it reports: the first one among the
+ * error and its causes, so a client that wraps one keeps its code and hint. Else what a mapper
+ * makes of the error or a cause, outermost first. Else `unexpected-error` with the error's own
+ * message.
  *
  * @param error - What the command threw.
  * @param mappers - The plugin's mappers for the errors of the services it calls.
@@ -110,15 +126,17 @@ export const toCommandError = (
   error: Error,
   mappers: readonly ErrorMapper[] = []
 ) => {
-  for (
-    let current: unknown = error;
-    current instanceof Error;
-    current = current.cause
-  ) {
-    if (current instanceof CommandError) {
-      return current;
-    }
+  const chain = causeChain(error);
 
+  const own = chain.find(
+    (current): current is CommandError => current instanceof CommandError
+  );
+
+  if (own !== undefined) {
+    return own;
+  }
+
+  for (const current of chain) {
     for (const mapper of mappers) {
       const mapped = mapper(current);
 
