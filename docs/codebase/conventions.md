@@ -2,9 +2,9 @@
 
 The contract every `aio commerce` plugin and command follows, where a rule applies to it. Each plugin documents how its own commands apply these rules; this file holds only the rules.
 
-There is no shared package and no call between plugins: each plugin has its own base command that applies these rules, and the only shared state is the global instance default in aio's config (section 7).
+Plugins never run each other's commands. The only state they share is the global instance default in aio's config (section 6).
 
-Read it before you add or change a command in any plugin, and change it here, not in a copy, when a rule changes.
+When a rule changes, change it here, not in a copy.
 
 ## 1. `--json`
 
@@ -26,11 +26,7 @@ A command gets `--json` when its result is something a script uses next: data fo
 - Without `--json`, a human error goes to stderr: the message, then the hint on its own line. clack's `log` functions take an `output` stream, so the base command passes `process.stderr` for errors.
 - With `--json`, a "nothing to do" result says what happened, e.g. `{ "kind": "already-current", "version": "2.1.0" }`.
 
-## 3. Where the shared code lives
-
-Nowhere shared. This document is the contract. Each plugin's base command applies it: the error shape and exit code on a throw, and the `--json` output. Plugins don't import from each other.
-
-## 4. Interactivity
+## 3. Interactivity
 
 - A command prompts only when stdin and stdout are both TTYs, `--json` is off and the `CI` environment variable is unset.
 - Prompts only fill a missing required input (e.g. an instance selector) or confirm a destructive step (deleting or detaching something). `-y` accepts confirmations only, never missing input or browser authorization.
@@ -38,7 +34,7 @@ Nowhere shared. This document is the contract. Each plugin's base command applie
 - Ctrl-C at a prompt: exit 130, no error output.
 - Prompts use `@clack/prompts`: `autocomplete` for selectors (it filters as you type), `confirm` for confirmations.
 
-## 5. Long-running operations
+## 4. Long-running operations
 
 - One flag, `--follow` (no short form; `-f` often means `--force`), on every command that starts or reads an asynchronous operation.
 - Without `--follow`, a start returns as soon as the operation has begun (exit 0, its id in `--json`), and a status command reads the state once.
@@ -49,14 +45,14 @@ Nowhere shared. This document is the contract. Each plugin's base command applie
 - Progress shows that polling is alive. On a terminal, the command redraws the current state on every poll (the operation's steps when the service reports them), with the time of the last check and any retry in progress. Without a terminal, it prints a line when the state changes and a short heartbeat line every 30 seconds. `--json` prints only the final document.
 - Polling retries failures that can pass (network errors, timeouts, rate limits, 5xx) and gives up after a fixed number in a row. Any other failure stops it at once.
 
-## 6. `--dry-run`
+## 5. `--dry-run`
 
 - On every command that changes remote state or the CLI's own context, except a start that has its own `preview` command: the preview already shows what the start would do.
 - It runs every read and check the real command would (resolve the instance, auth, validate input) and stops before the first change. It only makes calls that change nothing on the service; a call that stores anything, even a plan, is not allowed.
 - Exit codes are the same as a real run: 0 when the command would go ahead, 1, 2 or 3 when a check fails. It never asks for confirmation.
 - The terminal output starts with the target (org, instance id and name), then what would change. A command that only changes local files names the file instead of an org and instance. With `--json`: `{ "dryRun": true, "target": { "org", "instance": { "id", "name" } }, "changes": [ { "action", "resource", "id"? } ] }`. When the service did not validate the request, the human output says the preview was only checked locally.
 
-## 7. Instance selection
+## 6. Instance selection
 
 - Order: an explicit `--instance`, then the instance the current project is bound to (when the plugin has such a binding), then the global default. Never guess; a stale or inaccessible instance is an error, not a reason to switch.
 - A command that acts on an existing binding takes it as the source of truth: an explicit `--instance` must match it (mismatch: exit 1), and it never falls back to the global default.
@@ -65,7 +61,7 @@ Nowhere shared. This document is the contract. Each plugin's base command applie
 - CI authenticates with `adobe/aio-apps-action`'s `oauth_sts` step, which puts a server-to-server token in the `cli` context (`AIO_IMS_CONTEXTS_CLI_ACCESS__TOKEN_TOKEN`), plus the project's `AIO_PROJECT_*` variables. The action records the token as expiring 30 minutes after it is generated, so docs say to run `oauth_sts` close to the steps that use it.
 - Creating and deleting Commerce instances in CI is not supported.
 
-## 8. Output
+## 7. Output
 
 - Every plugin uses `@clack/prompts` for everything a person reads and `tslog` for diagnostics. Apart from the `--json` document the base command prints and the live progress display, nothing else writes to stdout or stderr: no `console.*`, no oclif `this.log`/`this.warn`, no consola. The progress display may write to the terminal directly, because clack has no in-place redraw of several lines.
 - Human output: prompts, `log.info/success/warn/error/step`, `spinner`, `note`.

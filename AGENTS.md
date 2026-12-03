@@ -2,8 +2,6 @@
 
 `@adobe/aio-cli-plugin-commerce` extends the Adobe I/O CLI with Commerce use cases under `aio commerce`. Keep its scope broader than instance management: documentation must distinguish the package's purpose from the command families currently implemented.
 
-`docs/codebase/conventions.md` is the contract every `aio commerce` plugin and command family follows, where it applies.
-
 ## Commands
 
 - `pnpm install`: pnpm is the only package manager. Don't add npm, yarn or bun files.
@@ -24,12 +22,7 @@ pnpm packs bundled dependencies only from a hoisted `node_modules`, and the repo
 
 ## Changesets
 
-Every pull request needs a changeset in `.changeset/`:
-
-- A user-facing change (commands, flags, output, behavior or shipped dependencies) needs `pnpm changeset` with the right bump: `patch` for fixes, `minor` for new features, `major` for breaking changes.
-- A change with no user-facing effect (CI, docs, tests, tooling or internal refactors) needs an empty changeset: `pnpm changeset --empty`.
-
-Never edit `CHANGELOG.md` or the `version` in `package.json` by hand. Releases follow [MAINTAINING.md](MAINTAINING.md).
+Every pull request needs a changeset, as [CONTRIBUTING.md](CONTRIBUTING.md#changesets) describes. Releases follow [MAINTAINING.md](MAINTAINING.md).
 
 ## Rules the linter won't catch
 
@@ -64,3 +57,5 @@ Every source file starts with the Adobe Apache 2.0 license header, after the she
 ## Writing
 
 Docs, README, help text and error messages use plain language, sentence case headings and no em dashes.
+
+Each rule lives in one file and other files link to it, never restate it: `docs/codebase/conventions.md` for how commands behave, this file for how the code is written and checked, `CONTRIBUTING.md` and `MAINTAINING.md` for pull requests and releases.
