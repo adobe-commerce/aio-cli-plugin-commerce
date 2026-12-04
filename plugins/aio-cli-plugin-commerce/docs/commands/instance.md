@@ -29,7 +29,7 @@ aio commerce instance get --json
 }
 ```
 
-`use` reads `type`, `tenantId`, `region` and `environment` from the base URL; no flag sets them. A host under `api.commerce.adobe.com` is SaaS: `<region>.api.commerce.adobe.com` for production, or `<region>-qa`, `<region>-stage` or `<region>-sandbox` in place of `<region>`, where a region is two letters and a number, such as `na1`. Any other host is PaaS. A PaaS entry holds only `orgId`, `baseUrl` and `type: "paas"`, because aio's configuration drops keys whose value is null; commands read the missing fields as null. A default saved before these fields existed fails with `invalid-context` until you select it again.
+`use` reads `type`, `tenantId`, `region` and `environment` from the base URL; no flag sets them. A host under `api.commerce.adobe.com` is SaaS: `<region>.api.commerce.adobe.com` for production, or `<region>-qa`, `<region>-stage` or `<region>-sandbox` in place of `<region>`, where a region is two letters and a number, such as `na1`. Any other host is PaaS. A PaaS entry holds only `orgId`, `baseUrl` and `type: "paas"`, and `use --json` and `where --json` print it that way. A default saved before these fields existed fails with `invalid-context` until you select it again.
 
 The IMS organization comes from global `console.org.code`, not the numeric Developer Console `console.org.id`; it is not another Commerce selection. Changing organizations makes the old instance default unusable until you select an instance for the new organization. Local `.aio` values and environment overrides do not replace these two global selections.
 

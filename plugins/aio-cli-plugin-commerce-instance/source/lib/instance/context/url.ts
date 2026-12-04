@@ -86,7 +86,8 @@ export const saasEnvironmentSchema = v.picklist([
 
 /**
  * Validate an instance base URL and read what it says about the instance. A host under
- * `api.commerce.adobe.com` is SaaS and must name a region and a tenant id; any other host is PaaS.
+ * `api.commerce.adobe.com` is SaaS and must name a region and a tenant id; any other host is PaaS,
+ * and a PaaS result has no tenant, region or environment.
  *
  * @param value - The base URL, as the user or the saved context gives it.
  */
@@ -95,13 +96,7 @@ export const parseInstanceUrl = (value: string) => {
   const { hostname, pathname } = new URL(baseUrl);
 
   if (hostname !== saasDomain && !hostname.endsWith(`.${saasDomain}`)) {
-    return {
-      baseUrl,
-      type: "paas" as const,
-      tenantId: null,
-      region: null,
-      environment: null,
-    };
+    return { baseUrl, type: "paas" as const };
   }
 
   const host = saasHost.exec(hostname)?.groups;

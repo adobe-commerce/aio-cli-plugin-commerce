@@ -123,39 +123,31 @@ describe("saved instance", () => {
     environment: "prod",
   };
 
-  // aio's config drops keys whose value is null, so a PaaS document has no SaaS fields.
   it.each([
-    {
-      url: "https://na1.api.commerce.adobe.com/tenant-code/",
-      printed: saas,
-      saved: saas,
-    },
+    { url: "https://na1.api.commerce.adobe.com/tenant-code/", instance: saas },
     {
       url: "https://shop.example.com/store",
-      printed: {
-        orgId: "org@AdobeOrg",
-        baseUrl: "https://shop.example.com/store",
-        type: "paas",
-        tenantId: null,
-        region: null,
-        environment: null,
-      },
-      saved: {
+      instance: {
         orgId: "org@AdobeOrg",
         baseUrl: "https://shop.example.com/store",
         type: "paas",
       },
     },
-  ])("saves what $url says about the instance", ({ url, printed, saved }) => {
-    expect(runCli("use", ["--instance", url])).toMatchObject({
-      code: 0,
-      output: { instance: printed },
-    });
+  ])(
+    "saves and prints what $url says about the instance",
+    ({ url, instance }) => {
+      const { code, output } = runCli("use", ["--instance", url]);
 
-    config.reload();
+      expect({ code, output }).toStrictEqual({
+        code: 0,
+        output: { instance, dryRun: false },
+      });
 
-    expect(config.get("commerce.instance", "global")).toStrictEqual(saved);
-  });
+      config.reload();
+
+      expect(config.get("commerce.instance", "global")).toStrictEqual(instance);
+    }
+  );
 
   it("refuses a SaaS URL without a tenant id before any request or write", () => {
     expect(

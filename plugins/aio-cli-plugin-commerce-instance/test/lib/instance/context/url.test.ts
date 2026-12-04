@@ -80,9 +80,6 @@ describe("instance URL parsing", () => {
       expected: {
         baseUrl: "https://shop.example.com/store",
         type: "paas",
-        tenantId: null,
-        region: null,
-        environment: null,
       },
     },
     {
@@ -90,9 +87,6 @@ describe("instance URL parsing", () => {
       expected: {
         baseUrl: "https://api.commerce.adobe.com.example.com/tenant-1",
         type: "paas",
-        tenantId: null,
-        region: null,
-        environment: null,
       },
     },
   ])("reads $value", ({ value, expected }) => {

@@ -31,9 +31,6 @@ describe("global instance context", () => {
       orgId: "org@AdobeOrg",
       baseUrl: "https://store.example.com/path",
       type: "paas",
-      tenantId: null,
-      region: null,
-      environment: null,
     });
 
     expect(getOrgId()).toBe("org@AdobeOrg");

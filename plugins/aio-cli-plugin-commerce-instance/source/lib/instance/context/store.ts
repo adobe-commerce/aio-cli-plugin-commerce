@@ -34,8 +34,6 @@ const instanceKey = "commerce.instance";
 
 const orgIdSchema = pipe(string(), trim(), nonEmpty());
 
-// aio's config drops keys whose value is null, so a saved PaaS instance has no tenantId, region or
-// environment, and reading it gives them back as null.
 const contextSchema = variant("type", [
   object({
     orgId: orgIdSchema,
@@ -89,8 +87,7 @@ export const getInstance = () => {
 export const setInstance = (baseUrl: string) => {
   const value = { orgId: getOrgId(), ...parseInstanceUrl(baseUrl) };
 
-  // aio's config deletes the null keys from the object it is given, so it gets a copy.
-  config.set(instanceKey, { ...value }, false);
+  config.set(instanceKey, value, false);
 
   return value;
 };
