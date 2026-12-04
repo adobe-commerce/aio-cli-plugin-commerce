@@ -30,6 +30,10 @@ describe("global instance context", () => {
     expect(getInstance()).toStrictEqual({
       orgId: "org@AdobeOrg",
       baseUrl: "https://store.example.com/path",
+      type: "paas",
+      tenantId: null,
+      region: null,
+      environment: null,
     });
 
     expect(getOrgId()).toBe("org@AdobeOrg");
@@ -53,9 +57,23 @@ describe("global instance context", () => {
     config.reload();
   });
 
-  it("rejects malformed saved context rather than silently selecting something else", () => {
-    config.set("commerce.instance", { baseUrl: "https://example.com" });
+  it.each([
+    { baseUrl: "https://example.com" },
+    // Saved before the instance type and the SaaS fields were saved.
+    { orgId: "org@AdobeOrg", baseUrl: "https://example.com" },
+    {
+      orgId: "org@AdobeOrg",
+      baseUrl: "https://na1.api.commerce.adobe.com/tenant-code",
+      type: "saas",
+    },
+  ])(
+    "rejects saved context with missing fields rather than selecting something else: %o",
+    (saved) => {
+      config.set("commerce.instance", saved);
 
-    expect(readInstance).toThrow("context is invalid");
-  });
+      expect(readInstance).toThrow(
+        expect.objectContaining({ code: "invalid-context" })
+      );
+    }
+  );
 });

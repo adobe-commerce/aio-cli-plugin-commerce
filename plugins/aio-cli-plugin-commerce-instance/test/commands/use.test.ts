@@ -13,7 +13,7 @@
 import config from "@adobe/aio-lib-core-config";
 import { describe, expect, it } from "vite-plus/test";
 
-import { runScenario } from "#test/fixtures/cli.test-utils";
+import { runCli, runScenario } from "#test/fixtures/cli.test-utils";
 import type { Scenario } from "#test/fixtures/cli.test-utils";
 import { tenant } from "#test/fixtures/commerce-cloud-manager.fixture";
 
@@ -57,6 +57,7 @@ const scenarios: Scenario[] = [
       config.set("commerce.instance", {
         orgId: tenant.ownerId,
         baseUrl: "https://shop.example.com",
+        type: "paas",
       });
     },
     steps: [{ command: "use", args: [] }],
@@ -109,5 +110,47 @@ const scenarios: Scenario[] = [
 describe.each(scenarios)("$name", (scenario) => {
   it("matches the expected CLI behavior", () => {
     expect(runScenario(scenario)).toMatchObject(scenario.expected);
+  });
+});
+
+describe("saved instance", () => {
+  // aio's config drops keys whose value is null, so a PaaS document has no SaaS fields.
+  it.each([
+    {
+      url: "https://na1.api.commerce.adobe.com/tenant-code/",
+      saved: {
+        orgId: "org@AdobeOrg",
+        baseUrl: "https://na1.api.commerce.adobe.com/tenant-code",
+        type: "saas",
+        tenantId: "tenant-code",
+        region: "na1",
+        environment: "prod",
+      },
+    },
+    {
+      url: "https://shop.example.com/store",
+      saved: {
+        orgId: "org@AdobeOrg",
+        baseUrl: "https://shop.example.com/store",
+        type: "paas",
+      },
+    },
+  ])("saves what $url says about the instance", ({ url, saved }) => {
+    expect(runCli("use", ["--instance", url])).toMatchObject({ code: 0 });
+
+    config.reload();
+
+    expect(config.get("commerce.instance", "global")).toStrictEqual(saved);
+  });
+
+  it("refuses a SaaS URL without a tenant id before any request or write", () => {
+    expect(
+      runCli("use", ["--instance", "https://na1.api.commerce.adobe.com"])
+    ).toMatchObject({
+      code: 2,
+      output: { error: { code: "invalid-saas-tenant" } },
+      requests: "",
+      configChanged: false,
+    });
   });
 });

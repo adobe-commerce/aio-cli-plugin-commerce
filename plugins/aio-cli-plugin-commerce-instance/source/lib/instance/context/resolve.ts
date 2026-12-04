@@ -23,11 +23,7 @@ import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/ap
 import type { CommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
 import { getInstance } from "#lib/instance/context/store";
-import {
-  isSaasUrl,
-  normalizeBaseUrl,
-  tenantBaseUrl,
-} from "#lib/instance/context/url";
+import { parseInstanceUrl, tenantBaseUrl } from "#lib/instance/context/url";
 
 const findTenant = async (
   client: CommerceCloudManagerClient,
@@ -126,7 +122,7 @@ export const resolveInstance = async (
   const selected =
     explicit === undefined
       ? getInstance()
-      : { orgId, baseUrl: normalizeBaseUrl(explicit) };
+      : { orgId, ...parseInstanceUrl(explicit) };
 
   if (selected === undefined) {
     return await selectInstance(session);
@@ -134,7 +130,7 @@ export const resolveInstance = async (
 
   let tenant: Tenant | undefined;
 
-  if (isSaasUrl(selected.baseUrl)) {
+  if (selected.type === "saas") {
     tenant = await findTenant(
       createCommerceCloudManagerClient({ auth: session }),
       selected.baseUrl

@@ -19,11 +19,17 @@ aio commerce instance get --json
   "commerce": {
     "instance": {
       "orgId": "selected-org@AdobeOrg",
-      "baseUrl": "https://na1.api.commerce.adobe.com/NF6nRGbRhapozwbctLKHVm"
+      "baseUrl": "https://na1.api.commerce.adobe.com/NF6nRGbRhapozwbctLKHVm",
+      "type": "saas",
+      "tenantId": "NF6nRGbRhapozwbctLKHVm",
+      "region": "na1",
+      "environment": "prod"
     }
   }
 }
 ```
+
+`use` reads `type`, `tenantId`, `region` and `environment` from the base URL; no flag sets them. A host under `api.commerce.adobe.com` is SaaS: `<region>.api.commerce.adobe.com` for production, or `<region>-qa`, `<region>-stage` or `<region>-sandbox` in place of `<region>`, where a region is two letters and a number, such as `na1`. Any other host is PaaS. A PaaS entry holds only `orgId`, `baseUrl` and `type: "paas"`, because aio's configuration drops keys whose value is null; commands read the missing fields as null. A default saved before these fields existed fails with `invalid-context` until you select it again.
 
 The IMS organization comes from global `console.org.code`, not the numeric Developer Console `console.org.id`; it is not another Commerce selection. Changing organizations makes the old instance default unusable until you select an instance for the new organization. Local `.aio` values and environment overrides do not replace these two global selections.
 
@@ -35,7 +41,7 @@ For commands targeting an existing instance, resolution is:
 
 An invalid, inaccessible, deleted, or organization-mismatched default fails rather than silently selecting something else. An explicit URL overrides that default without changing it. `use` without a URL always opens the selector, even if a default exists. In automation, pass a URL explicitly or save a default first.
 
-Only base URLs are accepted: no tenant IDs, names, REST resource URLs, or GraphQL endpoint URLs. Use the root reported by `list`, preserving its tenant/path prefix. HTTPS is required except for HTTP loopback development. Credentials, query strings, and fragments are prohibited in base URLs; trailing slashes are normalized.
+Only base URLs are accepted: no tenant IDs, names, REST resource URLs, or GraphQL endpoint URLs. A SaaS base URL is the host followed by exactly one path segment, the tenant id. A SaaS URL with another host shape fails with `invalid-saas-host`, and one without a single tenant id segment fails with `invalid-saas-tenant`, both with exit code 2. Use the root reported by `list`, preserving its tenant/path prefix. HTTPS is required except for HTTP loopback development. Credentials, query strings, and fragments are prohibited in base URLs; trailing slashes are normalized.
 
 `where` is entirely local: it does not authenticate, prompt, connect, or write. It reports the stored organization, selected organization, relationship status, and locally derived endpoints. These endpoints are not remotely verified.
 
@@ -162,7 +168,7 @@ CLI-owned codes are kebab-case. Explicit service codes pass through unchanged; o
 
 | Area | Codes |
 | --- | --- |
-| Input and context | `invalid-usage`, `missing-input`, `confirmation-required`, `cancelled`, `invalid-instance-url`, `invalid-context`, `org-required`, `org-mismatch`, `no-selectable-instance` |
+| Input and context | `invalid-usage`, `missing-input`, `confirmation-required`, `cancelled`, `invalid-instance-url`, `invalid-saas-host`, `invalid-saas-tenant`, `invalid-context`, `org-required`, `org-mismatch`, `no-selectable-instance` |
 | Authentication | `not-logged-in`, `login-env-mismatch` |
 | Discovery and navigation | `instance-not-found`, `ambiguous-instance`, `instance-forbidden`, `admin-unsupported`, `instance-not-ready` |
 | CCM transport | `ccm-unreachable`, `ccm-<status>`, `invalid-ccm-response`, `ccm-org-mismatch`, `ccm-target-mismatch` |
@@ -171,7 +177,7 @@ CLI-owned codes are kebab-case. Explicit service codes pass through unchanged; o
 
 ### Retained policy decisions
 
-This implementation preserves the agreed `{orgId, baseUrl}` global schema and support for fully specified noninteractive lifecycle commands. The global schema differs from the instance keys in [the CLI conventions](../../../../core/CONVENTIONS.md). Tokens come from the current IMS context, falling back to `cli` only when no context is selected, and the login follows the conventions.
+This implementation saves the global instance as `{orgId, baseUrl, type, tenantId, region, environment}` and keeps support for fully specified noninteractive lifecycle commands. The global schema differs from the instance keys in [the CLI conventions](../../../../core/CONVENTIONS.md). Tokens come from the current IMS context, falling back to `cli` only when no context is selected, and the login follows the conventions.
 
 CCM has no established exact-operation identity/adoption contract here. A conflict remains a failure, not permission to assume an unrelated operation is the same one.
 

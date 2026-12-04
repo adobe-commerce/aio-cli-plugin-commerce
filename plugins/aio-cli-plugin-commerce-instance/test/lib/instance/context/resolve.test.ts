@@ -37,6 +37,7 @@ const scenarios: Scenario[] = [
       config.set("commerce.instance", {
         orgId: tenant.ownerId,
         baseUrl: "https://shop.example.com/tenant/graphql",
+        type: "paas",
       });
     },
     steps: [{ command: "http", args: ["GET", "products"] }],
@@ -53,6 +54,7 @@ const scenarios: Scenario[] = [
       config.set("commerce.instance", {
         orgId: tenant.ownerId,
         baseUrl: "https://shop.example.com/tenant/rest/default/V1/products",
+        type: "paas",
       });
     },
     steps: [{ command: "http", args: ["GET", "products"] }],
@@ -145,9 +147,15 @@ describe("instance resolution", () => {
         exitCode: 2,
       });
 
-      config.set("commerce.instance", { orgId: "org@AdobeOrg", baseUrl });
+      config.set("commerce.instance", {
+        orgId: "org@AdobeOrg",
+        baseUrl,
+        type: "paas",
+      });
 
-      expect(getInstance).toThrow(/base URL/u);
+      expect(getInstance).toThrow(
+        expect.objectContaining({ code: "invalid-instance-url" })
+      );
     }
   );
 

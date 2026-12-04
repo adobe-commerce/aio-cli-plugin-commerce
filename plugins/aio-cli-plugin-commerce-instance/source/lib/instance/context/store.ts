@@ -13,6 +13,7 @@
 import config from "@adobe/aio-lib-core-config";
 import { CommandError } from "@aio-cli-plugin-commerce/core/errors";
 import {
+  literal,
   nonEmpty,
   nullish,
   object,
@@ -20,17 +21,32 @@ import {
   safeParse,
   string,
   trim,
+  variant,
 } from "valibot";
 
 import { getOrgId } from "#lib/auth/session";
-import { normalizeBaseUrl } from "#lib/instance/context/url";
+import {
+  parseInstanceUrl,
+  saasEnvironmentSchema,
+} from "#lib/instance/context/url";
 
 const instanceKey = "commerce.instance";
 
-const contextSchema = object({
-  orgId: pipe(string(), trim(), nonEmpty()),
-  baseUrl: string(),
-});
+const orgIdSchema = pipe(string(), trim(), nonEmpty());
+
+// aio's config drops keys whose value is null, so a saved PaaS instance has no tenantId, region or
+// environment, and reading it gives them back as null.
+const contextSchema = variant("type", [
+  object({
+    orgId: orgIdSchema,
+    baseUrl: string(),
+    type: literal("saas"),
+    tenantId: string(),
+    region: string(),
+    environment: saasEnvironmentSchema,
+  }),
+  object({ orgId: orgIdSchema, baseUrl: string(), type: literal("paas") }),
+]);
 
 /** Read and validate saved global context without enforcing current ownership. */
 export const readInstance = () => {
@@ -48,9 +64,10 @@ export const readInstance = () => {
 
   const value = parsed.output;
 
+  // The URL decides the other fields, so they are read from it again rather than trusted.
   return value === undefined || value === null
     ? undefined
-    : { orgId: value.orgId, baseUrl: normalizeBaseUrl(value.baseUrl) };
+    : { orgId: value.orgId, ...parseInstanceUrl(value.baseUrl) };
 };
 
 /** Read the default only when its organization matches the current selection. */
@@ -68,9 +85,9 @@ export const getInstance = () => {
   return stored;
 };
 
-/** Save a normalized root globally without modifying project configuration. */
+/** Save a normalized root and what it says about the instance globally, without modifying project configuration. */
 export const setInstance = (baseUrl: string) => {
-  const value = { orgId: getOrgId(), baseUrl: normalizeBaseUrl(baseUrl) };
+  const value = { orgId: getOrgId(), ...parseInstanceUrl(baseUrl) };
 
   config.set(instanceKey, value, false);
 

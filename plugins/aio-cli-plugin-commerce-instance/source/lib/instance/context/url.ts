@@ -11,10 +11,19 @@
  */
 
 import { CommandError, EXIT_CODES } from "@aio-cli-plugin-commerce/core/errors";
+import * as v from "valibot";
 
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
 
-const saasHost = /^(?:[a-z\d-]+\.)?api\.commerce\.adobe\.com$/iu;
+const saasDomain = "api.commerce.adobe.com";
+
+// A region is two letters and a number, such as `na1`, so CCM's own `ccm` and `ccm-stage` hosts
+// don't match. Production has no suffix.
+const saasHost =
+  /^(?<region>[a-z]{2}\d+)(?:-(?<environment>qa|stage|sandbox))?\.api\.commerce\.adobe\.com$/u;
+
+const tenantPath = /^\/(?<tenantId>[\dA-Za-z-]+)$/u;
+const saasUrlExample = "https://<region>.api.commerce.adobe.com/<tenant-id>";
 const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /** Validate an instance root while preserving tenant prefixes and path case. */
@@ -67,13 +76,68 @@ export const normalizeBaseUrl = (value: string) => {
   return url.href.replace(/\/+$/u, "");
 };
 
-/** Recognize public Commerce API hosts, not arbitrary lookalike domains. */
-export const isSaasUrl = (baseUrl: string) =>
-  saasHost.test(new URL(baseUrl).hostname);
+/** The environment of a SaaS instance, read from its host. */
+export const saasEnvironmentSchema = v.picklist([
+  "prod",
+  "qa",
+  "stage",
+  "sandbox",
+]);
+
+/**
+ * Validate an instance base URL and read what it says about the instance. A host under
+ * `api.commerce.adobe.com` is SaaS and must name a region and a tenant id; any other host is PaaS.
+ *
+ * @param value - The base URL, as the user or the saved context gives it.
+ */
+export const parseInstanceUrl = (value: string) => {
+  const baseUrl = normalizeBaseUrl(value);
+  const { hostname, pathname } = new URL(baseUrl);
+
+  if (hostname !== saasDomain && !hostname.endsWith(`.${saasDomain}`)) {
+    return {
+      baseUrl,
+      type: "paas" as const,
+      tenantId: null,
+      region: null,
+      environment: null,
+    };
+  }
+
+  const host = saasHost.exec(hostname)?.groups;
+
+  if (host?.region === undefined) {
+    throw new CommandError({
+      code: "invalid-saas-host",
+      message: `${hostname} is not a Commerce SaaS API host.`,
+      hint: `Use ${saasUrlExample}, or <region>-qa, <region>-stage or <region>-sandbox in place of <region> outside production.`,
+      exitCode: EXIT_CODES.USAGE,
+    });
+  }
+
+  const tenantId = tenantPath.exec(pathname)?.groups?.tenantId;
+
+  if (tenantId === undefined) {
+    throw new CommandError({
+      code: "invalid-saas-tenant",
+      message: "A SaaS base URL ends with the tenant id and nothing after it.",
+      hint: `Use ${saasUrlExample}.`,
+      exitCode: EXIT_CODES.USAGE,
+    });
+  }
+
+  return {
+    baseUrl,
+    type: "saas" as const,
+    tenantId,
+    region: host.region,
+    environment: v.parse(saasEnvironmentSchema, host.environment ?? "prod"),
+  };
+};
 
 /** Derive conventional endpoints without claiming remote capability verification. */
 export const deriveEndpoints = (baseUrl: string) => ({
-  rest: `${baseUrl}${isSaasUrl(baseUrl) ? "/V1" : "/rest/all/V1"}`,
+  rest: `${baseUrl}${parseInstanceUrl(baseUrl).type === "saas" ? "/V1" : "/rest/all/V1"}`,
   graphQL: `${baseUrl}/graphql`,
 });
 

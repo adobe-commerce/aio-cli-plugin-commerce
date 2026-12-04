@@ -21,7 +21,7 @@ import * as v from "valibot";
 import type { Session } from "#lib/auth/session";
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
 import { parseResponse } from "#lib/http/response";
-import { isSaasUrl, normalizeBaseUrl } from "#lib/instance/context/url";
+import { parseInstanceUrl } from "#lib/instance/context/url";
 import { preview } from "#lib/instance/preview";
 
 interface RequestInput {
@@ -167,7 +167,10 @@ const validate = (input: RequestInput) => {
   };
 };
 
-const buildClient = async (input: RequestInput, baseUrl: string) => {
+const buildClient = async (
+  input: RequestInput,
+  { baseUrl, type }: ReturnType<typeof parseInstanceUrl>
+) => {
   const session = await input.session.getSession();
 
   const auth = getForwardedImsAuthProvider({
@@ -186,7 +189,7 @@ const buildClient = async (input: RequestInput, baseUrl: string) => {
   };
 
   const client = new AdobeCommerceHttpClient(
-    isSaasUrl(baseUrl)
+    type === "saas"
       ? {
           ...clientOptions,
           config: { flavor: "saas", baseUrl, storeViewCode: input.store },
@@ -272,9 +275,10 @@ const send = async ({
 
 /** Execute one SDK request or authenticate and return a mutation-free preview. */
 export const executeRequest = async (input: RequestInput) => {
-  const baseUrl = normalizeBaseUrl(input.baseUrl);
+  const instance = parseInstanceUrl(input.baseUrl);
+  const { baseUrl } = instance;
   const { method, path } = validate(input);
-  const saas = isSaasUrl(baseUrl);
+  const saas = instance.type === "saas";
   const rest = saas ? "/V1" : `/rest/${input.store ?? "all"}/V1`;
   const graphPath = input.admin === true ? "admin/graphql" : "graphql";
 
@@ -285,7 +289,7 @@ export const executeRequest = async (input: RequestInput) => {
   const endpoint =
     input.graphql === true ? `${baseUrl}/${graphPath}` : `${baseUrl}${rest}`;
 
-  const { client, session } = await buildClient(input, baseUrl);
+  const { client, session } = await buildClient(input, instance);
 
   if (input.dryRun === true) {
     return preview({ orgId: session.orgId, baseUrl, tenant: input.tenant }, [
