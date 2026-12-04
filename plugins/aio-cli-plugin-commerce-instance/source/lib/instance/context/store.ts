@@ -89,7 +89,8 @@ export const getInstance = () => {
 export const setInstance = (baseUrl: string) => {
   const value = { orgId: getOrgId(), ...parseInstanceUrl(baseUrl) };
 
-  config.set(instanceKey, value, false);
+  // aio's config deletes the null keys from the object it is given, so it gets a copy.
+  config.set(instanceKey, { ...value }, false);
 
   return value;
 };

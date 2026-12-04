@@ -114,29 +114,43 @@ describe.each(scenarios)("$name", (scenario) => {
 });
 
 describe("saved instance", () => {
+  const saas = {
+    orgId: "org@AdobeOrg",
+    baseUrl: "https://na1.api.commerce.adobe.com/tenant-code",
+    type: "saas",
+    tenantId: "tenant-code",
+    region: "na1",
+    environment: "prod",
+  };
+
   // aio's config drops keys whose value is null, so a PaaS document has no SaaS fields.
   it.each([
     {
       url: "https://na1.api.commerce.adobe.com/tenant-code/",
-      saved: {
-        orgId: "org@AdobeOrg",
-        baseUrl: "https://na1.api.commerce.adobe.com/tenant-code",
-        type: "saas",
-        tenantId: "tenant-code",
-        region: "na1",
-        environment: "prod",
-      },
+      printed: saas,
+      saved: saas,
     },
     {
       url: "https://shop.example.com/store",
+      printed: {
+        orgId: "org@AdobeOrg",
+        baseUrl: "https://shop.example.com/store",
+        type: "paas",
+        tenantId: null,
+        region: null,
+        environment: null,
+      },
       saved: {
         orgId: "org@AdobeOrg",
         baseUrl: "https://shop.example.com/store",
         type: "paas",
       },
     },
-  ])("saves what $url says about the instance", ({ url, saved }) => {
-    expect(runCli("use", ["--instance", url])).toMatchObject({ code: 0 });
+  ])("saves what $url says about the instance", ({ url, printed, saved }) => {
+    expect(runCli("use", ["--instance", url])).toMatchObject({
+      code: 0,
+      output: { instance: printed },
+    });
 
     config.reload();
 
