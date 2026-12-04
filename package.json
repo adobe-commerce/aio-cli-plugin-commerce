@@ -1,84 +1,40 @@
 {
-  "name": "@adobe/aio-cli-plugin-commerce",
-  "version": "0.9.0",
-  "dependencies": {
-    "@adobe/aio-cli-lib-console": "^5.0.1",
-    "@adobe/aio-lib-core-config": "^5",
-    "@adobe/aio-lib-core-logging": "^3",
-    "@adobe/aio-lib-env": "^3.0.1",
-    "@adobe/aio-lib-ims": "^7.0.2",
-    "@inquirer/prompts": "^7.3.2",
-    "@oclif/core": "^4",
-    "@oclif/plugin-help": "^6",
-    "jsdom": "^25.0.1",
-    "ora": "^5.4.1"
-  },
-  "devDependencies": {
-    "@adobe/eslint-config-aio-lib-config": "^4",
-    "@babel/core": "^7.29.0",
-    "@babel/eslint-parser": "^7.28.6",
-    "@changesets/changelog-github": "^2.0.0",
-    "@changesets/cli": "^3.1.0",
-    "@jest/globals": "^29",
-    "eslint": "^8",
-    "eslint-config-standard": "^17.1.0",
-    "eslint-plugin-import": "^2.31.0",
-    "eslint-plugin-jest": "^28.11.0",
-    "eslint-plugin-jsdoc": "^50.6.2",
-    "eslint-plugin-n": "^17.15.1",
-    "eslint-plugin-node": "^11.1.0",
-    "eslint-plugin-promise": "^7.2.1",
-    "execa": "^8",
-    "jest": "^29",
-    "oclif": "^4",
-    "stdout-stderr": "^0.1.9"
-  },
-  "type": "module",
-  "engines": {
-    "node": ">=22.0.0"
-  },
-  "files": [
-    "bin/run.js",
-    "oclif.manifest.json",
-    "src"
-  ],
-  "keywords": [
-    "oclif-plugin"
-  ],
+  "name": "@aio-cli-plugin-commerce/workspace",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Workspace tooling for @adobe/aio-cli-plugin-commerce and the plugins it bundles",
   "license": "Apache-2.0",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/adobe-commerce/aio-cli-plugin-commerce.git"
-  },
-  "publishConfig": {
-    "access": "public"
-  },
-  "oclif": {
-    "commands": "./src/commands",
-    "bin": "aio",
-    "topicSeparator": " ",
-    "repositoryPrefix": "<%- repo %>/blob/v<%- version %>/<%- commandPath %>",
-    "plugins": [
-      "@oclif/plugin-help"
-    ]
-  },
-  "main": "src/commands/commerce/index.js",
+  "author": "Adobe Inc.",
+  "type": "module",
   "scripts": {
-    "lint": "eslint src test e2e",
-    "posttest": "npm run lint",
-    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --testRegex '.+\\.test\\.js' --ci",
-    "prepack": "oclif manifest && oclif readme",
-    "postpack": "rm -f oclif.manifest.json",
+    "build": "vp run -r build",
+    "lint": "vp lint",
+    "format": "vp fmt",
+    "check": "vp check && vp run test",
+    "test": "vp run -r test",
+    "knip": "knip",
+    "publint": "pnpm --filter @adobe/aio-cli-plugin-commerce run publint",
+    "pack": "pnpm --filter @adobe/aio-cli-plugin-commerce run pack",
+    "local:install": "pnpm_config_node_linker=hoisted pnpm install --frozen-lockfile --config.confirm-modules-purge=false && pnpm build && pnpm --filter @adobe/aio-cli-plugin-commerce run local:install",
     "changeset": "changeset",
     "release:version": "changeset version",
-    "release:publish": "changeset publish",
-    "e2e": "node --experimental-vm-modules node_modules/jest/bin/jest.js --collectCoverage=false --testRegex 'e2e/e2e.js'"
+    "release:publish": "changeset publish"
   },
-  "jest": {
-    "collectCoverage": true,
-    "testEnvironment": "node",
-    "setupFilesAfterEnv": [
-      "./jest.setup.js"
-    ]
-  }
+  "devDependencies": {
+    "@aio-cli-plugin-commerce/config-typescript": "workspace:*",
+    "@aio-cli-plugin-commerce/tooling": "workspace:*",
+    "@changesets/changelog-github": "^2.0.0",
+    "@changesets/cli": "^3.1.0",
+    "@interfere/landmines": "0.3.1",
+    "@types/node": "catalog:",
+    "knip": "6.49.0",
+    "oxlint-tsgolint": "7.0.2008",
+    "typescript": "7.0.2",
+    "ultracite": "8.3.1",
+    "vite-plus": "catalog:"
+  },
+  "engines": {
+    "node": "^22.23.4 || ^24.22.1 || ^26.12.1"
+  },
+  "packageManager": "pnpm@11.10.0"
 }

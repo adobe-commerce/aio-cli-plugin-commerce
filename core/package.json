@@ -1,0 +1,40 @@
+{
+  "name": "@aio-cli-plugin-commerce/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The base of every aio commerce plugin: the CLI conventions as code",
+  "license": "Apache-2.0",
+  "author": "Adobe Inc.",
+  "type": "module",
+  "imports": {
+    "#*": "./source/*.ts",
+    "#test/*": "./test/*.ts"
+  },
+  "exports": {
+    "./*": "./source/*.ts"
+  },
+  "scripts": {
+    "test": "vp test run"
+  },
+  "devDependencies": {
+    "@adobe/aio-lib-core-config": "catalog:",
+    "@adobe/aio-lib-ims": "catalog:",
+    "@aio-cli-plugin-commerce/config-typescript": "workspace:*",
+    "@clack/prompts": "catalog:",
+    "@oclif/core": "catalog:",
+    "@types/node": "catalog:",
+    "fast-wrap-ansi": "catalog:",
+    "tslog": "catalog:",
+    "valibot": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "peerDependencies": {
+    "@adobe/aio-lib-core-config": "^5.0.1",
+    "@adobe/aio-lib-ims": "^8.1.2",
+    "@clack/prompts": "^1.9.0",
+    "@oclif/core": "^4.14.0",
+    "fast-wrap-ansi": "^0.2.2",
+    "tslog": "^5.5.0",
+    "valibot": "^1.5.0"
+  }
+}

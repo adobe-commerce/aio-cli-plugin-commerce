@@ -1,0 +1,35 @@
+packages:
+  # plugins/aio-cli-plugin-commerce is the published package; the other plugins are the ones it bundles.
+  # core is the shared code the plugins build on.
+  - configs/*
+  - core
+  - plugins/*
+  - plugins/legacy/*
+  - scripts
+  - tooling
+catalog:
+  "@adobe/aio-lib-core-config": ^5.0.1
+  "@adobe/aio-lib-env": ^3.0.1
+  "@adobe/aio-lib-ims": ^8.1.2
+  "@clack/prompts": ^1.9.0
+  "@oclif/core": ^4.14.0
+  "@types/node": 24.19.4
+  fast-wrap-ansi: ^0.2.2
+  tslog: ^5.5.0
+  valibot: ^1.5.0
+  vite-plus: 1.8.0
+strictPeerDependencies: true
+# Packing needs a hoisted node_modules (pnpm_config_node_linker=hoisted). Each workspace package then keeps
+# its own dependencies, so the published package's tarball holds exactly what its bundled plugins resolve.
+hoistingLimits: workspaces
+allowBuilds:
+  "@scarf/scarf": false
+  "@tree-sitter-grammars/tree-sitter-yaml": false
+  core-js-pure: false
+  msw: true
+  tree-sitter: false
+  tree-sitter-json: false
+minimumReleaseAgeExclude:
+  - "@adobe/aio-commerce-lib-api@1.5.2-alpha-20261204152333"
+  - "@adobe/aio-commerce-lib-auth@1.3.2-alpha-20261204152333"
+  - "@adobe/aio-commerce-lib-core@1.5.0-alpha-20261204152333"

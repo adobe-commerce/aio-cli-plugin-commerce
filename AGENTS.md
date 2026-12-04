@@ -1,22 +1,64 @@
 # AGENTS.md
 
-`@adobe/aio-cli-plugin-commerce` extends the Adobe I/O CLI with Commerce use cases under `aio commerce`.
+`@adobe/aio-cli-plugin-commerce` extends the Adobe I/O CLI with Commerce use cases under `aio commerce`. Keep its scope broader than instance management: documentation must distinguish the package's purpose from the command families currently implemented.
 
 ## Commands
 
-- `npm install --legacy-peer-deps` installs dependencies. The legacy eslint config has conflicting peer dependencies.
-- `npm test` runs the tests, then lint.
+- `pnpm install`: pnpm is the only package manager. Don't add npm, yarn or bun files.
+- The root scripts run across the workspace: `pnpm check` (format check, lint and type check of the whole repo, then every package's tests), `pnpm test` and `pnpm build`. `pnpm check` must exit 0 before every commit. Check the exit code, not the test count.
+- `pnpm exec vp fmt <files>` formats; `pnpm exec vp test run <path>` in a package runs some of its tests.
+- `pnpm build` writes each package's commands to its `dist/`. `./plugins/aio-cli-plugin-commerce/bin/dev.js commerce ...` runs the CLI from those builds.
+- Validate local installation through packed tarballs with `pnpm run local:install`. Never use `aio plugins link`.
+- Packing needs a hoisted `node_modules` (see "Packages"). `pnpm run local:install` switches to one, packs and switches back.
+
+## Packages
+
+`plugins/aio-cli-plugin-commerce` is the facade, the only package that is released. The workspace root is private and holds only the tooling: the workspace scripts, format, lint, knip and changesets. Each command family is a private oclif plugin in `plugins/`, next to the facade, or in `plugins/legacy/` for the code from before 1.0, with its own code, tests and dependencies, listed in the facade's `dependencies`, `bundledDependencies` and `oclif.plugins`. The tarball carries them; they are never published on their own. `scripts/` is a private package whose bins the packages run: before a pack they write the oclif manifest of every bundled plugin and give the bundled plugins the published form of their package.json. `tooling/` is a private package with the lint plugins the root `vite.config.ts` loads, and `configs/` holds the shared configuration packages.
+
+- `core/` (`@aio-cli-plugin-commerce/core`) holds what every plugin uses: the base command and the rest of the code behind `core/CONVENTIONS.md`. Code only some plugins use stays in those plugins. Its [README](core/README.md#use-it-in-a-plugin) says how a plugin uses it, including the peers of core the plugin declares and the build setting that fails when one is missing.
+- A dependency that more than one package uses takes its range from the catalog in `pnpm-workspace.yaml` (`catalog:`), the legacy package included; any other keeps its range in the one package that uses it. Packages depend on each other with `workspace:*`.
+- Every `tsconfig.json` extends the shared base in `configs/typescript`. Format and lint run once over the whole repo from the root `vite.config.ts`; a package's own `vite.config.ts` holds only its build and tests.
+- `plugins/legacy/` holds code kept as it was, such as the extensibility commands from 0.9. The lint, format and test rules here don't apply to it. Don't extend a legacy package. New code goes into a new package directly in `plugins/` that follows `core/CONVENTIONS.md` and this repo's lint, format and test setup.
+- A command is a folder under `source/commands/` whose `index.ts` is the command, next to the files only that command uses. `source/lib/` holds only code shared by more than one command.
+
+pnpm packs bundled dependencies only from a hoisted `node_modules`, and the repo keeps pnpm's isolated one. Any job that packs or publishes, such as a changesets release, sets `pnpm_config_node_linker=hoisted` for the whole job, so both `pnpm install` and `pnpm publish` see it. Without it, `pnpm pack` and `pnpm publish` fail with `ERR_PNPM_BUNDLED_DEPENDENCIES_WITHOUT_HOISTED`. `hoistingLimits: workspaces` in `pnpm-workspace.yaml` keeps each package's dependencies in its own `node_modules` when hoisted, so the tarball holds what its bundled plugins resolve and nothing from the root.
 
 ## Changesets
 
-From now on, every pull request needs a changeset in `.changeset/`:
+A pull request that affects users needs a changeset, as [CONTRIBUTING.md](CONTRIBUTING.md#changesets) describes. Releases follow [MAINTAINING.md](MAINTAINING.md).
 
-- A user-facing change (commands, flags, output, behavior or shipped dependencies) needs `npx changeset` with the right bump: `patch` for fixes, `minor` for new features, `major` for breaking changes.
-- A change with no user-facing effect (CI, docs, tests, tooling or internal refactors) needs an empty changeset: `npx changeset --empty`.
+## Rules the linter won't catch
 
-Never edit `CHANGELOG.md` or the `version` in `package.json` by hand. Releases follow [MAINTAINING.md](MAINTAINING.md).
+- Read `core/CONVENTIONS.md` before you add or change a command, and follow it for flags, exit codes, errors, `--json`, prompts and output. If it doesn't cover a case, raise the gap instead of inventing a rule. A change to it changes what every `aio commerce` plugin must do.
+- Packages may import from each other when they need to.
+- Every import inside a package, in source and tests, goes through a subpath import from its `package.json` `imports` (such as `#lib/*` or `#test/*`), never a relative path.
+- Exported symbols get JSDoc. Line comments are only for quirks of external systems (aio, oclif, IMS, CCM) and invariants the code can't show.
+
+## Tests
+
+- Integration tests by default: run the real command and mock only what the plugin doesn't own. That is the network (msw), environment variables (`vi.stubEnv`), aio's config (its `AIO_*` environment variables, or `AIO_CONFIG_FILE` pointing at a temporary file for writes), the file system (a temporary directory) and the clock (fake timers). Don't mock our own modules or the libraries we use.
+- Unit tests only for code that needs no mocks at all, such as a parser.
+- No tautological tests: no constant checked against itself, no `toBeDefined()` on something just built, no mock that returns what the test told it to, nothing the types already guarantee.
+- One test per distinct behavior. Test shared behavior, such as error output and exit codes, once, not again for each command. Extend an existing test before you add a new one.
+- Assert behavior, not prose. Check what a caller or a script relies on: the exit code, the error code, the `--json` document, files written, requests sent. Never match a human sentence; rewording a message must not fail a test. When the human output is the behavior, assert the stable fact in it (an id, a path, a code). Test formatting code with literal inputs and outputs of its own.
+- Take expected values from literals or the spec, never from a computation that mirrors the code.
+- A new test for a bug must fail without the fix.
+- Fixtures: content big enough to be a file (a real API response, a config, a generated output) lives in the package's `test/fixtures/`. Small content stays inline in the test; write multi-line text as an array of lines joined with `"\n"`.
+- Import test helpers from `vite-plus/test`.
+
+## Lint limits (@interfere/landmines)
+
+`vite.config.ts` turns on most `@interfere/landmines` rules. The ones you will hit: at most 500 lines per file, 6 exports per module and 20 files per directory, no test doubles, and strict msw handlers. Split a module or fix the test rather than turning a rule off.
+
+Every source file starts with the Adobe Apache 2.0 license header, after the shebang if there is one. `pnpm exec vp lint --fix` adds it to new files with the current year. Keep the year of existing headers.
 
 ## Boundaries
 
-- Ask before you add a dependency or touch release or CI config.
+- Ask before you add a dependency, change `core/CONVENTIONS.md`, change the lint rules, or touch release or CI config.
 - Never put tokens, IMS credentials or org ids in code, tests or fixtures.
+
+## Writing
+
+Docs, README, help text and error messages use plain language, sentence case headings and no em dashes.
+
+Each rule lives in one file and other files link to it, never restate it: `core/CONVENTIONS.md` for how commands behave, this file for how the code is written and checked, `CONTRIBUTING.md` and `MAINTAINING.md` for pull requests and releases.

@@ -41,15 +41,17 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           package-manager-cache: false
 
-      # The legacy eslint config pins conflicting peer dependencies.
       - name: Install dependencies
-        run: npm install --legacy-peer-deps
+        run: pnpm install --frozen-lockfile
 
       - name: Select Changesets mode
         id: select-mode
@@ -73,6 +75,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -80,12 +85,12 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies
-        run: npm install --legacy-peer-deps
+        run: pnpm install --frozen-lockfile
 
       - name: Version package
         uses: changesets/action/version@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
-          script: npm run release:version
+          script: pnpm release:version
           commit-message: "ci: release package"
           pr-title: "[CI] Release package"
 
@@ -97,11 +102,18 @@ jobs:
     permissions:
       contents: write
       id-token: write
+    # The package bundles the other plugins in plugins/, and pnpm packs bundled dependencies only from a
+    # hoisted node_modules, so both the install and the publish need it.
+    env:
+      pnpm_config_node_linker: hoisted
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -111,16 +123,19 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies
-        run: npm install --legacy-peer-deps
+        run: pnpm install --frozen-lockfile
 
-      - name: Test and lint
-        run: npm test
+      - name: Check formatting, lint, types, and tests
+        run: pnpm check
+
+      - name: Build
+        run: pnpm build
 
       # Backports must not move the `latest` dist-tag away from the newest major.
       - name: Publish package
         uses: changesets/action/publish@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
-          script: ${{ github.ref == 'refs/heads/main' && 'npm run release:publish' || 'npm run release:publish -- --tag previous' }}
+          script: ${{ github.ref == 'refs/heads/main' && 'pnpm release:publish' || 'pnpm release:publish --tag previous' }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: "true"
