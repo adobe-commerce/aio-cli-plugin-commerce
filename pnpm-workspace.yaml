@@ -1,8 +1,10 @@
 packages:
-  # packages/aio-cli-plugin-commerce is the published package; the other packages are the plugins it bundles.
+  # plugins/aio-cli-plugin-commerce is the published package; the other plugins are the ones it bundles.
+  # core is the shared code the plugins build on.
   - configs/*
-  - packages/*
-  - packages/legacy/*
+  - core
+  - plugins/*
+  - plugins/legacy/*
   - scripts
   - tooling
 catalog:

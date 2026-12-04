@@ -1,0 +1,51 @@
+{
+  "name": "@aio-cli-plugin-commerce/instance",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The aio commerce instance commands",
+  "license": "Apache-2.0",
+  "author": "Adobe Inc.",
+  "files": [
+    "dist",
+    "oclif.manifest.json"
+  ],
+  "type": "module",
+  "imports": {
+    "#*": "./source/*.ts",
+    "#package.json": "./package.json",
+    "#test/*": "./test/*.ts"
+  },
+  "scripts": {
+    "build": "vp pack",
+    "test": "vp test run"
+  },
+  "dependencies": {
+    "@adobe/aio-commerce-lib-api": "^1.5.0",
+    "@adobe/aio-commerce-lib-auth": "^1.3.0",
+    "@adobe/aio-lib-core-config": "catalog:",
+    "@adobe/aio-lib-env": "catalog:",
+    "@adobe/aio-lib-ims": "catalog:",
+    "@clack/prompts": "catalog:",
+    "@oclif/core": "catalog:",
+    "ky": "^2.2.0",
+    "open": "^11.0.4",
+    "valibot": "catalog:"
+  },
+  "devDependencies": {
+    "@aio-cli-plugin-commerce/config-typescript": "workspace:*",
+    "@aio-cli-plugin-commerce/core": "workspace:*",
+    "@types/node": "catalog:",
+    "msw": "^2.14.6",
+    "vite-plus": "catalog:"
+  },
+  "oclif": {
+    "bin": "aio",
+    "commands": "./dist/commands",
+    "topicSeparator": " ",
+    "topics": {
+      "commerce:instance": {
+        "description": "Manage standalone SaaS Commerce instances"
+      }
+    }
+  }
+}

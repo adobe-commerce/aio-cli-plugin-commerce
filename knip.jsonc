@@ -1,19 +1,19 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
-    "packages/aio-cli-plugin-commerce": {
+    "plugins/aio-cli-plugin-commerce": {
       "entry": ["bin/*.js"],
     },
-    "packages/aio-cli-plugin-commerce-instance": {
+    "plugins/aio-cli-plugin-commerce-instance": {
       "entry": ["source/commands/**/index.ts"],
     },
     // Source-only: every module is what the plugins import.
-    "packages/common": {
+    "core": {
       "entry": ["source/**/*.ts"],
     },
   },
   // Legacy packages, kept as they were before the rewrite.
-  "ignoreWorkspaces": ["packages/legacy/*"],
+  "ignoreWorkspaces": ["plugins/legacy/*"],
   "ignoreDependencies": [
     // Loaded by Vite+ for type-aware linting.
     "oxlint-tsgolint",

@@ -21,11 +21,11 @@ export default defineConfig({
     ...ultracite,
     ignorePatterns: [
       ...(ultracite.ignorePatterns ?? []),
-      "packages/aio-cli-plugin-commerce/bin/**",
-      "packages/aio-cli-plugin-commerce/CHANGELOG.md",
+      "plugins/aio-cli-plugin-commerce/bin/**",
+      "plugins/aio-cli-plugin-commerce/CHANGELOG.md",
       "CODE_OF_CONDUCT.md",
       // Legacy packages, kept as they were before the rewrite.
-      "packages/legacy/**",
+      "plugins/legacy/**",
     ],
   },
   lint: {
@@ -34,7 +34,7 @@ export default defineConfig({
     ignorePatterns: [
       ...(core.ignorePatterns ?? []),
       // Legacy packages, kept as they were before the rewrite.
-      "packages/legacy/**",
+      "plugins/legacy/**",
     ],
     jsPlugins: [
       { name: "landmines", specifier: "@interfere/landmines" },

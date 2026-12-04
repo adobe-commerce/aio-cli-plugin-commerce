@@ -70,13 +70,13 @@ export const createWorkspace = (
 
   writeFileSync(
     path.join(root, "pnpm-workspace.yaml"),
-    ["packages:", "  - packages/*", "catalog:", "  ky: ^2.2.0"].join("\n")
+    ["packages:", "  - plugins/*", "catalog:", "  ky: ^2.2.0"].join("\n")
   );
 
   writePlugin({ root, name: "facade", command: "hello", bundles: "bundled" });
 
   writePlugin({
-    root: path.join(root, "packages", "bundled"),
+    root: path.join(root, "plugins", "bundled"),
     name: "bundled",
     command: "bye",
     ...bundled,
@@ -84,7 +84,7 @@ export const createWorkspace = (
 
   mkdirSync(path.join(root, "node_modules"));
 
-  symlinkSync(path.join("..", "packages", "bundled"), bundledRoot);
+  symlinkSync(path.join("..", "plugins", "bundled"), bundledRoot);
 
   return { root, bundledRoot };
 };
