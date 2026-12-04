@@ -46,7 +46,7 @@ In another repo, as a pnpm git dependency on a branch:
 
 The lockfile pins the commit. Updating the lockfile moves it to the branch's latest commit.
 
-Its other dependencies are peers. A plugin that uses this package declares every one of them in its own `dependencies`, with the peer's range, so its build keeps them external instead of inlining them. In this repo the ranges come from the workspace catalog (`catalog:`). No tool checks either rule: a plugin that misses a peer still builds, with that peer's code inlined, and pnpm doesn't compare a workspace plugin's range with the peer range here.
+Its other dependencies are peers. A plugin that uses this package declares every one of them in its own `dependencies`, so its build keeps them external. The plugin's `pack` config sets `deps: { onlyBundle: [] }`, so its build fails when it would inline a package from `node_modules`, such as a peer it doesn't declare. Nothing compares the plugin's range with the peer range here. In this repo both take theirs from the workspace catalog (`catalog:`).
 
 A command extends `CommerceCommand` with its own class as the type argument:
 
