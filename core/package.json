@@ -23,8 +23,8 @@
     "@clack/prompts": "catalog:",
     "@oclif/core": "catalog:",
     "@types/node": "catalog:",
-    "fast-wrap-ansi": "^0.2.2",
-    "tslog": "^5.5.0",
+    "fast-wrap-ansi": "catalog:",
+    "tslog": "catalog:",
     "valibot": "catalog:",
     "vite-plus": "catalog:"
   },

@@ -27,8 +27,10 @@
     "@adobe/aio-lib-ims": "catalog:",
     "@clack/prompts": "catalog:",
     "@oclif/core": "catalog:",
+    "fast-wrap-ansi": "catalog:",
     "ky": "^2.2.0",
     "open": "^11.0.4",
+    "tslog": "catalog:",
     "valibot": "catalog:"
   },
   "devDependencies": {

@@ -46,7 +46,7 @@ In another repo, as a pnpm git dependency on a branch:
 
 The lockfile pins the commit. Updating the lockfile moves it to the branch's latest commit.
 
-Its other dependencies are peers. A plugin declares only what its own code imports, such as `@oclif/core` for its commands. pnpm installs the other peers for it, and the build inlines them with the package. The peer ranges here match the workspace catalog, so a plugin in this repo gets the same versions.
+Its other dependencies are peers. A plugin that uses this package declares every one of them in its own `dependencies`, with the peer's range, so its build keeps them external instead of inlining them. In this repo the ranges come from the workspace catalog (`catalog:`). No tool checks either rule: a plugin that misses a peer still builds, with that peer's code inlined, and pnpm doesn't compare a workspace plugin's range with the peer range here.
 
 A command extends `CommerceCommand` with its own class as the type argument:
 
