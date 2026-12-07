@@ -37,6 +37,7 @@ export default class Create extends InstanceCommand<typeof Create> {
     "<%= config.bin %> <%= command.id %> --name <NAME> --product optimizer --type production --region <REGION> --dry-run",
   ];
   static override flags = {
+    ...commerceFlags.json,
     ...commerceFlags.dryRun,
     ...commerceFlags.follow,
     name: Flags.string({ description: "The instance's name" }),

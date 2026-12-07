@@ -12,7 +12,7 @@
 
 import { setTimeout } from "node:timers/promises";
 
-import { CommerceCommand } from "@adobe/aio-cli-lib-commerce";
+import { CommerceCommand, commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { formatList } from "@adobe/aio-cli-lib-commerce/output";
 import { Flags } from "@oclif/core";
 
@@ -21,6 +21,7 @@ export class Report extends CommerceCommand<typeof Report> {
   static override id = "report";
   static override enableJsonFlag = true;
   static override flags = {
+    ...commerceFlags.json,
     view: Flags.string({
       options: [
         "table",

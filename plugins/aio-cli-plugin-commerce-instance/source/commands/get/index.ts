@@ -33,6 +33,7 @@ export default class Get extends InstanceCommand<typeof Get> {
   ];
   static override args = instanceArgs;
   static override flags = {
+    ...commerceFlags.json,
     ...commerceFlags.follow,
   };
 

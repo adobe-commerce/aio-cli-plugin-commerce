@@ -10,6 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
+import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 
 import { parseChecks, runDoctor } from "#commands/doctor/checks";
@@ -28,6 +29,7 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
   ];
   static override args = instanceArgs;
   static override flags = {
+    ...commerceFlags.json,
     checks: Flags.string({
       description:
         "The checks to run, separated by commas, from graphql, rest and admin. All of them by default.",

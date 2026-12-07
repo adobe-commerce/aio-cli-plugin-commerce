@@ -55,9 +55,19 @@ const timeout = (dependsOn: string[]) =>
  * The flags core's base command reads, spread into a command's `static flags`. A command that
  * follows an operation takes `follow`, or `followByDefault` when its last step needs the operation
  * to end. A command that changes something takes `dryRun`; one with a destructive step takes `yes`.
- * To change a description, spread the flag: `{ ...commerceFlags.follow.follow, description }`.
+ * A command with `static enableJsonFlag = true` takes `json`, which replaces oclif's description of
+ * `--json` with core's. To change a description, spread the flag:
+ * `{ ...commerceFlags.follow.follow, description }`.
  */
 export const commerceFlags = {
+  /** `--json`, with core's description. */
+  json: {
+    json: Flags.boolean({
+      description:
+        "Print one JSON document on stdout, the result or the error, and no messages or prompts.",
+      helpGroup: "GLOBAL",
+    }),
+  },
   /** `--follow`, and `--timeout`, which needs it. */
   follow: {
     follow: Flags.boolean({

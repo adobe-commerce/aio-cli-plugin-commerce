@@ -10,6 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
+import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
+
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import { productWord } from "#lib/commerce-cloud-manager/words";
 import { InstanceCommand } from "#lib/instance/command";
@@ -18,6 +20,7 @@ import { nextStep } from "#lib/instance/next";
 /** Read creation capabilities for the current organization. */
 export default class Metadata extends InstanceCommand<typeof Metadata> {
   static override enableJsonFlag = true;
+  static override flags = commerceFlags.json;
   static override summary =
     "List the regions and data packs available for new instances";
   static override description =

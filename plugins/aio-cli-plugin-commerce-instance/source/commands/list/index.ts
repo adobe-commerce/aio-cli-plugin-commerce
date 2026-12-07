@@ -10,6 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
+import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 
 import { getOrgId } from "#lib/auth/session";
@@ -38,6 +39,7 @@ export default class List extends InstanceCommand<typeof List> {
     "<%= config.bin %> <%= command.id %> --product saas --state ready,in-progress",
   ];
   static override flags = {
+    ...commerceFlags.json,
     product: Flags.string({
       description: "Show only instances of these products",
       options: Object.values(PRODUCT_WORDS),

@@ -10,6 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
+import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 import open from "open";
 
@@ -29,6 +30,7 @@ export default class Open extends InstanceCommand<typeof Open> {
   ];
   static override args = instanceArgs;
   static override flags = {
+    ...commerceFlags.json,
     open: Flags.boolean({
       description:
         "Open the URL in the browser. With --no-open, only print it.",

@@ -32,6 +32,7 @@ export default class Use extends InstanceCommand<typeof Use> {
   ];
   static override args = instanceArgs;
   static override flags = {
+    ...commerceFlags.json,
     ...commerceFlags.dryRun,
   };
 

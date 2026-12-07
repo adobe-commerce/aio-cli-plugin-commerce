@@ -38,6 +38,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
   ];
   static override args = instanceArgs;
   static override flags = {
+    ...commerceFlags.json,
     ...commerceFlags.dryRun,
     ...commerceFlags.follow,
     ...commerceFlags.yes,
