@@ -25,14 +25,29 @@ import type { JsonValue } from "type-fest";
 
 const SERVICE = "Commerce Cloud Manager";
 
-// CCM's error message: most of its errors have this body, and some of its handlers answer with plain text.
-const serviceMessageSchema = v.union([
-  v.pipe(
-    v.object({ error: v.object({ message: v.string() }) }),
-    v.transform(({ error }) => error.message)
-  ),
-  v.pipe(v.string(), v.trim(), v.nonEmpty()),
-]);
+const errorBodySchema = v.object({ error: v.object({ message: v.string() }) });
+
+// Some CCM handlers answer a 4xx with a plain-text message instead of the JSON body.
+const textMessageSchema = v.pipe(
+  v.string(),
+  v.trim(),
+  v.nonEmpty(),
+  v.maxLength(200),
+  v.excludes("\n")
+);
+
+// A 5xx body that is not CCM's JSON, such as a proxy's HTML page, holds no message.
+const serviceMessage = (status: number, data: HTTPError<JsonValue>["data"]) => {
+  const body = v.safeParse(errorBodySchema, data);
+
+  if (body.success) {
+    return body.output.error.message;
+  }
+
+  const text = v.safeParse(textMessageSchema, data);
+
+  return status < 500 && text.success ? text.output : undefined;
+};
 
 const retryDelay = (value: string | null) => {
   const seconds = Number(value ?? Number.NaN);
@@ -111,8 +126,7 @@ const classOf = (status: number, message: string | undefined) => {
 const fromHttpError = (error: HTTPError<JsonValue>) => {
   const { request, response, data } = error;
   const { status } = response;
-  const parsed = v.safeParse(serviceMessageSchema, data);
-  const message = parsed.success ? parsed.output : undefined;
+  const message = serviceMessage(status, data);
 
   return new CommandError(
     {

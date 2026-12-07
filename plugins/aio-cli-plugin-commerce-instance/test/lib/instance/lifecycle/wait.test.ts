@@ -101,7 +101,7 @@ describe("lifecycle observation", () => {
     });
   });
 
-  it("ends the follow after eight retries of a read and keeps the service's message", () => {
+  it("ends the follow after eight retries of a read and keeps the service's status, not its plain-text body", () => {
     const result = runCli("info", [...target, "--follow"], {
       clock: true,
       routes: [
@@ -112,16 +112,8 @@ describe("lifecycle observation", () => {
             pending,
             {
               status: 503,
-              headers: {
-                "retry-after": "0",
-                "content-type": "application/json",
-              },
-              text: JSON.stringify({
-                error: {
-                  message: "IMS_PROFILE_UNAVAILABLE",
-                  reason: "Service Unavailable",
-                },
-              }),
+              headers: { "retry-after": "0", "content-type": "text/plain" },
+              text: "IMS_PROFILE_UNAVAILABLE",
             },
           ],
         },
@@ -134,16 +126,13 @@ describe("lifecycle observation", () => {
         error: {
           code: "ccm-unavailable",
           retryable: true,
-          details: {
-            service: {
-              code: "503",
-              message: "IMS_PROFILE_UNAVAILABLE",
-            },
-          },
+          details: { service: { code: "503" } },
         },
       },
       mutations: 0,
     });
+
+    expect(result.stdout).not.toContain("IMS_PROFILE_UNAVAILABLE");
 
     expect(
       result.requests.match(/GET .*\/tenants\/[^/]+\/owner\//gu)
