@@ -44,13 +44,12 @@ export default class Delete extends InstanceCommand<typeof Delete> {
   };
 
   override async run() {
-    const { flags, input, output } = this;
-    const selector = this.args.instance;
+    const { args, flags, input, output } = this;
 
     // Without a terminal to show it in, a saved instance never decides what gets deleted.
-    input.require({ instance: selector });
+    input.require({ instance: args.instance });
 
-    const { tenant: selected, source } = await resolveTenant(selector, {
+    const { tenant: selected, source } = await resolveTenant(args.instance, {
       session: this.session,
       input,
       output,

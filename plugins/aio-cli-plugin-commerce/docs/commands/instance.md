@@ -7,7 +7,7 @@ Connected instance commands reuse the current aio IMS user login and the globall
 ## Instance context
 
 ```sh
-aio commerce instance use --instance https://na1.api.commerce.adobe.com/NF6nRGbRhapozwbctLKHVm
+aio commerce instance use https://na1.api.commerce.adobe.com/NF6nRGbRhapozwbctLKHVm
 aio commerce instance where --json
 aio commerce instance get --json
 ```
@@ -35,7 +35,7 @@ The IMS organization comes from global `console.org.code`, not the numeric Devel
 
 For commands targeting an existing instance, resolution is:
 
-1. Explicit `--instance <base-url>`.
+1. The instance named in the command, `<instance>`.
 2. The saved global instance for the current organization.
 3. An interactive CCM selector, only when stdin and stdout are TTYs, JSON is off, and `CI` is unset.
 
@@ -47,11 +47,11 @@ Only base URLs are accepted: no tenant IDs, names, REST resource URLs, or GraphQ
 
 ## Commands
 
-Every instance command documented here accepts `--json`. Existing-instance commands accept `--instance` except `where`. `list` can filter by URL but does not resolve a default or prompt. `metadata` and `create` do not select an existing instance.
+Every instance command documented here accepts `--json`. Existing-instance commands take the instance as the `<instance>` argument, except `where`. `list` can filter by URL but does not resolve a default or prompt. `metadata` and `create` do not select an existing instance.
 
 | Command | Purpose and additional flags |
 | --- | --- |
-| `instance list` / `instance ls` | Current-org CCM instances; `--product`, `--state`, `--instance`. Pending resources remain visible even without URLs. |
+| `instance list` / `instance ls` | Current-org CCM instances; `--product`, `--state`. Pending resources remain visible even without URLs. |
 | `instance get` | Details for the authorized CCM instance matching the selected URL; `--follow`, `--timeout`. |
 | `instance metadata` | Available creation regions, products, environment types, and data packs. |
 | `instance use` | Save an explicit URL or interactively select an accessible CCM instance; `--dry-run`. |
@@ -70,7 +70,7 @@ aio commerce instance metadata --json
 aio commerce instance create --name example --type sandbox --region <region-code> --dry-run --json
 aio commerce instance create --name example --type sandbox --region <region-code> --follow --timeout 20m --json
 aio commerce instance create --name optimizer --product COMMERCE_OPTIMIZER --type sandbox --region <region-code> --json
-aio commerce instance delete --instance https://na1.api.commerce.adobe.com/NF6nRGbRhapozwbctLKHVm --yes --follow --json
+aio commerce instance delete https://na1.api.commerce.adobe.com/NF6nRGbRhapozwbctLKHVm --yes --follow --json
 ```
 
 Creation supports `--name`, `--product`, `--type sandbox|production`, `--region`, `--data-pack`, `--description`, `--follow`, `--timeout`, and `--dry-run`. The default product is `COMMERCE_AS_A_CLOUD_SERVICE`; `COMMERCE_OPTIMIZER` is also supported. Product/type/region/data-pack compatibility is validated against current metadata. Missing name, type, or region can be prompted only under the interaction conditions above; all must be supplied otherwise. `-y` accepts a confirmation, never missing input.

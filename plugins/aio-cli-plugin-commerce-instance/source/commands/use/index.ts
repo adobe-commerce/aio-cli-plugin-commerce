@@ -36,13 +36,12 @@ export default class Use extends InstanceCommand<typeof Use> {
   };
 
   override async run() {
-    const { flags, input, output } = this;
-    const selector = this.args.instance;
+    const { args, flags, input, output } = this;
 
     const target =
-      selector === undefined
+      args.instance === undefined
         ? await askInstance({ session: this.session, input })
-        : await selectInstance(selector, { session: this.session });
+        : await selectInstance(args.instance, { session: this.session });
 
     if (flags["dry-run"]) {
       return this.preview({
