@@ -14,7 +14,11 @@ import path from "node:path";
 
 import dotenvx from "@dotenvx/primitives";
 
-import { readOptionalFile, writeFileAtomic } from "#project/files";
+import {
+  invalidProjectFile,
+  readOptionalFile,
+  writeFileAtomic,
+} from "#project/files";
 
 /** The dot-env file aio reads a project's variables from. */
 // oxlint-disable-next-line typescript/no-unnecessary-template-expression -- Written so, the name doesn't trip tools that guard dot-env files.
@@ -29,13 +33,28 @@ const lastValues = (source: string) =>
   );
 
 /**
+ * The content of the project's dot-env file, empty when there is none.
+ *
+ * @throws {CommandError} `invalid-project-file` if the file can't be read.
+ */
+const readSource = async (root: string) => {
+  try {
+    return (await readOptionalFile(path.join(root, FILE_NAME))) ?? "";
+  } catch (error) {
+    throw invalidProjectFile(FILE_NAME, "It can't be read.", error);
+  }
+};
+
+/**
  * The variables in the project's dot-env file. A name set twice takes its last value, and no
  * variable is expanded. A missing file reads as no variables.
  *
  * @param root - The project's folder.
+ *
+ * @throws {CommandError} `invalid-project-file` if the file can't be read.
  */
 export const readDotEnv = async (root: string) =>
-  lastValues((await readOptionalFile(path.join(root, FILE_NAME))) ?? "");
+  lastValues(await readSource(root));
 
 /**
  * Sets variables in the project's dot-env file, creating it if needed. A name whose value changes
@@ -48,13 +67,13 @@ export const readDotEnv = async (root: string) =>
  * @param values - The variables to set.
  *
  * @returns The names it changed.
+ * @throws {CommandError} `invalid-project-file` if the file can't be read.
  */
 export const writeDotEnv = async (
   root: string,
   values: Record<string, string | undefined>
 ) => {
-  const file = path.join(root, FILE_NAME);
-  const source = (await readOptionalFile(file)) ?? "";
+  const source = await readSource(root);
   const current = lastValues(source);
   const changed: string[] = [];
   let updated = source;
@@ -70,7 +89,7 @@ export const writeDotEnv = async (
   }
 
   if (changed.length > 0) {
-    await writeFileAtomic(file, updated, 0o600);
+    await writeFileAtomic(path.join(root, FILE_NAME), updated, 0o600);
   }
 
   return changed;

@@ -39,6 +39,15 @@ describe(readDotEnv, () => {
   it("reads a missing file as no variables", async () => {
     await expect(readDotEnv(await makeProject())).resolves.toStrictEqual({});
   });
+
+  it("refuses a file it can't read as an invalid project file", async () => {
+    const root = await makeProject({ [path.join(FILE, "nested")]: "" });
+
+    await expect(readDotEnv(root)).rejects.toMatchObject({
+      code: "invalid-project-file",
+      details: { path: FILE },
+    });
+  });
 });
 
 describe(writeDotEnv, () => {
