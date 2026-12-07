@@ -23,7 +23,7 @@ import { YAMLMap, YAMLSeq } from "yaml";
 import { makeProject, modeOf } from "#test/project/project.test-utils";
 
 describe("ProjectDraft package.json", () => {
-  it("keeps the indent, line ending and field order, and sorts the dependency maps", async () => {
+  it("keeps the indent, line ending and field order, sorts the dependency maps, and reads back the staged text", async () => {
     const original = [
       "{",
       '\t"name": "app",',
@@ -69,6 +69,8 @@ describe("ProjectDraft package.json", () => {
     expect(draft.changes()).toStrictEqual([
       { path: "package.json", kind: "updated" },
     ]);
+
+    await expect(draft.read("package.json")).resolves.toBe(edited);
 
     await expect(
       readFile(path.join(root, "package.json"), "utf-8")
