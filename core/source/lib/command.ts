@@ -17,7 +17,6 @@ import { confirm as clackConfirm, isCancel, text } from "@clack/prompts";
 import { Command, Errors, Flags, ux } from "@oclif/core";
 import type { Config, Interfaces } from "@oclif/core";
 import type { Jsonifiable } from "type-fest";
-import * as v from "valibot";
 
 import { readToken } from "#lib/auth";
 import { createDiagnostics } from "#lib/diagnostics";
@@ -328,10 +327,8 @@ export abstract class CommerceCommand<
   protected async follow<S>(operation: FollowOperation<S>) {
     const declared = Object.hasOwn(this.ctor.flags ?? {}, "timeout");
 
-    const { timeout } = v.parse(
-      v.object({ timeout: v.optional(v.number()) }),
-      this.flags
-    );
+    // oclif types a generic command's own flags as any. `--timeout` parses to milliseconds.
+    const { timeout }: { timeout?: number; verbose: boolean } = this.flags;
 
     const { stderr } = this.#streams;
 

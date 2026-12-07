@@ -95,7 +95,6 @@ describe(detectPackageManager, () => {
   it.each([
     [undefined, "npm"],
     ["yarn/1.22.22 npm/? node/v24.0.0 darwin arm64", "yarn"],
-    ["deno/2.0.0", "npm"],
   ])(
     "without a lock file, takes the user agent %j as %s",
     async (agent, name) => {
@@ -108,6 +107,17 @@ describe(detectPackageManager, () => {
       ).resolves.toMatchObject({ name });
     }
   );
+
+  it("refuses a package manager it doesn't support", async () => {
+    const root = await makeProject({ "deno.lock": "" });
+
+    await expect(
+      detectPackageManager(root, { stopAt: root })
+    ).rejects.toMatchObject({
+      code: "unsupported-package-manager",
+      details: { packageManager: "deno" },
+    });
+  });
 
   it("reports a failed install with the command and its exit code", async () => {
     vi.stubEnv("PM_EXIT", "3");

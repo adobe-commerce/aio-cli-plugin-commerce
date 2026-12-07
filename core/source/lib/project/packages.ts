@@ -17,12 +17,18 @@ import { getPackageInfoSync } from "local-pkg";
 import { detect, getUserAgent, resolveCommand } from "package-manager-detector";
 import type { Agent } from "package-manager-detector";
 import { satisfies, validRange } from "semver";
-import * as v from "valibot";
 
 import { CommandError } from "#lib/errors";
 import { ProjectDraft } from "#lib/project/draft";
 
-const managerSchema = v.picklist(["npm", "pnpm", "yarn", "bun"]);
+const SUPPORTED_MANAGERS = ["npm", "pnpm", "yarn", "bun"] as const;
+
+// local-pkg's declaration types the path as any. It is a string, as its PackageInfo type says.
+const readPackageInfo: (
+  name: string,
+  options: { paths: string[] }
+) => { version?: string; packageJsonPath: string } | undefined =
+  getPackageInfoSync;
 
 /** The file descriptor of this process's stderr. */
 const STDERR = 2;
@@ -70,10 +76,12 @@ const run = async (
 /**
  * The package manager of the project at `root`, from its lock file or the `packageManager` and
  * `devEngines` fields, looked up from `root` to `stopAt`. Without them it is the package manager
- * that runs this process, else npm. It never throws for a folder without evidence.
+ * that runs this process, else npm.
  *
  * @param root - The project's folder, where the returned commands run.
  * @param options - `stopAt`, the last folder to look in.
+ *
+ * @throws {CommandError} `unsupported-package-manager` if it is not npm, pnpm, yarn or bun.
  */
 export const detectPackageManager = async (
   root: string,
@@ -82,12 +90,22 @@ export const detectPackageManager = async (
   const detected = await detect({ cwd: root, stopDir: options.stopAt });
 
   const agent: Agent = detected?.agent ?? getUserAgent() ?? "npm";
-  const known = v.safeParse(managerSchema, agent.split("@")[0]);
-  const name = known.success ? known.output : "npm";
-  const commandAgent = known.success ? agent : "npm";
+
+  const name = SUPPORTED_MANAGERS.find(
+    (manager) => manager === agent.split("@")[0]
+  );
+
+  if (name === undefined) {
+    throw new CommandError({
+      code: "unsupported-package-manager",
+      message: `${agent} is not a supported package manager.`,
+      hint: "Use npm, pnpm, yarn or bun.",
+      details: { packageManager: agent },
+    });
+  }
 
   const resolve = (command: "add" | "install", args: string[]) =>
-    resolveCommand(commandAgent, command, args) ?? {
+    resolveCommand(agent, command, args) ?? {
       command: "npm",
       args: ["install", ...args],
     };
@@ -132,14 +150,11 @@ export const detectPackageManager = async (
  * or has no version.
  */
 export const findInstalledPackage = (from: string, name: string) => {
-  const info = getPackageInfoSync(name, { paths: [from] });
+  const info = readPackageInfo(name, { paths: [from] });
 
   return info?.version === undefined
     ? undefined
-    : {
-        version: info.version,
-        packageJsonPath: v.parse(v.string(), info.packageJsonPath),
-      };
+    : { version: info.version, packageJsonPath: info.packageJsonPath };
 };
 
 /**
