@@ -63,7 +63,7 @@
     "package-manager-detector": "^1.10.0",
     "semver": "^7.8.6",
     "tslog": "catalog:",
-    "type-fest": "^6.0.3",
+    "type-fest": "catalog:",
     "valibot": "catalog:",
     "yaml": "^2.9.1"
   },

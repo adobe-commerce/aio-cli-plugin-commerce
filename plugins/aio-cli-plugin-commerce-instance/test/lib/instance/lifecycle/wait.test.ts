@@ -111,7 +111,11 @@ describe("lifecycle observation", () => {
           responses: [
             pending,
             {
-              ...transient,
+              status: 503,
+              headers: {
+                "retry-after": "0",
+                "content-type": "application/json",
+              },
               text: JSON.stringify({
                 code: "SERVICE_BUSY",
                 hint: "Try later.",

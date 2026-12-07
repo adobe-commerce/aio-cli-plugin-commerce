@@ -47,6 +47,7 @@ describe("Commerce Cloud Manager errors", () => {
               {
                 status: 403,
                 text: '{"reason":"deletion-disabled"}',
+                headers: { "content-type": "application/json" },
               },
             ],
           },

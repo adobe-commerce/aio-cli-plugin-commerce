@@ -12,14 +12,14 @@
 
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import {
-  HTTPError,
+  isHTTPError,
   NetworkError,
   SchemaValidationError,
   TimeoutError,
 } from "ky";
+import type { HTTPError } from "ky";
+import type { JsonValue } from "type-fest";
 import * as v from "valibot";
-
-import { parseResponse } from "#lib/http/response";
 
 const SERVICE = "Commerce Cloud Manager";
 
@@ -39,11 +39,9 @@ const retryDelay = (value: string | null) => {
   return Number.isFinite(delay) ? Math.max(0, delay) : undefined;
 };
 
-const fromHttpError = (error: HTTPError) => {
+const fromHttpError = (error: HTTPError<JsonValue>) => {
   const { request, response, data } = error;
-  const text = v.is(v.string(), data) ? data : (JSON.stringify(data) ?? "");
-  const { body } = parseResponse(text);
-  const parsed = v.safeParse(serviceErrorSchema, body);
+  const parsed = v.safeParse(serviceErrorSchema, data);
   const service = parsed.success ? parsed.output : {};
   const { status } = response;
   // The service's own code, else the HTTP status.
@@ -59,7 +57,7 @@ const fromHttpError = (error: HTTPError) => {
           ? "Check the organization's permissions, your role and the enabled capabilities."
           : "Check your aio login, the selected organization and the instance.",
       exit: status === 404 ? "not-found" : "failed",
-      details: { service: { name: SERVICE, code, message }, body },
+      details: { service: { name: SERVICE, code, message }, body: data },
       // A mutation is never replayed, so only a read may be retried.
       retryable: request.method === "GET" && (status === 429 || status >= 500),
       retryAfterMs: retryDelay(response.headers.get("retry-after")),
@@ -86,7 +84,8 @@ export const toCommerceCloudManagerError = (error: Error) => {
     return error;
   }
 
-  if (error instanceof HTTPError) {
+  // ky parses a JSON body with JSON.parse and keeps any other body as text.
+  if (isHTTPError<JsonValue>(error)) {
     return fromHttpError(error);
   }
 

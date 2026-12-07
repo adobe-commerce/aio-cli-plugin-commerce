@@ -53,6 +53,7 @@
     "@types/node": "catalog:",
     "msw": "^2.14.6",
     "publint": "^0.3.25",
+    "type-fest": "catalog:",
     "vite-plus": "catalog:"
   },
   "oclif": {
