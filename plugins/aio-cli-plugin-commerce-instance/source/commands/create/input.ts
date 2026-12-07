@@ -86,6 +86,36 @@ const requiredInput = async (
   );
 };
 
+// The only cloud provider the region offers, else the one picked at the prompt when create asks
+// for other inputs, else aws.
+const defaultCloudProvider = async (
+  cloudProviders: string[],
+  prompted: boolean,
+  input: Input
+) => {
+  const [only, ...others] = cloudProviders;
+
+  if (only !== undefined && others.length === 0) {
+    return only;
+  }
+
+  return prompted && others.length > 0
+    ? await input.ask(
+        "cloud-provider",
+        async (io) =>
+          await autocomplete({
+            ...io,
+            message: "Instance cloud provider?",
+            initialValue: "aws",
+            options: cloudProviders.map((value) => ({
+              value,
+              hint: value === "aws" ? "default" : undefined,
+            })),
+          })
+      )
+    : "aws";
+};
+
 // The row of an invalid flag: an empty name, or a value the metadata doesn't offer.
 const invalidRow = ({ flag, value, allowed }: Invalid) =>
   [
@@ -148,17 +178,7 @@ export const creationInput = async (
 
   const cloudProvider =
     flags["cloud-provider"] ??
-    (prompted && cloudProviders.length > 1
-      ? await input.ask(
-          "cloud-provider",
-          async (io) =>
-            await autocomplete({
-              ...io,
-              message: "Instance cloud provider?",
-              options: cloudProviders.map((choice) => ({ value: choice })),
-            })
-        )
-      : "aws");
+    (await defaultCloudProvider(cloudProviders, prompted, input));
 
   const dataPack = flags["data-pack"];
 

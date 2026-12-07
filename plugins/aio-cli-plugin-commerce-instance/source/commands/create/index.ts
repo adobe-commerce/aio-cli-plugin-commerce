@@ -61,7 +61,7 @@ export default class Create extends InstanceCommand<typeof Create> {
     }),
     "cloud-provider": Flags.option({
       description:
-        "The cloud provider, aws by default. Run aio commerce instance create options to see the ones each region offers.",
+        "The cloud provider. Without it, create takes the only one the region offers, else aws. Run aio commerce instance create options to see the ones each region offers.",
       options: ["aws", "azure"] as const,
     })(),
     "data-pack": Flags.string({

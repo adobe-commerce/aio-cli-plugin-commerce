@@ -196,6 +196,70 @@ describe("create command", () => {
     });
   });
 
+  it.each([
+    {
+      name: "the one --cloud-provider names",
+      args: ["--cloud-provider", "azure"],
+      routes: [],
+    },
+    {
+      name: "the only one the region offers",
+      args: [],
+      routes: [
+        {
+          method: "get" as const,
+          url: "https://ccm.api.commerce.adobe.com/api/v1/metadata",
+          responses: [
+            {
+              status: 200,
+              text: JSON.stringify({
+                regions: [
+                  {
+                    code: "NA",
+                    products: ["COMMERCE_AS_A_CLOUD_SERVICE"],
+                    environments: ["SANDBOX"],
+                    cloudProviders: [
+                      {
+                        code: "AZURE",
+                        products: ["COMMERCE_AS_A_CLOUD_SERVICE"],
+                        environments: ["SANDBOX"],
+                      },
+                    ],
+                  },
+                ],
+                availableDataPacks: [],
+              }),
+            },
+          ],
+        },
+      ],
+    },
+  ])("creates the instance on $name", ({ args, routes }) => {
+    expect(
+      runCli("create", [...create, ...args], {
+        routes: [
+          ...routes,
+          {
+            method: "post",
+            url: listing,
+            requestBody:
+              '{"name":"new","product":"COMMERCE_AS_A_CLOUD_SERVICE","region":"NA","cloudProvider":"AZURE","type":"SANDBOX"}',
+            responses: [
+              {
+                status: 200,
+                text: JSON.stringify({ ...tenant, cloudProvider: "AZURE" }),
+              },
+            ],
+          },
+        ],
+      })
+    ).toMatchObject({
+      code: 0,
+      mutations: 1,
+      output: { instance: { cloudProvider: "azure" } },
+    });
+  });
+
   it("reports Commerce Cloud Manager's refusal for lack of credits as no-credits", () => {
     expect(
       runCli("create", create, {
