@@ -16,4 +16,4 @@ export type { Output } from "#output/print";
 
 export type { Row } from "#errors";
 
-export { formatList } from "#output/format";
+export { formatCommand, formatList } from "#output/format";

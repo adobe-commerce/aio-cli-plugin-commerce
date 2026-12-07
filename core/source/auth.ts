@@ -116,11 +116,11 @@ const notLoggedIn = (message: string, cause?: unknown) => {
   );
 };
 
-/** What {@link readToken} needs from the command and the caller. */
+/** What {@link readToken} needs from the caller. */
 interface TokenRead {
-  /** Where aio's browser login prints, the command's stderr. */
+  /** Where aio's browser login prints, such as the command's stderr. */
   stderr: OutputStream;
-  /** Whether the command can prompt, which a browser login needs too. */
+  /** Whether a prompt can run, which a browser login needs too. */
   interactive: boolean;
   /** `false` fails with `not-logged-in` instead of starting aio's browser login. */
   login?: boolean;
@@ -131,9 +131,10 @@ interface TokenRead {
 /**
  * Reads the user's access token from aio's login: the current IMS context, else `cli`, renewed by
  * aio-lib-ims when it expires. With no usable login, a terminal gets aio's browser login, as
- * `aio app deploy` does, unless `login` is `false`.
+ * `aio app deploy` does, unless `login` is `false`. A command calls its own `readToken`; this one
+ * is for code that runs without a command, such as an oclif hook.
  *
- * @param read - The command's stderr and whether it can prompt, and the caller's options.
+ * @param read - Where the login prints, whether a prompt can run, and the caller's options.
  *
  * @throws {CommandError} `not-logged-in` when no token can be read without a login that can't run.
  */

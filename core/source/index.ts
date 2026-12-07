@@ -10,6 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
+export { readToken } from "#auth";
+
 export { CommerceCommand } from "#command";
 
 export { CommandError } from "#errors";

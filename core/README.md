@@ -8,8 +8,8 @@ It holds primitives any plugin can use. Domain logic, such as instance selection
 
 | Import | What it provides |
 | --- | --- |
-| `@adobe/aio-cli-lib-commerce` | `CommerceCommand`, the base command, with `CommandError`, the error a command reports, and `commerceFlags`, the shared flags. The types of the base command's members, for helpers outside the command class, and of an operation a command follows. |
-| `@adobe/aio-cli-lib-commerce/output` | The types of the command's output and of a check, and `formatList`, a list inside a message: indented lines, no glyphs, optionally cut to "and N more". |
+| `@adobe/aio-cli-lib-commerce` | `CommerceCommand`, the base command, with `CommandError`, the error a command reports, and `commerceFlags`, the shared flags. `readToken`, the token read for code that runs without a command, such as an oclif hook. The types of the base command's members, for helpers outside the command class, and of an operation a command follows. |
+| `@adobe/aio-cli-lib-commerce/output` | The types of the command's output and of a check, `formatList`, a list inside a message: indented lines, no glyphs, optionally cut to "and N more", and `formatCommand`, a command's words as a line a shell runs as is. |
 | `@adobe/aio-cli-lib-commerce/process` | A detached process that outlives the command, such as a watcher, and the wait for the command that started it to exit. |
 | `@adobe/aio-cli-lib-commerce/project` | Primitives that read and edit an app project's files: `ProjectDraft` (staged edits, written on `commit()`), YAML nodes, the package manager and installed packages, the dot-env file and aio's config by source. |
 

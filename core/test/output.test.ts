@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { formatList } from "@adobe/aio-cli-lib-commerce/output";
+import { formatCommand, formatList } from "@adobe/aio-cli-lib-commerce/output";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { Report } from "#test/fixtures/commands/report";
@@ -158,6 +158,20 @@ describe("the output", () => {
 
       expect(run.stderr).toBe("");
     });
+  });
+
+  it("quotes each word of a command that a shell would split or expand", () => {
+    expect(
+      formatCommand([
+        "aio",
+        "create",
+        "--name",
+        "my app",
+        "it's",
+        "",
+        "--x=a/b",
+      ])
+    ).toBe(String.raw`aio create --name 'my app' 'it'\''s' '' --x=a/b`);
   });
 
   describe("lists", () => {

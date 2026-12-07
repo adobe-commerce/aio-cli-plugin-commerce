@@ -52,7 +52,7 @@ export default defineConfig({
         // their exact counts; the other entry points stay under the limit.
         {
           allow: {
-            "core/source/index.ts": 9,
+            "core/source/index.ts": 10,
             "core/source/project/index.ts": 10,
           },
         },
