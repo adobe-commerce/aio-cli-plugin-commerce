@@ -9,6 +9,7 @@
 - `pnpm exec vp fmt <files>` formats; `pnpm exec vp test run <path>` in a package runs some of its tests.
 - `pnpm build` writes each package's build to its `dist/`. `./plugins/aio-cli-plugin-commerce/bin/dev.js commerce ...` runs the CLI from those builds, with core from its source and the app plugin from `node_modules`.
 - `pnpm run pack` writes the tarballs of the four public packages to `.local-testing/`. Each plugin's prepack writes its oclif manifest, and its postpack removes it.
+- `pnpm smoke` installs the tarballs in `.local-testing/` together with plain npm into a temporary folder, as aio installs a plugin, and runs one command of each family through the facade's `bin/run.js`. It fails when a package is installed twice, which means a dependent's range doesn't match the packed version. Pull request checks run it.
 - `aio plugins install` can't install the facade's tarball on its own: npm takes the packages it depends on from the registry, so they must be published there first. Never use `aio plugins link`.
 
 ## Packages
