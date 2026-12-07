@@ -12,12 +12,10 @@
 
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { LOGIN_HINT } from "#auth";
 import { CallService } from "#test/fixtures/commands/call-service";
 import { Crash } from "#test/fixtures/commands/crash";
 import { Fail } from "#test/fixtures/commands/fail";
 import { Greet } from "#test/fixtures/commands/greet";
-import { Interrupt } from "#test/fixtures/commands/interrupt";
 import { Stop } from "#test/fixtures/commands/stop";
 import { runCommand } from "#test/fixtures/run-command";
 
@@ -26,15 +24,25 @@ describe("the base command", () => {
     vi.unstubAllEnvs();
   });
 
-  it("prints only the result under --json and hands no result back to the launcher", async () => {
+  it("prints only the result under --json, on one line off a terminal, and hands nothing to the launcher", async () => {
     const run = await runCommand(Greet, ["--name", "ada", "--json"]);
 
     expect(run).toMatchObject({ exitCode: 0, result: undefined, stderr: "" });
+
+    expect(run.stdout).toBe('{"greeting":"ada","timeoutMs":null}\n');
+  });
+
+  it("indents the JSON document on a terminal", async () => {
+    const run = await runCommand(Greet, ["--name", "ada", "--json"], {
+      stdoutTerminal: true,
+    });
 
     expect(JSON.parse(run.stdout)).toStrictEqual({
       greeting: "ada",
       timeoutMs: null,
     });
+
+    expect(run.stdout.split("\n").length).toBeGreaterThan(2);
   });
 
   it("parses --timeout as a duration", async () => {
@@ -51,18 +59,26 @@ describe("the base command", () => {
   it.each([
     [["--json"]],
     [["--name=ada", "--follow", "--timeout=soon", "--json"]],
+    [["--name=ada", "--follow", "--timeout=0s", "--json"]],
     [["--name=ada", "--timeout=90s", "--json"]],
-  ])("reports invalid usage %j with exit 2", async (argv) => {
-    const run = await runCommand(Greet, argv);
+    [["--name=ada", "--nope", "--json"]],
+  ])(
+    "reports invalid usage %j with exit 2 and the help command",
+    async (argv) => {
+      const run = await runCommand(Greet, argv);
 
-    expect(run.exitCode).toBe(2);
+      expect(run.exitCode).toBe(2);
 
-    expect(JSON.parse(run.stdout)).toMatchObject({
-      error: { code: "invalid-usage" },
-    });
-  });
+      expect(JSON.parse(run.stdout)).toMatchObject({
+        error: {
+          code: "invalid-usage",
+          next: [{ argv: ["aio", "greet", "--help"] }],
+        },
+      });
+    }
+  );
 
-  it("finds a command error among the causes and prints it with its details masked", async () => {
+  it("reports the command error among the causes with its next commands, and masks its details", async () => {
     const run = await runCommand(Fail, ["--json"]);
 
     expect(run).toMatchObject({
@@ -76,8 +92,15 @@ describe("the base command", () => {
         code: "thing-missing",
         message: "No thing t-1.",
         hint: "Create it first.",
+        next: [
+          {
+            command: "aio thing create 't 1'",
+            argv: ["aio", "thing", "create", "t 1"],
+          },
+        ],
+        retryable: false,
         details: {
-          id: "t-1",
+          id: "detail-only-value",
           token: "[redacted]",
           headers: { Authorization: "[redacted]" },
           log: ["sent [redacted]"],
@@ -86,38 +109,48 @@ describe("the base command", () => {
     });
   });
 
-  it("prints a human error, its hint and its details on stderr only", async () => {
+  it("prints a human error on stderr with its rows and next command, never its details", async () => {
     const run = await runCommand(Fail);
 
     expect(run).toMatchObject({ exitCode: 3, stdout: "" });
 
     expect(run.stderr).toContain("t-1");
 
-    expect(run.stderr).not.toMatch(/secret-token|header-token|text-token/u);
+    expect(run.stderr).toContain("aio thing create 't 1'");
+
+    expect(run.stderr).not.toMatch(
+      /detail-only-value|secret-token|header-token|text-token/u
+    );
   });
 
-  it("reports an error nothing maps as unexpected-error, with its message masked", async () => {
-    const run = await runCommand(Crash, ["--json"]);
+  it("reports an error nothing maps as a bug, without its message, and without walking it", async () => {
+    const json = await runCommand(Crash, ["--json"]);
 
-    expect(run.exitCode).toBe(1);
+    const human = await runCommand(Crash);
 
-    expect(JSON.parse(run.stdout)).toMatchObject({
-      error: { code: "unexpected-error" },
+    expect(json.exitCode).toBe(1);
+
+    expect(JSON.parse(json.stdout)).toMatchObject({
+      error: { code: "unexpected-error", details: { node: process.version } },
     });
 
-    expect(run.stdout).not.toContain("crash-token");
-
-    // Diagnostics are off, so nothing walks the error.
-    expect(run.stderr).not.toContain("request-read");
+    expect(`${json.stdout}${human.stderr}`).not.toMatch(
+      /crash-token|request-read/u
+    );
   });
 
-  it("maps a service error with the plugin's mapper", async () => {
+  it("maps a service error with the command's mapper, with its retry fields and service", async () => {
     const run = await runCommand(CallService, ["--json"]);
 
     expect(run.exitCode).toBe(1);
 
     expect(JSON.parse(run.stdout)).toMatchObject({
-      error: { code: "service-unavailable" },
+      error: {
+        code: "service-unavailable",
+        retryable: true,
+        retryAfterMs: 2000,
+        details: { service: { name: "Example service", code: "BUSY" } },
+      },
     });
   });
 
@@ -125,7 +158,7 @@ describe("the base command", () => {
     const run = await runCommand(CallService, ["--logged-out", "--json"]);
 
     expect(JSON.parse(run.stdout)).toMatchObject({
-      error: { code: "not-logged-in", hint: LOGIN_HINT },
+      error: { code: "not-logged-in" },
     });
   });
 
@@ -133,14 +166,6 @@ describe("the base command", () => {
     const run = await runCommand(Stop, ["--json"]);
 
     expect(run).toMatchObject({ exitCode: 4, launcherPrints: false });
-  });
-
-  it("stops with 130 and the operation id on stderr, without a JSON document", async () => {
-    const run = await runCommand(Interrupt, ["--json"]);
-
-    expect(run).toMatchObject({ exitCode: 130, stdout: "" });
-
-    expect(run.stderr).toContain("op-1");
   });
 
   it("writes masked diagnostics to stderr only with --verbose or DEBUG", async () => {

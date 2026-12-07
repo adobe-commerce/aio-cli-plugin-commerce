@@ -10,13 +10,14 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommerceCommand } from "#command";
+import { CommerceCommand } from "@adobe/aio-cli-lib-commerce";
 
 /**
  * Fails with an error nothing maps, whose message holds a bearer token. Reading its `request`
- * writes `request-read` to stderr, as a deprecated getter of a library's object warns.
+ * prints a warning, as a deprecated getter of a library's object does.
  */
 export class Crash extends CommerceCommand<typeof Crash> {
+  static override id = "crash";
   static override enableJsonFlag = true;
   protected readonly failure = Object.defineProperty(
     new Error("Request with Bearer crash-token failed"),
@@ -24,7 +25,7 @@ export class Crash extends CommerceCommand<typeof Crash> {
     {
       enumerable: true,
       get: () => {
-        this.output.stderr.write("request-read\n");
+        this.output.log.warn("request-read");
 
         return { method: "GET" };
       },

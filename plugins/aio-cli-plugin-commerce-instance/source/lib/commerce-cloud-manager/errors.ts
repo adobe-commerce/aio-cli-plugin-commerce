@@ -10,20 +10,23 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommandError } from "@adobe/aio-cli-lib-commerce/errors";
+import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import {
   HTTPError,
   NetworkError,
   SchemaValidationError,
   TimeoutError,
 } from "ky";
-import { is, object, optional, safeParse, string } from "valibot";
+import * as v from "valibot";
 
 import { parseResponse } from "#lib/http/response";
 
-const serviceErrorSchema = object({
-  code: optional(string()),
-  hint: optional(string()),
+const SERVICE = "Commerce Cloud Manager";
+
+const serviceErrorSchema = v.object({
+  code: v.optional(v.string()),
+  message: v.optional(v.string()),
+  hint: v.optional(v.string()),
 });
 
 const retryDelay = (value: string | null) => {
@@ -38,35 +41,37 @@ const retryDelay = (value: string | null) => {
 
 const fromHttpError = (error: HTTPError) => {
   const { request, response, data } = error;
-  let text = "";
+  const text = v.is(v.string(), data) ? data : (JSON.stringify(data) ?? "");
+  const { body } = parseResponse(text);
+  const parsed = v.safeParse(serviceErrorSchema, body);
+  const service = parsed.success ? parsed.output : {};
+  const { status } = response;
+  // The service's own code, else the HTTP status.
+  const code = service.code ?? String(status);
+  const message = service.message ?? service.hint;
 
-  if (is(string(), data)) {
-    text = data;
-  } else if (data !== undefined) {
-    text = JSON.stringify(data);
-  }
-
-  const { body: details } = parseResponse(text);
-
-  const service = safeParse(serviceErrorSchema, details);
-  const code = service.success ? service.output.code : undefined;
-  const hint = service.success ? service.output.hint : undefined;
-  const read = request.method === "GET";
-
-  return new CommandError({
-    code: code ?? `ccm-${response.status}`,
-    message: `CCM rejected the request (HTTP ${response.status}).`,
-    hint:
-      hint ??
-      (response.status === 403
-        ? "Verify organization permissions, manager role and enabled capabilities."
-        : "Verify your aio login, selected organization and target instance."),
-    exitCode: response.status === 404 ? 3 : 1,
-    details: { status: response.status, body: details },
-    status: response.status,
-    retryable: read && (response.status === 429 || response.status >= 500),
-    retryAfterMs: retryDelay(response.headers.get("retry-after")),
-  });
+  return new CommandError(
+    {
+      code: `ccm-${status}`,
+      message: `CCM rejected the request (HTTP ${status}).`,
+      hint:
+        status === 403
+          ? "Check the organization's permissions, your role and the enabled capabilities."
+          : "Check your aio login, the selected organization and the instance.",
+      exit: status === 404 ? "not-found" : "failed",
+      details: {
+        service:
+          message === undefined
+            ? { name: SERVICE, code }
+            : { name: SERVICE, code, message },
+        body,
+      },
+      // A mutation is never replayed, so only a read may be retried.
+      retryable: request.method === "GET" && (status === 429 || status >= 500),
+      retryAfterMs: retryDelay(response.headers.get("retry-after")),
+    },
+    { cause: error }
+  );
 };
 
 const describeIssue = (issue: SchemaValidationError["issues"][number]) => ({
@@ -76,7 +81,12 @@ const describeIssue = (issue: SchemaValidationError["issues"][number]) => ({
   message: issue.message,
 });
 
-/** Map a CCM transport failure to a CLI error; only reads are retryable. */
+/**
+ * Turns a failed CCM call into the error the command reports. A read that may pass later, after
+ * HTTP 429, a 5xx or a network failure, is retryable; a mutation never is.
+ *
+ * @param error - What the HTTP client threw.
+ */
 export const toCommerceCloudManagerError = (error: Error) => {
   if (error instanceof CommandError) {
     return error;
@@ -87,23 +97,30 @@ export const toCommerceCloudManagerError = (error: Error) => {
   }
 
   if (error instanceof SchemaValidationError || error instanceof SyntaxError) {
-    return new CommandError({
-      code: "invalid-ccm-response",
-      message: "CCM returned an unexpected response.",
-      hint: "Retry the read operation or contact Commerce support.",
-      details:
-        error instanceof SchemaValidationError
-          ? { issues: error.issues.map(describeIssue) }
-          : undefined,
-    });
+    return new CommandError(
+      {
+        code: "invalid-ccm-response",
+        message: "CCM returned an unexpected response.",
+        hint: "Run the command again, or contact Commerce support if it keeps failing.",
+        details:
+          error instanceof SchemaValidationError
+            ? { issues: error.issues.map(describeIssue) }
+            : undefined,
+      },
+      { cause: error }
+    );
   }
 
-  return new CommandError({
-    code: "ccm-unreachable",
-    message: "The CCM request did not complete.",
-    hint: "Check connectivity. Do not retry a mutation until its result is reconciled.",
-    retryable:
-      (error instanceof NetworkError || error instanceof TimeoutError) &&
-      error.request.method === "GET",
-  });
+  return new CommandError(
+    {
+      code: "ccm-unreachable",
+      message: "The CCM request did not complete.",
+      hint: "Check your connection. Before you run a create or delete again, check whether the first one went through.",
+      details: { service: { name: SERVICE } },
+      retryable:
+        (error instanceof NetworkError || error instanceof TimeoutError) &&
+        error.request.method === "GET",
+    },
+    { cause: error }
+  );
 };

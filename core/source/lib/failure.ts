@@ -1,0 +1,153 @@
+/*
+ * Copyright 2026 Adobe. All rights reserved.
+ * This file is licensed to you under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License. You may obtain a copy
+ * of the License at http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTATIONS
+ * OF ANY KIND, either express or implied. See the License for the specific language
+ * governing permissions and limitations under the License.
+ */
+
+import { log as clackLog } from "@clack/prompts";
+import * as v from "valibot";
+
+import { CommandError } from "#lib/errors";
+import { maskSecrets, maskText } from "#lib/mask";
+import { formatRows } from "#lib/output";
+import type { OutputStream } from "#lib/output";
+import { cleanText, formatCommand, formatText, widthOf } from "#lib/style";
+import type { Paint } from "#lib/style";
+
+const trackerSchema = v.object({
+  bugs: v.union([
+    v.string(),
+    v.pipe(
+      v.object({ url: v.string() }),
+      v.transform((bugs) => bugs.url)
+    ),
+  ]),
+});
+
+const clean = (line: string) => maskText(cleanText(line));
+
+/** Where a failure goes, and what may not show in it. */
+interface FailureOutput {
+  json: boolean;
+  stderr: OutputStream;
+  paint: Paint;
+  secretKeys: readonly string[];
+  /** Prints the `--json` document. */
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- oclif's logJson takes any document.
+  logJson: (document: unknown) => void;
+}
+
+/**
+ * Prints a failure as the conventions shape it: the `--json` error document, or the message, its
+ * rows, the hint and the next commands on stderr. An interruption prints no document and no
+ * error mark. Everything printed is masked and cleaned of escape sequences.
+ *
+ * @param failure - The error the command reports.
+ * @param output - The streams and the secret keys.
+ */
+export const reportFailure = (failure: CommandError, output: FailureOutput) => {
+  const message = clean(failure.message);
+  const hint = failure.hint === undefined ? undefined : clean(failure.hint);
+
+  const next = failure.next.map((item) => ({
+    label: item.label,
+    command: item.command.map(clean),
+  }));
+
+  if (failure.exit !== "interrupted" && output.json) {
+    output.logJson({
+      error: {
+        code: failure.code,
+        message,
+        hint,
+        next: next.map(({ command }) => ({
+          command: formatCommand(command),
+          argv: command,
+        })),
+        retryable: failure.retryable,
+        retryAfterMs: failure.retryAfterMs,
+        details:
+          failure.details === undefined
+            ? undefined
+            : maskSecrets(failure.details, output.secretKeys),
+      },
+    });
+
+    return;
+  }
+
+  const { stderr, paint } = output;
+
+  const rows = failure.rows.map(
+    ([label, value]) => [label, clean(value)] as const
+  );
+
+  const blocks = [
+    rows.length === 0 ? message : `${message}\n${formatRows(rows, paint)}`,
+    hint,
+    ...next.map(
+      ({ label, command }) => `${label}\n\`${formatCommand(command)}\``
+    ),
+  ].filter((block) => block !== undefined && block !== "");
+
+  const text = formatText(blocks.join("\n\n"), paint, widthOf(stderr) - 3);
+
+  if (failure.exit === "interrupted") {
+    stderr.write(`${text}\n`);
+  } else {
+    clackLog.error(text, { output: stderr });
+  }
+};
+
+/** The command and the versions an unexpected error names. */
+interface FailedCommand {
+  words: readonly string[];
+  plugin?: { name: string; version: string; pjson: object };
+  aioVersion: string;
+}
+
+/**
+ * The `unexpected-error` for an error nothing maps: a bug, reported with the versions and where to
+ * report it. Its message leaves out the error's own, which may hold secrets; `--verbose` shows it.
+ *
+ * @param error - What the command threw.
+ * @param command - The command, its plugin and aio's version.
+ */
+export const unexpectedFailure = (
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- It takes whatever the command threw.
+  error: unknown,
+  command: FailedCommand
+) => {
+  const { plugin } = command;
+  const parsed = v.safeParse(trackerSchema, plugin?.pjson);
+
+  const versions = {
+    plugin: `${plugin?.name ?? "unknown"}@${plugin?.version ?? "unknown"}`,
+    aio: command.aioVersion,
+    node: process.version,
+  };
+
+  return new CommandError(
+    {
+      code: "unexpected-error",
+      message: `Unexpected error in ${command.words.join(" ")}. This is a bug.`,
+      rows: [
+        ["Plugin", versions.plugin],
+        ["aio", versions.aio],
+        ["Node", versions.node],
+        ...(parsed.success
+          ? [["Report it at", parsed.output.bugs] as const]
+          : []),
+      ],
+      hint: "Run it again with --verbose to see the error, and include that output in the report.",
+      details: versions,
+    },
+    { cause: error }
+  );
+};

@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommandError, EXIT_CODES } from "@adobe/aio-cli-lib-commerce/errors";
+import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import { AdobeCommerceHttpClient } from "@adobe/aio-commerce-lib-api";
 import { getForwardedImsAuthProvider } from "@adobe/aio-commerce-lib-auth";
 import ky from "ky";
@@ -49,7 +49,7 @@ const usage = (message: string) =>
     code: "invalid-request",
     message,
     hint: "Check the command arguments with --help.",
-    exitCode: EXIT_CODES.USAGE,
+    exit: "usage",
   });
 
 const hasControl = (value: string) =>
@@ -259,8 +259,11 @@ export const executeRequest = async (input: RequestInput) => {
       code: "commerce-http-error",
       message: `Commerce returned HTTP ${response.status}.`,
       hint: "Verify the request, permissions and instance configuration.",
-      exitCode: response.status === 404 ? 3 : 1,
-      details: result,
+      exit: response.status === 404 ? "not-found" : "failed",
+      details: {
+        service: { name: "Adobe Commerce", code: String(response.status) },
+        body: result.body,
+      },
     });
   }
 
@@ -269,7 +272,7 @@ export const executeRequest = async (input: RequestInput) => {
       code: "invalid-graphql-response",
       message: "Commerce did not return a valid GraphQL response.",
       hint: "Verify the instance base URL and its GraphQL capability.",
-      details: result,
+      details: { body: result.body },
     });
   }
 
@@ -277,8 +280,8 @@ export const executeRequest = async (input: RequestInput) => {
     throw new CommandError({
       code: "graphql-error",
       message: "Commerce returned GraphQL errors.",
-      hint: "Review the sanitized response and query permissions.",
-      details: result,
+      hint: "Review the response and the query's permissions.",
+      details: { body: result.body },
     });
   }
 

@@ -10,12 +10,12 @@
  * governing permissions and limitations under the License.
  */
 
-import { dryRunFlag } from "@adobe/aio-cli-lib-commerce/flags";
+import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 
 import { InstanceCommand, instanceFlag } from "#lib/instance/command";
 import { resolveInstance, selectInstance } from "#lib/instance/context/resolve";
 import { setInstance } from "#lib/instance/context/store";
-import { preview } from "#lib/instance/preview";
+import { previewTarget } from "#lib/instance/preview";
 
 /** Save a URL-only global default, or preview the exact configuration change. */
 export default class Use extends InstanceCommand<typeof Use> {
@@ -23,35 +23,38 @@ export default class Use extends InstanceCommand<typeof Use> {
   static override description = "Select the global Commerce instance base URL";
   static override flags = {
     ...instanceFlag,
-    ...dryRunFlag,
+    ...commerceFlags.dryRun,
   };
 
   override async run() {
-    const { flags } = this;
+    const { flags, output } = this;
 
     const target =
       flags.instance === undefined
-        ? await selectInstance(this.session)
-        : await resolveInstance(flags.instance, this.session);
+        ? await selectInstance(this.session, output)
+        : await resolveInstance(flags.instance, this.session, output);
 
     if (flags["dry-run"]) {
-      return this.preview(
-        preview(
-          target,
-          [
-            {
-              action: "select",
-              resource: "commerce.instance",
-            },
-          ],
-          true
-        )
-      );
+      return this.preview({
+        target: previewTarget(target, true),
+        changes: [
+          {
+            action: "select",
+            resource: "commerce.instance",
+            summary: `Would save ${target.baseUrl} as the default instance.`,
+          },
+        ],
+      });
     }
 
-    return this.result({
-      instance: setInstance(target.baseUrl),
-      dryRun: false,
-    });
+    const instance = setInstance(target.baseUrl);
+
+    output.receipt(instance.baseUrl, [
+      ["Default instance", instance.baseUrl],
+      ["Type", instance.type],
+      ["Organization", instance.orgId],
+    ]);
+
+    return { instance, dryRun: false };
   }
 }

@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommandError, EXIT_CODES } from "@adobe/aio-cli-lib-commerce/errors";
+import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import { getCliEnv } from "@adobe/aio-lib-env";
 
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
@@ -35,8 +35,8 @@ export const adminDestination = (tenant: Tenant) => {
     throw new CommandError({
       code: "instance-not-ready",
       message: "The selected instance is not ready.",
-      hint: "Inspect instance get before opening its Admin.",
-      exitCode: EXIT_CODES.NOT_READY,
+      hint: "Check its state with aio commerce instance get.",
+      rows: [["State", tenant.state]],
     });
   }
 

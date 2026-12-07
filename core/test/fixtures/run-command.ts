@@ -17,15 +17,13 @@ import { stripVTControlCharacters } from "node:util";
 import { Config, Errors } from "@oclif/core";
 import type { Command } from "@oclif/core";
 
-import type { CommandStreams, OutputStream } from "#output/streams";
-
 const PACKAGE_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
 /** A stream that keeps what is written to it, as a terminal or not. */
-export const collect = (isTTY = false) => {
+const collect = (isTTY: boolean) => {
   const chunks: string[] = [];
 
-  const stream: OutputStream = Object.assign(
+  const stream = Object.assign(
     new Writable({
       decodeStrings: false,
       write(chunk: string | Uint8Array, _encoding, done) {
@@ -37,32 +35,56 @@ export const collect = (isTTY = false) => {
     { isTTY, columns: 80 }
   );
 
-  return { read: () => stripVTControlCharacters(chunks.join("")), stream };
+  return { raw: () => chunks.join(""), stream };
 };
 
 type CommandClass = new (
   argv: string[],
   config: Config,
-  streams: CommandStreams
+  streams: { stdin: PassThrough; stdout: Writable; stderr: Writable }
 ) => Command;
 
+/** How the command's streams look, and aio's theme. */
+interface Options {
+  /** stdin and stderr are terminals, as when a person runs the command. */
+  terminal?: boolean;
+  /** stdout is a terminal. */
+  stdoutTerminal?: boolean;
+  /** Keys typed into stdin, such as `"\r"` to accept a prompt's default. */
+  keys?: string;
+  /** The content of aio's `theme.json`. */
+  theme?: Config["theme"];
+}
+
 /**
- * Runs a command in this process as oclif does, with its output captured.
+ * Runs a command in this process as oclif does, with its output captured and ANSI codes removed
+ * from it, except in `rawStdout` and `rawStderr`.
  *
  * @param command - The command class.
  * @param argv - Its arguments.
+ * @param options - Which streams are terminals, what is typed, and the theme.
  */
 export const runCommand = async (
   command: CommandClass,
-  argv: string[] = []
+  argv: string[] = [],
+  options: Options = {}
 ) => {
-  const stdout = collect();
-  const stderr = collect();
+  const terminal = options.terminal ?? false;
+  const stdout = collect(options.stdoutTerminal ?? false);
+  const stderr = collect(terminal);
+
+  const stdin = Object.assign(new PassThrough(), {
+    isTTY: terminal,
+    setRawMode: () => stdin,
+  });
 
   const config = await Config.load(PACKAGE_ROOT);
 
+  config.bin = "aio";
+  config.theme = options.theme;
+
   const instance = new command(argv, config, {
-    stdin: new PassThrough(),
+    stdin,
     stdout: stdout.stream,
     stderr: stderr.stream,
   });
@@ -70,6 +92,10 @@ export const runCommand = async (
   let exitCode = 0;
   let launcherPrints = false;
   let result: unknown;
+
+  if (options.keys !== undefined) {
+    stdin.write(options.keys);
+  }
 
   try {
     // `_run` runs `init`, `run`, `catch` and `finally` as oclif does. It is protected,
@@ -90,8 +116,11 @@ export const runCommand = async (
     exitCode,
     /** Whether aio's launcher, with its own copy of oclif, would print the exit error. */
     launcherPrints,
+    /** What the command hands back to aio's launcher. */
     result,
-    stdout: stdout.read(),
-    stderr: stderr.read(),
+    stdout: stripVTControlCharacters(stdout.raw()),
+    stderr: stripVTControlCharacters(stderr.raw()),
+    rawStdout: stdout.raw(),
+    rawStderr: stderr.raw(),
   };
 };

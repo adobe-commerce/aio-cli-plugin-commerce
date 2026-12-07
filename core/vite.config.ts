@@ -15,15 +15,16 @@ import { defineConfig } from "vite-plus";
 export default defineConfig({
   pack: {
     dts: true,
-    // One module per source file, so each subpath export maps to one file in dist.
-    entry: ["./source/**/*.ts", "!./source/**/*.d.ts"],
+    entry: ["./source/index.ts", "./source/output.ts", "./source/project.ts"],
     failOnWarn: "ci-only",
     format: "esm",
     outDir: "./dist",
     platform: "node",
-    unbundle: true,
   },
   test: {
     dir: "./test",
+    // oclif's colorize reads FORCE_COLOR once, when it loads. With it set, a test turns colors
+    // off by removing it, or with NO_COLOR or AIO_DISABLE_THEME.
+    env: { FORCE_COLOR: "1" },
   },
 });

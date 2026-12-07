@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommandError, EXIT_CODES } from "@adobe/aio-cli-lib-commerce/errors";
+import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import * as v from "valibot";
 
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
@@ -50,7 +50,7 @@ export const normalizeBaseUrl = (value: string) => {
       code: "invalid-instance-url",
       message: "An instance must be an absolute base URL.",
       hint: "Pass --instance https://your-instance.example.com (not an ID or name).",
-      exitCode: EXIT_CODES.USAGE,
+      exit: "usage",
     });
   }
 
@@ -69,7 +69,7 @@ export const normalizeBaseUrl = (value: string) => {
       message:
         "The base URL must use HTTPS and exclude credentials, query, fragment and API endpoint paths.",
       hint: "Keep the installation or tenant prefix, but remove /graphql, /rest/... and /V1/... paths. HTTP is allowed only for loopback development.",
-      exitCode: EXIT_CODES.USAGE,
+      exit: "usage",
     });
   }
 
@@ -106,7 +106,7 @@ export const parseInstanceUrl = (value: string) => {
       code: "invalid-saas-host",
       message: `${hostname} is not a Commerce SaaS API host.`,
       hint: `Use ${saasUrlExample}, or <region>-qa, <region>-stage or <region>-sandbox in place of <region> outside production.`,
-      exitCode: EXIT_CODES.USAGE,
+      exit: "usage",
     });
   }
 
@@ -117,7 +117,7 @@ export const parseInstanceUrl = (value: string) => {
       code: "invalid-saas-tenant",
       message: "A SaaS base URL ends with the tenant id and nothing after it.",
       hint: `Use ${saasUrlExample}.`,
-      exitCode: EXIT_CODES.USAGE,
+      exit: "usage",
     });
   }
 

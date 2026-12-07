@@ -10,10 +10,18 @@
  * governing permissions and limitations under the License.
  */
 
-import { jsonSchema } from "@adobe/aio-cli-lib-commerce/json";
+import type { CommandError } from "@adobe/aio-cli-lib-commerce";
 import * as v from "valibot";
 
-const objectSchema = v.record(v.string(), jsonSchema);
+// A JSON value, as an error's details hold. type-fest names it, but the plugin doesn't depend on it.
+type JsonValue = NonNullable<CommandError["details"]>[string];
+
+// JSON.parse returns only JSON values, so its output needs no further check.
+const jsonTextSchema = v.pipe(
+  v.string(),
+  v.parseJson(),
+  v.custom<JsonValue>(() => true)
+);
 
 const graphErrorsSchema = v.looseObject({
   errors: v.pipe(v.array(v.unknown()), v.minLength(1)),
@@ -21,7 +29,7 @@ const graphErrorsSchema = v.looseObject({
 
 const graphResponseSchema = v.union([
   v.looseObject({
-    data: v.nullable(objectSchema),
+    data: v.nullable(v.looseObject({})),
     errors: v.optional(v.array(v.unknown())),
   }),
   graphErrorsSchema,
@@ -30,16 +38,13 @@ const graphResponseSchema = v.union([
 /**
  * Decode a response body as the server sent it, without masking anything.
  * The body is the parsed JSON, the text when it isn't JSON, or null when it is empty.
+ *
+ * @param text - The response body.
  */
 export const parseResponse = (text: string) => {
-  const parsed = v.safeParse(
-    v.pipe(v.string(), v.parseJson(), jsonSchema),
-    text
-  );
-
+  const parsed = v.safeParse(jsonTextSchema, text);
   const fallback = text === "" ? null : text;
-
-  const body = parsed.success ? parsed.output : fallback;
+  const body: JsonValue = parsed.success ? parsed.output : fallback;
 
   return {
     body,

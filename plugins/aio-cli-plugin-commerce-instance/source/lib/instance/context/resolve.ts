@@ -10,11 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommandError, EXIT_CODES } from "@adobe/aio-cli-lib-commerce/errors";
-import {
-  answerOrExit,
-  requireInput,
-} from "@adobe/aio-cli-lib-commerce/prompts";
+import { CommandError } from "@adobe/aio-cli-lib-commerce";
+import type { Output } from "@adobe/aio-cli-lib-commerce/output";
 import { autocomplete } from "@clack/prompts";
 
 import { getOrgId } from "#lib/auth/session";
@@ -41,7 +38,7 @@ const findTenant = async (
       message:
         "The base URL does not identify exactly one current-org CCM instance.",
       hint: "Use instance list to find an authorized SaaS base URL. CCM does not manage PaaS instances.",
-      exitCode: matches.length ? 1 : 3,
+      exit: matches.length > 0 ? "failed" : "not-found",
     });
   }
 
@@ -58,7 +55,7 @@ const findTenant = async (
       code: "instance-not-found",
       message: "The selected instance has been deprovisioned.",
       hint: "Select an existing instance with aio commerce instance use.",
-      exitCode: EXIT_CODES.NOT_FOUND,
+      exit: "not-found",
     });
   }
 
@@ -66,10 +63,10 @@ const findTenant = async (
 };
 
 /** Select an accessible managed instance without ever reusing the saved default. */
-export const selectInstance = async (session: Session) => {
+export const selectInstance = async (session: Session, output: Output) => {
   const orgId = getOrgId();
 
-  requireInput(session.prompts, "instance");
+  output.requireInputs({ instance: undefined });
 
   const client = createCommerceCloudManagerClient({ auth: session });
 
@@ -92,17 +89,18 @@ export const selectInstance = async (session: Session) => {
       code: "no-selectable-instance",
       message: "No accessible CCM instances have a base URL yet.",
       hint: "Use instance list or pass a PaaS base URL explicitly.",
-      exitCode: EXIT_CODES.NOT_FOUND,
+      exit: "not-found",
     });
   }
 
-  const baseUrl = answerOrExit(
-    await autocomplete({
-      message: "Select a Commerce instance",
-      options: choices,
-      input: session.prompts.output.stdin,
-      output: session.prompts.output.stdout,
-    })
+  const baseUrl = await output.ask(
+    "instance",
+    async (io) =>
+      await autocomplete({
+        ...io,
+        message: "Select a Commerce instance",
+        options: choices,
+      })
   );
 
   return {
@@ -115,7 +113,8 @@ export const selectInstance = async (session: Session) => {
 /** Resolve only explicit, global or interactive context, never falling back after a failure. */
 export const resolveInstance = async (
   explicit: string | undefined,
-  session: Session
+  session: Session,
+  output: Output
 ) => {
   const orgId = getOrgId();
 
@@ -125,7 +124,7 @@ export const resolveInstance = async (
       : { orgId, ...parseInstanceUrl(explicit) };
 
   if (selected === undefined) {
-    return await selectInstance(session);
+    return await selectInstance(session, output);
   }
 
   let tenant: Tenant | undefined;

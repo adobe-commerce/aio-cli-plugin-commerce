@@ -108,7 +108,7 @@ describe("instance URL parsing", () => {
     ["https://na1.api.commerce.adobe.com/tenant_1", "invalid-saas-tenant"],
   ])("refuses %s with %s", (value, code) => {
     expect(() => parseInstanceUrl(value)).toThrow(
-      expect.objectContaining({ code, exitCode: 2 })
+      expect.objectContaining({ code, exit: "usage" })
     );
   });
 });

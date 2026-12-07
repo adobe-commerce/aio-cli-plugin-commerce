@@ -13,18 +13,44 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { runCli } from "#test/fixtures/cli.test-utils";
+import { tenant } from "#test/fixtures/commerce-cloud-manager.fixture";
 
 describe("shared command runtime", () => {
-  it("sends human errors and details only to stderr", () => {
-    const result = runCli("list", [], { json: false, scenario: "forbidden" });
+  it("prints results for people on stdout, tab-separated off a terminal", () => {
+    const result = runCli("list", [], { json: false });
+
+    expect(result).toMatchObject({ code: 0, stderr: "" });
+
+    expect(result.stdout).toBe(
+      [
+        [
+          tenant.name,
+          tenant.state,
+          tenant.product,
+          tenant.serviceURLs.rest,
+        ].join("\t"),
+        "",
+      ].join("\n")
+    );
+  });
+
+  it("prints human errors only on stderr, without their details", () => {
+    const result = runCli("list", [], {
+      json: false,
+      routes: [
+        {
+          method: "get",
+          url: "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org",
+          responses: [{ status: 403, text: '{"reason":"detail-only-value"}' }],
+        },
+      ],
+    });
 
     expect(result).toMatchObject({ code: 1, stdout: "" });
 
-    expect(result.stderr).toContain("CCM rejected the request");
+    expect(result.stderr).toContain("403");
 
-    expect(result.stderr).toContain("Verify organization permissions");
-
-    expect(result.stderr).toContain('"status": 403');
+    expect(result.stderr).not.toContain("detail-only-value");
   });
 
   it("keeps ordinary JSON errors quiet and verbose diagnostics on stderr", () => {

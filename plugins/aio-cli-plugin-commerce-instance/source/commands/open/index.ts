@@ -23,10 +23,10 @@ export default class Open extends InstanceCommand<typeof Open> {
   static override flags = { ...instanceFlag };
 
   override async run() {
-    const { flags } = this;
+    const { flags, output } = this;
 
     const tenant = await requireTenant(
-      await resolveInstance(flags.instance, this.session),
+      await resolveInstance(flags.instance, this.session, output),
       this.session
     );
 
@@ -36,6 +36,8 @@ export default class Open extends InstanceCommand<typeof Open> {
       await open(url, { wait: false });
     }
 
-    return this.result({ url });
+    output.receipt(url, [["Opened", url]]);
+
+    return { url };
   }
 }

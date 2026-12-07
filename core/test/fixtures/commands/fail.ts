@@ -10,24 +10,27 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommerceCommand } from "#command";
-import { CommandError } from "#errors";
+import { CommandError, CommerceCommand } from "@adobe/aio-cli-lib-commerce";
 
-/** Fails with a command error, wrapped in another error, that carries a hint and details with secrets. */
+/** Fails with a command error, wrapped in another error, with rows, next steps and secret details. */
 export class Fail extends CommerceCommand<typeof Fail> {
+  static override id = "fail";
   static override enableJsonFlag = true;
   protected readonly failure = new Error("wrapped", {
     cause: new CommandError({
       code: "thing-missing",
-      exitCode: 3,
+      exit: "not-found",
       message: "No thing t-1.",
       hint: "Create it first.",
+      rows: [["Thing", "t-1"]],
+      next: [
+        { label: "Create it with", command: ["aio", "thing", "create", "t 1"] },
+      ],
       details: {
-        id: "t-1",
+        id: "detail-only-value",
         token: "secret-token",
         headers: { Authorization: "Bearer header-token" },
         log: ["sent Bearer text-token"],
-        gone: undefined,
       },
     }),
   });

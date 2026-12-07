@@ -21,17 +21,27 @@
   ],
   "type": "module",
   "imports": {
-    "#*": "./source/*.ts",
+    "#lib/*": "./source/lib/*.ts",
     "#test/*": "./test/*.ts"
   },
   "exports": {
-    "./*": "./source/*.ts"
+    ".": "./source/index.ts",
+    "./output": "./source/output.ts",
+    "./project": "./source/project.ts"
   },
   "publishConfig": {
     "exports": {
-      "./*": {
-        "types": "./dist/*.d.mts",
-        "default": "./dist/*.mjs"
+      ".": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "./output": {
+        "types": "./dist/output.d.mts",
+        "default": "./dist/output.mjs"
+      },
+      "./project": {
+        "types": "./dist/project.d.mts",
+        "default": "./dist/project.mjs"
       }
     },
     "access": "public"
@@ -42,17 +52,26 @@
     "test": "vp test run"
   },
   "dependencies": {
+    "@adobe/aio-commerce-lib-core": "^1.5.0-alpha-20261204160819",
+    "@adobe/aio-lib-core-config": "catalog:",
     "@adobe/aio-lib-ims": "catalog:",
     "@clack/prompts": "catalog:",
+    "@npmcli/package-json": "^8.0.1",
     "@oclif/core": "catalog:",
     "fast-wrap-ansi": "catalog:",
+    "local-pkg": "^2.0.0",
+    "package-manager-detector": "^1.10.0",
+    "semver": "^7.8.6",
     "tslog": "catalog:",
-    "valibot": "catalog:"
+    "type-fest": "^6.0.3",
+    "valibot": "catalog:",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "@adobe/aio-lib-core-config": "catalog:",
     "@aio-cli-plugin-commerce/config-typescript": "workspace:*",
     "@types/node": "catalog:",
+    "@types/npmcli__package-json": "^4.0.4",
+    "@types/semver": "^7.8.0",
     "publint": "^0.3.25",
     "vite-plus": "catalog:"
   },

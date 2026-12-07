@@ -13,18 +13,15 @@
 import config from "@adobe/aio-lib-core-config";
 import { describe, expect, it } from "vite-plus/test";
 
-import { resolveInstance, selectInstance } from "#lib/instance/context/resolve";
 import {
   getInstance,
   readInstance,
   setInstance,
 } from "#lib/instance/context/store";
+import { parseInstanceUrl } from "#lib/instance/context/url";
 import { runCli, runScenario } from "#test/fixtures/cli.test-utils";
 import type { Scenario } from "#test/fixtures/cli.test-utils";
 import { tenant } from "#test/fixtures/commerce-cloud-manager.fixture";
-import { createTestSession } from "#test/fixtures/session.test-utils";
-
-const session = createTestSession();
 
 const listing = "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org";
 
@@ -111,22 +108,29 @@ describe("instance resolution", () => {
     }
   );
 
-  it("does not fall back when a stored default belongs to another org", async () => {
+  it("does not fall back when a stored default belongs to another org", () => {
     setInstance("https://store.example.com");
 
     config.set("console.org.code", "another@AdobeOrg");
 
     expect(readInstance()?.orgId).toBe("org@AdobeOrg");
 
-    await expect(resolveInstance(undefined, session)).rejects.toMatchObject({
-      code: "org-mismatch",
+    expect(runCli("get", [])).toMatchObject({
+      code: 1,
+      output: { error: { code: "org-mismatch" } },
+      requests: "",
     });
 
-    await expect(
-      resolveInstance("https://explicit.example.com", session)
-    ).resolves.toMatchObject({
-      baseUrl: "https://explicit.example.com",
-      orgId: "another@AdobeOrg",
+    expect(
+      runCli("use", ["--instance", "https://explicit.example.com", "--dry-run"])
+    ).toMatchObject({
+      code: 0,
+      output: {
+        target: {
+          org: "another@AdobeOrg",
+          instance: { baseUrl: "https://explicit.example.com" },
+        },
+      },
     });
   });
 
@@ -141,11 +145,10 @@ describe("instance resolution", () => {
     "https://shop.example.com/tenant%252fV1/products",
   ])(
     "rejects API endpoint URLs from explicit and saved context: %s",
-    async (baseUrl) => {
-      await expect(resolveInstance(baseUrl, session)).rejects.toMatchObject({
-        code: "invalid-instance-url",
-        exitCode: 2,
-      });
+    (baseUrl) => {
+      expect(() => parseInstanceUrl(baseUrl)).toThrow(
+        expect.objectContaining({ code: "invalid-instance-url", exit: "usage" })
+      );
 
       config.set("commerce.instance", {
         orgId: "org@AdobeOrg",
@@ -158,14 +161,6 @@ describe("instance resolution", () => {
       );
     }
   );
-
-  it("never prompts for an absent target outside a TTY, even with a previous default", async () => {
-    setInstance("https://store.example.com");
-
-    await expect(selectInstance(session)).rejects.toMatchObject({
-      code: "missing-input",
-    });
-  });
 });
 
 describe.each(scenarios)("$name", (scenario) => {

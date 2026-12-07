@@ -89,34 +89,61 @@ importers:
 
   core:
     dependencies:
+      '@adobe/aio-commerce-lib-core':
+        specifier: ^1.5.0-alpha-20261204160819
+        version: 1.5.0-alpha-20261204160819(typescript@7.0.2)
+      '@adobe/aio-lib-core-config':
+        specifier: 'catalog:'
+        version: 5.0.1
       '@adobe/aio-lib-ims':
         specifier: 'catalog:'
         version: 8.1.2
       '@clack/prompts':
         specifier: 'catalog:'
         version: 1.9.0
+      '@npmcli/package-json':
+        specifier: ^8.0.1
+        version: 8.0.1
       '@oclif/core':
         specifier: 'catalog:'
         version: 4.14.0
       fast-wrap-ansi:
         specifier: 'catalog:'
         version: 0.2.2
+      local-pkg:
+        specifier: ^2.0.0
+        version: 2.0.0
+      package-manager-detector:
+        specifier: ^1.10.0
+        version: 1.10.0
+      semver:
+        specifier: ^7.8.6
+        version: 7.8.6
       tslog:
         specifier: 'catalog:'
         version: 5.5.0
+      type-fest:
+        specifier: ^6.0.3
+        version: 6.0.3
       valibot:
         specifier: 'catalog:'
         version: 1.5.0(typescript@7.0.2)
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
     devDependencies:
-      '@adobe/aio-lib-core-config':
-        specifier: 'catalog:'
-        version: 5.0.1
       '@aio-cli-plugin-commerce/config-typescript':
         specifier: workspace:*
         version: link:../configs/typescript
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.4
+      '@types/npmcli__package-json':
+        specifier: ^4.0.4
+        version: 4.0.4
+      '@types/semver':
+        specifier: ^7.8.0
+        version: 7.8.0
       publint:
         specifier: ^0.3.25
         version: 0.3.25
@@ -293,7 +320,7 @@ packages:
     hasBin: true
 
   '@adobe/aio-commerce-lib-core@1.5.0-alpha-20261204160819':
-    resolution: {integrity: sha512-1hJLmtRWxeE3c3/baMRDBj5EVLyVGSkMC7U3vQNLS0RmUeTvh3YjFTlTpb1sjDqAXs4EZqDV1jLBGOCS+oMbzw==}
+    resolution: {integrity: sha512-1hJLmtRWxeE3c3/baMRDBj5EVLyVGSkMC7U3vQNLS0RmUeTvh3YjFTlTpb1sjDqAXs4EZqDV1jLBGOCS+oMbzw==, tarball: https://artifactory.corp.adobe.com/artifactory/api/npm/npm-adobe-release/@adobe/aio-commerce-lib-core/-/@adobe/aio-commerce-lib-core-1.5.0-alpha-20261204160819.tgz}
     engines: {node: '>=22 <=26'}
 
   '@adobe/aio-lib-console@5.8.0':
@@ -1872,8 +1899,14 @@ packages:
   '@types/node@24.19.4':
     resolution: {integrity: sha512-s04odlR3ksJrLu7QLi+pddkWLD0RmSbcP9KuWn2/ozQKAp/YgwBC/6x9kJj8yAzZnGPfxePm7zm7nysVPCRagw==}
 
+  '@types/npmcli__package-json@4.0.4':
+    resolution: {integrity: sha512-6QjlFUSHBmZJWuC08bz1ZCx6tm4t+7+OJXAdvM6tL2pI7n6Bh5SIp/YxQvnOLFf8MzCXs2ijyFgrzaiu1UFBGA==}
+
   '@types/ramda@0.30.2':
     resolution: {integrity: sha512-PyzHvjCalm2BRYjAU6nIB3TprYwMNOUY/7P/N8bSzp9W/yM2YrtGtAnnVtaCNSeOZ8DzKyFDvaqQs7LnWwwmBA==}
+
+  '@types/semver@7.8.0':
+    resolution: {integrity: sha512-1mAINjtQCXXeLkJ9ehXkwOcBpqtLxiVtKhpUf83DdRNdQKV0iXZpaHYqRr7nj+wvxuJzoAmAwXI+sCNMv1CzLQ==}
 
   '@types/set-cookie-parser@2.4.10':
     resolution: {integrity: sha512-GGmQVGpQWUe5qglJozEjZV/5dyxbOOZ0LHe/lqyWssB88Y4svNfst0uqBVscdDeIKl5Jy5+aPSvy7mI9tYRguw==}
@@ -6003,9 +6036,13 @@ snapshots:
     dependencies:
       undici-types: 7.24.6
 
+  '@types/npmcli__package-json@4.0.4': {}
+
   '@types/ramda@0.30.2':
     dependencies:
       types-ramda: 0.30.1
+
+  '@types/semver@7.8.0': {}
 
   '@types/set-cookie-parser@2.4.10':
     dependencies:

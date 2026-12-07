@@ -1,0 +1,179 @@
+/*
+ * Copyright 2026 Adobe. All rights reserved.
+ * This file is licensed to you under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License. You may obtain a copy
+ * of the License at http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTATIONS
+ * OF ANY KIND, either express or implied. See the License for the specific language
+ * governing permissions and limitations under the License.
+ */
+
+import timers from "node:timers/promises";
+import { format } from "node:util";
+
+import { stringifyError } from "@adobe/aio-commerce-lib-core/error";
+import ims from "@adobe/aio-lib-ims";
+import * as v from "valibot";
+
+import { CommandError } from "#lib/errors";
+import type { OutputStream } from "#lib/output";
+
+// The name of aio's CLI IMS context, the one `aio login` fills.
+const CLI_CONTEXT = "cli";
+
+// The code of the error `@adobe/aio-lib-ims-oauth` throws when a login would open a browser in CI.
+const CI_LOGIN_ERROR = "IMSOAUTHCLI_LOGIN_CI_ERROR";
+
+// aio-lib-ims uses a token only while it has more than 10 minutes left.
+const MIN_TOKEN_LIFE_MS = 600_000;
+
+const tokenSchema = v.object({
+  token: v.string(),
+  expiry: v.union([v.number(), v.string()]),
+});
+
+const contextSchema = v.object({
+  data: v.optional(
+    v.object({
+      access_token: v.optional(tokenSchema),
+      refresh_token: v.optional(tokenSchema),
+    })
+  ),
+});
+
+const errorCodeSchema = v.object({ code: v.literal(CI_LOGIN_ERROR) });
+
+// Whether aio-lib-ims can give a token for the context without a new login.
+const hasUsableToken = async (contextName: string) => {
+  const parsed = v.safeParse(contextSchema, await ims.context.get(contextName));
+
+  const data = parsed.success ? parsed.output.data : undefined;
+
+  return [data?.access_token, data?.refresh_token].some(
+    (token) =>
+      token !== undefined &&
+      Number(token.expiry) > Date.now() + MIN_TOKEN_LIFE_MS
+  );
+};
+
+// aio's browser login prints its progress with `console.log`, which would land in stdout and break `--json`.
+const withConsoleLogOn = async <T>(
+  stream: OutputStream,
+  read: () => Promise<T>
+) => {
+  const { log } = console;
+
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- console.log's signature.
+  console.log = (...items: unknown[]) => {
+    stream.write(`${format(...items)}\n`);
+  };
+
+  try {
+    return await read();
+  } finally {
+    console.log = log;
+  }
+};
+
+const withTimeout = async <T>(read: Promise<T>, timeoutMs: number) => {
+  const controller = new AbortController();
+
+  const timeout = timers
+    .setTimeout(timeoutMs, undefined, { signal: controller.signal })
+    .then(() => {
+      throw new Error(`No token after ${timeoutMs / 1000} seconds.`);
+    });
+
+  try {
+    return await Promise.race([read, timeout]);
+  } finally {
+    // The race handles the rejection this causes.
+    controller.abort();
+  }
+};
+
+const notLoggedIn = (message: string, cause?: unknown) => {
+  const ci = (process.env.CI ?? "") !== "";
+
+  return new CommandError(
+    {
+      code: "not-logged-in",
+      message,
+      hint: ci
+        ? "Put a server-to-server token in aio's cli context before this step, for example with the oauth_sts step of adobe/aio-apps-action."
+        : undefined,
+      next: ci
+        ? []
+        : [
+            {
+              label: "Log in, then run the command again",
+              command: ["aio", "login"],
+            },
+          ],
+    },
+    { cause }
+  );
+};
+
+/** What {@link readToken} needs from the command and the caller. */
+interface TokenRead {
+  /** Where aio's browser login prints, the command's stderr. */
+  stderr: OutputStream;
+  /** Whether the command can prompt, which a browser login needs too. */
+  interactive: boolean;
+  /** `false` fails with `not-logged-in` instead of starting aio's browser login. */
+  login?: boolean;
+  /** How long the read may take, for a process that can't answer a login. */
+  timeoutMs?: number;
+}
+
+/**
+ * Reads the user's access token from aio's login: the current IMS context, else `cli`, renewed by
+ * aio-lib-ims when it expires. With no usable login, a terminal gets aio's browser login, as
+ * `aio app deploy` does, unless `login` is `false`.
+ *
+ * @param read - The command's stderr and whether it can prompt, and the caller's options.
+ *
+ * @throws {CommandError} `not-logged-in` when no token can be read without a login that can't run.
+ */
+export const readToken = async ({
+  stderr,
+  interactive,
+  login = true,
+  timeoutMs,
+}: TokenRead) => {
+  const current = v.parse(
+    v.optional(v.string()),
+    await ims.context.getCurrent()
+  );
+
+  const contextName =
+    current === undefined || current === "" ? CLI_CONTEXT : current;
+
+  if (contextName === CLI_CONTEXT && !(await hasUsableToken(contextName))) {
+    if (!(login && interactive)) {
+      throw notLoggedIn("aio is not logged in.");
+    }
+
+    // aio's browser login runs only for a context with this setting, which `aio app deploy` sets too.
+    await ims.context.setCli?.({ "cli.bare-output": true }, false);
+  }
+
+  const token = withConsoleLogOn(stderr, async () =>
+    v.parse(v.string(), await ims.getToken(contextName, {}))
+  );
+
+  try {
+    return timeoutMs === undefined
+      ? await token
+      : await withTimeout(token, timeoutMs);
+  } catch (error) {
+    const reason = v.is(errorCodeSchema, error)
+      ? "aio can't open a browser to log in in CI."
+      : stringifyError(error);
+
+    throw notLoggedIn(`aio could not get an access token. ${reason}`, error);
+  }
+};

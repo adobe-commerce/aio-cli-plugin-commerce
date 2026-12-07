@@ -75,13 +75,13 @@ aio commerce instance delete --instance https://na1.api.commerce.adobe.com/NF6nR
 
 Creation supports `--name`, `--product`, `--type sandbox|production`, `--region`, `--data-pack`, `--description`, `--follow`, `--timeout`, and `--dry-run`. The default product is `COMMERCE_AS_A_CLOUD_SERVICE`; `COMMERCE_OPTIMIZER` is also supported. Product/type/region/data-pack compatibility is validated against current metadata. Missing name, type, or region can be prompted only under the interaction conditions above; all must be supplied otherwise. `-y` accepts a confirmation, never missing input.
 
-Deletion confirms the organization, canonical tenant ID, and name. Automation must pass `--yes`; it bypasses confirmation, not authorization or protection rules. Project-owned instances cannot be deleted with this standalone command.
+Deletion asks to confirm the instance's name and base URL, No by default; a No exits 130 and changes nothing. Automation must pass `--yes`; it bypasses confirmation, not authorization or protection rules. Project-owned instances cannot be deleted with this standalone command.
 
 Without `--follow`, acceptance does not mean the operation is complete. Creation follows until `READY`; deletion follows until deprovisioning or the exact previously authorized resource disappears after accepted deletion. `get --follow` observes the selected tenant's status without submitting a mutation. The default timeout is `5m`; units are `ms`, `s`, `m`, and `h`. `--timeout` requires `--follow`.
 
-A timeout stops observation, not the server operation. It returns the latest instance, `completed: false`, `timedOut: true`, and a resume hint, with exit 4 rather than an error envelope. If provisioning has not advertised a URL yet, use `list --json` to locate the reported canonical ID and retrieve its URL before resuming `get --follow`. Never resubmit creation merely because observation timed out.
+A timeout stops observation, not the server operation. It returns the latest instance, `completed: false` and `timedOut: true`, with exit 4 rather than an error envelope. Outside `--json`, stderr names the command that continues following. If provisioning has not advertised a URL yet, use `list --json` to locate the reported canonical ID and retrieve its URL before resuming `get --follow`. Never resubmit creation merely because observation timed out.
 
-Following redraws the current state and last-check time on a terminal. Without a terminal, it prints state changes and a heartbeat every 30 seconds; JSON prints only the final document. Transient poll reads retry up to three consecutive times, respecting bounded `Retry-After` delays; other failures stop immediately. No mutation is retried. Ctrl-C while following exits 130 and reports the exact tenant identity on stderr; at a prompt, it exits 130 without an error.
+Following redraws the current state and last-check time on a terminal. Without a terminal, it prints state changes and a heartbeat after 30 quiet seconds. Progress goes to stderr; under `--json` there is none, and stdout holds only the final document. Transient poll reads retry up to three consecutive times, respecting bounded `Retry-After` delays; other failures stop immediately. No mutation is retried. Ctrl-C while following exits 130 and names the tenant ID and the command that continues on stderr; at a prompt, it exits 130 without an error.
 
 Creation and deletion never change the saved default. Pending instances without a base URL can be observed through `list`; IDs are reported but are not selectors. After deleting a saved instance, replace its stale default with `use`.
 
@@ -91,7 +91,7 @@ CCM discovery, creation, deletion, and resource details apply to managed SaaS in
 
 `open` supports ready Adobe Commerce as a Cloud Service instances advertising Commerce Admin. It does not substitute Optimizer Studio, Admin Console, or a guessed PaaS admin URL.
 
-`doctor` uses a read-only storefront GraphQL `storeConfig` query (`__typename` for Optimizer), REST store-configuration, and unauthenticated HEAD probes against advertised admin endpoints. Admin redirects are reported as reachable without following them; this is not an authenticated Admin authorization check. SaaS probes require matching advertised capabilities. Unsupported product capabilities and the unavailable public assets-health API are explicitly reported as `unsupported`, not as passed health checks. Supported checks that fail make the command fail. No guest carts, configuration changes, repairs, or internal health APIs are used.
+`doctor` uses a read-only storefront GraphQL `storeConfig` query (`__typename` for Optimizer), REST store-configuration, and unauthenticated HEAD probes against advertised admin endpoints. Admin redirects are reported as reachable without following them; this is not an authenticated Admin authorization check. SaaS probes require matching advertised capabilities. Unsupported product capabilities and the unavailable public assets-health API are reported as `skipped`, with the reason as the check's `message`, not as passed health checks. A failed check makes the command exit 1, and `--json` still prints the checks. No guest carts, configuration changes, repairs, or internal health APIs are used.
 
 ## Automation and output
 
@@ -113,9 +113,9 @@ JSON errors have a stable envelope; optional `details` carry sanitized response 
 }
 ```
 
-Exit codes: `0` success, `1` operational/authentication/remote failure, `2` usage or missing required input, `3` not found, `4` follow timeout or not ready, `130` interruption. A single status read that is still pending exits 0. `where` reports missing selection with a successful `not-selected` result. An empty successful listing is distinct from an API error.
+Exit codes: `0` success, `1` operational/authentication/remote failure, `2` usage or missing required input, `3` not found, `4` follow timeout, `130` interruption. A single status read that is still pending exits 0, and `open` on an instance that isn't ready exits 1. `where` reports missing selection with a successful `not-selected` result. An empty successful listing is distinct from an API error.
 
-Native oclif JSON output contains one document on stdout. Human errors and sanitized details go only to stderr. `--verbose` or `DEBUG` enables masked tslog diagnostics on stderr. The interruption identity is a control record on stderr even without verbose diagnostics.
+Native oclif JSON output contains one document on stdout. Without `--json`, results go to stdout as rows or a table (tab-separated off a terminal), and human errors go to stderr without their `details`. `--verbose` or `DEBUG` enables masked tslog diagnostics on stderr.
 
 `--dry-run` on `use`, `create` and `delete` runs the real command's authentication, resolution and validation checks, then stops before mutation or context writes. Previews are not guarantees of server acceptance or permissions.
 
@@ -138,7 +138,7 @@ All previews return this shape; an unassigned or unmanaged ID/name is `null`. Lo
 
 ### Error codes
 
-CLI-owned codes are kebab-case. Explicit service codes pass through unchanged; otherwise CCM HTTP failures use `ccm-<status>`.
+CLI-owned codes are kebab-case. CCM HTTP failures use `ccm-<status>`; the service's own code and message, else the HTTP status, are in `details.service`. `retryable` is true only for a read that failed with 429, a 5xx or a network error, and `retryAfterMs` carries `Retry-After`.
 
 | Area | Codes |
 | --- | --- |
@@ -146,8 +146,8 @@ CLI-owned codes are kebab-case. Explicit service codes pass through unchanged; o
 | Authentication | `not-logged-in`, `login-env-mismatch` |
 | Discovery and navigation | `instance-not-found`, `ambiguous-instance`, `instance-forbidden`, `admin-unsupported`, `instance-not-ready` |
 | CCM transport | `ccm-unreachable`, `ccm-<status>`, `invalid-ccm-response`, `ccm-org-mismatch`, `ccm-target-mismatch` |
-| Lifecycle | `invalid-product`, `invalid-create-input`, `invalid-data-pack`, `no-available-values`, `project-owned-instance`, `operation-failed`, `follow-cancelled` |
-| Diagnostics | `invalid-request`, `commerce-unreachable`, `commerce-http-error`, `invalid-graphql-response`, `graphql-error`, `invalid-checks`, `doctor-failed`, `unexpected-error` |
+| Lifecycle | `invalid-product`, `invalid-create-input`, `invalid-data-pack`, `no-available-values`, `project-owned-instance`, `operation-failed` |
+| Diagnostics | `invalid-request`, `commerce-unreachable`, `commerce-http-error`, `invalid-graphql-response`, `graphql-error`, `invalid-checks`, `unexpected-error` |
 
 ### Retained policy decisions
 

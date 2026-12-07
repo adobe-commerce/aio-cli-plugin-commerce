@@ -12,142 +12,177 @@
 
 import timers from "node:timers/promises";
 
-import { CommandError, EXIT_CODES } from "@adobe/aio-cli-lib-commerce/errors";
+import { CommandError } from "@adobe/aio-cli-lib-commerce";
+import type { FollowOperation } from "@adobe/aio-cli-lib-commerce";
+import { HTTPError } from "ky";
 
 import type { CommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
+import { tenantBaseUrl } from "#lib/instance/context/url";
 
-const isComplete = (operation: "create" | "delete" | "status", state: string) =>
+/** What the command waits for: a creation, a deletion, or any end state. */
+type Operation = "create" | "delete" | "status";
+
+const RETRY_LIMIT = 3;
+const POLL_INTERVAL_MS = 5000;
+const MAX_RETRY_DELAY_MS = 30_000;
+
+const ACTIVITIES = {
+  create: "creating",
+  delete: "deleting",
+  status: "following",
+} as const;
+
+/**
+ * Whether the operation reached its end in this state.
+ *
+ * @param operation - What the command waits for.
+ * @param state - The instance's CCM state.
+ */
+export const isComplete = (operation: Operation, state: string) =>
   operation === "delete"
     ? state === "DEPROVISIONED"
     : state === "READY" ||
       (operation === "status" && state === "DEPROVISIONED");
 
-/** Observe exact tenant identity; only accepted deletion permits a 404 completion. */
-export const waitForTenant = async (
+const failed = (instance: Tenant) =>
+  new CommandError({
+    code: "operation-failed",
+    message: `The operation on ${instance.name} failed.`,
+    hint: "Check this instance before you try again.",
+    rows: [
+      ["Instance", instance.name],
+      ["ID", instance.tenantId],
+      ["State", instance.state],
+    ],
+    details: {
+      instance: {
+        tenantId: instance.tenantId,
+        name: instance.name,
+        state: instance.state,
+      },
+    },
+  });
+
+// CCM answers 404 for an instance it has finished deleting.
+const isGone = (error: CommandError) =>
+  error.cause instanceof HTTPError && error.cause.response.status === 404;
+
+/**
+ * The follow of an instance's CCM operation: it reads the instance until the operation ends,
+ * retries a read that may pass later up to three times in a row, and fails when the instance
+ * reaches `ERROR`. Only a deletion counts a 404 as the end.
+ *
+ * @param client - The CCM client.
+ * @param initial - The instance as the command last read it.
+ * @param options - What the command waits for, and the base URL it was given.
+ */
+export const followTenant = (
   client: CommerceCloudManagerClient,
   initial: Tenant,
-  options: {
-    operation: "create" | "delete" | "status";
-    timeoutMs: number;
-    signal?: AbortSignal;
-    intervalMs?: number;
-    onCheck?: (instance: Tenant, retry?: number) => void;
-  }
+  options: { operation: Operation; baseUrl?: string }
 ) => {
-  const deadline = new AbortController();
+  const { operation } = options;
+  const baseUrl = options.baseUrl ?? tenantBaseUrl(initial);
 
-  const timer = setTimeout(() => {
-    deadline.abort();
-  }, options.timeoutMs);
-
-  const signal = options.signal
-    ? AbortSignal.any([options.signal, deadline.signal])
-    : deadline.signal;
-
-  let latest = initial;
-  let retries = 0;
-
-  const observe: () => Promise<{
-    instance: Tenant;
-    completed: boolean;
-    timedOut: boolean;
-  }> = async () => {
-    signal.throwIfAborted();
+  // Read once, retrying what may pass later. A deleted instance reads as DEPROVISIONED.
+  const read: (
+    latest: Tenant,
+    control: Parameters<FollowOperation<Tenant>["poll"]>[0],
+    attempt?: number
+  ) => Promise<Tenant> = async (latest, control, attempt = 0) => {
+    const { signal, retrying } = control;
 
     try {
-      latest = await client.getTenant(
+      return await client.getTenant(
         { ownerId: initial.ownerId, tenantId: initial.tenantId },
         { signal }
       );
-
-      retries = 0;
     } catch (error) {
-      if (signal.aborted) {
-        throw error;
+      if (
+        operation === "delete" &&
+        error instanceof CommandError &&
+        isGone(error)
+      ) {
+        return { ...latest, state: "DEPROVISIONED" };
       }
 
       if (
-        options.operation === "delete" &&
-        error instanceof CommandError &&
-        error.status === 404
+        !(error instanceof CommandError) ||
+        !error.retryable ||
+        attempt >= RETRY_LIMIT ||
+        signal.aborted
       ) {
-        latest = { ...latest, state: "DEPROVISIONED" };
-      } else if (
-        error instanceof CommandError &&
-        error.retryable &&
-        retries < 3
-      ) {
-        retries += 1;
-
-        options.onCheck?.(latest, retries);
-
-        await timers.setTimeout(
-          Math.min(error.retryAfterMs ?? 1000 * 2 ** (retries - 1), 30_000),
-          undefined,
-          { signal }
-        );
-
-        return await observe();
-      } else {
         throw error;
       }
-    }
 
-    options.onCheck?.(latest);
-
-    if (latest.state === "ERROR") {
-      throw new CommandError({
-        code: "operation-failed",
-        message: "The instance operation failed.",
-        hint: "Inspect this exact instance before retrying.",
-        details: { instance: latest },
+      retrying({
+        reason: error.message.replace(/\.$/u, ""),
+        attempt: attempt + 1,
+        limit: RETRY_LIMIT,
       });
+
+      await timers.setTimeout(
+        Math.min(error.retryAfterMs ?? 1000 * 2 ** attempt, MAX_RETRY_DELAY_MS),
+        undefined,
+        { signal }
+      );
+
+      return await read(latest, control, attempt + 1);
     }
-
-    if (isComplete(options.operation, latest.state)) {
-      return { instance: latest, completed: true, timedOut: false };
-    }
-
-    await timers.setTimeout(options.intervalMs ?? 5000, undefined, { signal });
-
-    return await observe();
   };
 
-  try {
-    if (options.operation !== "delete" && initial.state === "ERROR") {
-      throw new CommandError({
-        code: "operation-failed",
-        message: "The instance operation failed.",
-        hint: "Inspect this exact instance before retrying.",
-        details: { instance: initial },
-      });
-    }
+  const operationFollow: FollowOperation<Tenant> = {
+    id: initial.tenantId,
+    initial,
+    activity: `${ACTIVITIES[operation]} ${initial.name}`,
+    describe: (tenant) => [
+      `${tenant.name} (${tenant.tenantId}) is ${tenant.state}.`,
+    ],
+    resume:
+      baseUrl === undefined
+        ? ["aio", "commerce", "instance", "list"]
+        : [
+            "aio",
+            "commerce",
+            "instance",
+            "get",
+            "--instance",
+            baseUrl,
+            "--follow",
+          ],
+    async *poll(control) {
+      if (operation !== "delete" && initial.state === "ERROR") {
+        throw failed(initial);
+      }
 
-    if (
-      options.operation !== "delete" &&
-      isComplete(options.operation, initial.state)
-    ) {
-      return { instance: initial, completed: true, timedOut: false };
-    }
+      if (operation !== "delete" && isComplete(operation, initial.state)) {
+        return;
+      }
 
-    return await observe();
-  } catch (error) {
-    if (options.signal?.aborted === true) {
-      throw new CommandError({
-        code: "follow-cancelled",
-        message: `Stopped following ${latest.tenantId}. The operation keeps going.`,
-        exitCode: EXIT_CODES.INTERRUPTED,
-        details: { instance: latest },
-      });
-    }
+      let latest = initial;
 
-    if (deadline.signal.aborted) {
-      return { instance: latest, completed: false, timedOut: true };
-    }
+      for (;;) {
+        // oxlint-disable-next-line no-await-in-loop -- Each read waits for the one before it.
+        latest = await read(latest, control);
 
-    throw error;
-  } finally {
-    clearTimeout(timer);
-  }
+        yield latest;
+
+        if (latest.state === "ERROR") {
+          throw failed(latest);
+        }
+
+        if (isComplete(operation, latest.state)) {
+          return;
+        }
+
+        // oxlint-disable-next-line no-await-in-loop -- Each read waits for the one before it.
+        await timers.setTimeout(POLL_INTERVAL_MS, undefined, {
+          signal: control.signal,
+        });
+      }
+    },
+  };
+
+  return operationFollow;
 };

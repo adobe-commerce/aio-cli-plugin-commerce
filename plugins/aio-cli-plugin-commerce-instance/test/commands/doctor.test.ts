@@ -79,8 +79,8 @@ describe("doctor command", () => {
         checks: [
           { name: "graphql", status: "passed" },
           { name: "rest", status: "passed" },
-          { name: "admin", status: "unsupported" },
-          { name: "assets", status: "unsupported" },
+          { name: "admin", status: "skipped" },
+          { name: "assets", status: "skipped" },
         ],
       },
     });
@@ -138,17 +138,12 @@ describe("doctor command", () => {
     ).toMatchObject({
       code: 1,
       output: {
-        error: {
-          code: "doctor-failed",
-          details: {
-            checks: [
-              { status: "failed" },
-              { status: "unsupported" },
-              { status: "unsupported" },
-              { status: "unsupported" },
-            ],
-          },
-        },
+        checks: [
+          { name: "graphql", status: "failed" },
+          { name: "rest", status: "skipped" },
+          { name: "admin", status: "skipped" },
+          { name: "assets", status: "skipped" },
+        ],
       },
     });
   });

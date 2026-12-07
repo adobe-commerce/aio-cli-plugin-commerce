@@ -10,7 +10,6 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommandError } from "@adobe/aio-cli-lib-commerce/errors";
 import { Flags } from "@oclif/core";
 
 import { parseChecks, runDoctor } from "#commands/doctor/checks";
@@ -30,25 +29,20 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
   };
 
   override async run() {
-    const { flags } = this;
+    const { flags, output } = this;
     const checks = parseChecks(flags.checks);
 
-    const target = await resolveInstance(flags.instance, this.session);
+    const target = await resolveInstance(flags.instance, this.session, output);
 
     const result = await runDoctor(
       { ...target, session: this.session },
       checks
     );
 
-    if (result.checks.some((check) => check.status === "failed")) {
-      throw new CommandError({
-        code: "doctor-failed",
-        message: "One or more doctor checks failed.",
-        hint: "Review the check diagnostics and remediation.",
-        details: result,
-      });
-    }
+    output.checks(result.checks);
 
-    return this.result(result);
+    return result.checks.some((check) => check.status === "failed")
+      ? this.failWith(result)
+      : result;
   }
 }

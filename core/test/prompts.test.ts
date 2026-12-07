@@ -10,80 +10,171 @@
  * governing permissions and limitations under the License.
  */
 
-import { PassThrough } from "node:stream";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { CANCEL_SYMBOL } from "@clack/prompts";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { Careless } from "#test/fixtures/commands/careless";
+import { Create } from "#test/fixtures/commands/create";
+import { Remove } from "#test/fixtures/commands/remove";
+import { runCommand } from "#test/fixtures/run-command";
 
-import { createLog } from "#output/log";
-import {
-  answerOrExit,
-  canPrompt,
-  requireConfirmation,
-  requireInput,
-} from "#prompts";
-import { collect } from "#test/fixtures/run-command";
-
-const contextFor = (options: {
-  stdin: boolean;
-  stdout: boolean;
-  json: boolean;
-  ci: boolean;
-}) => {
-  vi.stubEnv("CI", options.ci ? "true" : "");
-
-  const stdout = collect(options.stdout).stream;
-  const stderr = collect().stream;
-
-  return {
-    json: options.json,
-    output: {
-      stdin: Object.assign(new PassThrough(), { isTTY: options.stdin }),
-      stdout,
-      stderr,
-      log: createLog(stdout),
-      stderrLog: createLog(stderr),
-    },
-  };
-};
+const ENTER = "\r";
+const CTRL_C = "\u0003";
 
 describe("prompts", () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
+  beforeEach(() => {
+    vi.stubEnv("CI", undefined);
+
+    return () => {
+      vi.unstubAllEnvs();
+    };
   });
 
-  it.each([
-    [{ stdin: true, stdout: true, json: false, ci: false }, true],
-    [{ stdin: false, stdout: true, json: false, ci: false }, false],
-    [{ stdin: true, stdout: false, json: false, ci: false }, false],
-    [{ stdin: true, stdout: true, json: true, ci: false }, false],
-    [{ stdin: true, stdout: true, json: false, ci: true }, false],
-  ])("allows a prompt for %j: %s", (options, expected) => {
-    expect(canPrompt(contextFor(options))).toBe(expected);
-  });
+  describe("confirm", () => {
+    it.each([
+      ["no terminal", [], {}],
+      ["--json", ["--json"], { terminal: true }],
+    ])(
+      "asks for --yes or --dry-run with exit 2 with %s",
+      async (_case, argv: string[], options) => {
+        const run = await runCommand(Remove, ["--json", ...argv], options);
 
-  it("asks for the flag or -y with exit 2 when it can't prompt", () => {
-    const context = contextFor({
-      stdin: false,
-      stdout: false,
-      json: false,
-      ci: false,
+        expect(run.exitCode).toBe(2);
+
+        expect(JSON.parse(run.stdout)).toMatchObject({
+          error: {
+            code: "confirmation-required",
+            next: [
+              { argv: ["aio", "remove", "--dry-run"] },
+              { argv: ["aio", "remove", "--yes"] },
+            ],
+            details: { action: "delete", target: "alpha" },
+          },
+        });
+      }
+    );
+
+    it("asks nothing in CI", async () => {
+      vi.stubEnv("CI", "true");
+
+      const run = await runCommand(Remove, ["--json"], {
+        terminal: true,
+        keys: `y${ENTER}`,
+      });
+
+      expect(JSON.parse(run.stdout)).toMatchObject({
+        error: { code: "confirmation-required" },
+      });
     });
 
-    expect(() => {
-      requireInput(context, "name");
-    }).toThrow(expect.objectContaining({ code: "missing-input", exitCode: 2 }));
+    it("goes ahead with --yes and asks nothing", async () => {
+      const run = await runCommand(Remove, ["--yes", "--json"]);
 
-    expect(() => {
-      requireConfirmation(context);
-    }).toThrow(
-      expect.objectContaining({ code: "confirmation-required", exitCode: 2 })
+      expect(JSON.parse(run.stdout)).toStrictEqual({ removed: true });
+    });
+
+    it("goes ahead when the person answers yes", async () => {
+      const run = await runCommand(Remove, [], {
+        terminal: true,
+        keys: `y${ENTER}`,
+      });
+
+      expect(run.exitCode).toBe(0);
+    });
+
+    it.each([
+      ["takes the default No", ENTER],
+      ["is interrupted", CTRL_C],
+    ])(
+      "ends with exit 130 and no document when the person %s",
+      async (_case, keys) => {
+        const run = await runCommand(Remove, [], { terminal: true, keys });
+
+        expect(run).toMatchObject({
+          exitCode: 130,
+          stdout: "",
+          launcherPrints: false,
+        });
+      }
     );
+
+    it("goes ahead when the person types the name", async () => {
+      const run = await runCommand(Remove, ["--severe"], {
+        terminal: true,
+        keys: `alpha${ENTER}`,
+      });
+
+      expect(run.exitCode).toBe(0);
+    });
+
+    it("previews with --dry-run without asking", async () => {
+      const run = await runCommand(Remove, ["--dry-run", "--json"]);
+
+      expect(JSON.parse(run.stdout)).toMatchObject({
+        dryRun: true,
+        target: { instance: { id: "t-1" } },
+        changes: [{ action: "delete", id: "t-1", irreversible: true }],
+      });
+    });
+
+    it("prints the preview's target and changes on stdout", async () => {
+      const run = await runCommand(Remove, ["--dry-run"]);
+
+      expect(run.stdout).toContain("org@AdobeOrg");
+
+      expect(run.stdout).toContain("https://a.example.com");
+    });
+
+    it("refuses a command that confirms without declaring --yes", async () => {
+      const run = await runCommand(Careless, ["--json"]);
+
+      expect(JSON.parse(run.stdout)).toMatchObject({
+        error: { code: "unexpected-error" },
+      });
+    });
   });
 
-  it("turns a cancelled prompt into a silent exit 130", () => {
-    expect(() => answerOrExit(CANCEL_SYMBOL)).toThrow(
-      expect.objectContaining({ code: "cancelled", exitCode: 130, message: "" })
-    );
+  describe("inputs", () => {
+    it("lists every missing input with exit 2 when no prompt can run", async () => {
+      const run = await runCommand(Create, ["--json"]);
+
+      expect(run.exitCode).toBe(2);
+
+      expect(JSON.parse(run.stdout)).toMatchObject({
+        error: {
+          code: "missing-input",
+          details: { missing: ["name", "region"] },
+          next: [
+            {
+              argv: [
+                "aio",
+                "create",
+                "--name",
+                "<name>",
+                "--region",
+                "<region>",
+              ],
+            },
+          ],
+        },
+      });
+    });
+
+    it("asks for the inputs the flags don't give", async () => {
+      const run = await runCommand(Create, ["--region=eu"], {
+        terminal: true,
+        keys: `alpha${ENTER}`,
+      });
+
+      expect(run).toMatchObject({ exitCode: 0, stdout: "alpha eu\n" });
+    });
+
+    it("ends with exit 130 when the person interrupts a prompt", async () => {
+      const run = await runCommand(Create, ["--region=eu"], {
+        terminal: true,
+        keys: CTRL_C,
+      });
+
+      expect(run.exitCode).toBe(130);
+    });
   });
 });

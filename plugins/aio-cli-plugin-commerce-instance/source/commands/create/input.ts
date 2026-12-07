@@ -10,12 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommandError, EXIT_CODES } from "@adobe/aio-cli-lib-commerce/errors";
-import {
-  answerOrExit,
-  requireInput,
-} from "@adobe/aio-cli-lib-commerce/prompts";
-import type { PromptContext } from "@adobe/aio-cli-lib-commerce/prompts";
+import { CommandError } from "@adobe/aio-cli-lib-commerce";
+import type { Output } from "@adobe/aio-cli-lib-commerce/output";
 import { autocomplete, text } from "@clack/prompts";
 import { picklist, safeParse } from "valibot";
 
@@ -33,45 +29,34 @@ interface CreateFlags {
 const requiredInput = async (
   name: string,
   value: string | undefined,
-  context: PromptContext,
+  output: Output,
   choices?: string[]
 ) => {
   if (value !== undefined) {
     return value;
   }
 
-  requireInput(context, name);
-
-  const streams = {
-    input: context.output.stdin,
-    output: context.output.stdout,
-  };
-
-  if (choices) {
-    if (!choices.length) {
-      throw new CommandError({
-        code: "no-available-values",
-        message: `No ${name} values are available.`,
-        hint: "Check instance metadata and organization entitlements.",
-      });
-    }
-
-    return answerOrExit(
-      await autocomplete({
-        ...streams,
-        message: `Choose ${name}`,
-        options: choices.map((choice) => ({ value: choice })),
-      })
-    );
+  if (choices?.length === 0) {
+    throw new CommandError({
+      code: "no-available-values",
+      message: `No ${name} values are available.`,
+      hint: "Check the instance metadata and the organization's entitlements.",
+    });
   }
 
-  return answerOrExit(
-    await text({
-      ...streams,
-      message: `Enter ${name}`,
-      validate: (answer) =>
-        (answer ?? "").trim() === "" ? `Enter ${name}.` : undefined,
-    })
+  return await output.ask(name, async (io) =>
+    choices === undefined
+      ? await text({
+          ...io,
+          message: `Enter ${name}`,
+          validate: (answer) =>
+            (answer ?? "").trim() === "" ? `Enter ${name}.` : undefined,
+        })
+      : await autocomplete({
+          ...io,
+          message: `Choose ${name}`,
+          options: choices.map((choice) => ({ value: choice })),
+        })
   );
 };
 
@@ -79,7 +64,7 @@ const requiredInput = async (
 export const creationInput = async (
   flags: CreateFlags,
   metadata: Metadata,
-  context: PromptContext
+  output: Output
 ) => {
   const product = safeParse(
     picklist(["COMMERCE_AS_A_CLOUD_SERVICE", "COMMERCE_OPTIMIZER"]),
@@ -91,15 +76,15 @@ export const creationInput = async (
       code: "invalid-product",
       message: "Unsupported creation product.",
       hint: "Choose COMMERCE_AS_A_CLOUD_SERVICE or COMMERCE_OPTIMIZER.",
-      exitCode: EXIT_CODES.USAGE,
+      exit: "usage",
     });
   }
 
-  const suppliedName = await requiredInput("name", flags.name, context);
+  const suppliedName = await requiredInput("name", flags.name, output);
 
   const name = suppliedName.trim();
 
-  const suppliedType = await requiredInput("type", flags.type, context, [
+  const suppliedType = await requiredInput("type", flags.type, output, [
     ...new Set(
       metadata.regions
         .filter((region) => region.products.includes(flags.product))
@@ -119,14 +104,14 @@ export const creationInput = async (
     )
     .map((region) => region.code);
 
-  const region = await requiredInput("region", flags.region, context, regions);
+  const region = await requiredInput("region", flags.region, output, regions);
 
   if (!name || !regions.includes(region)) {
     throw new CommandError({
       code: "invalid-create-input",
       message: "The creation inputs do not match available metadata.",
       hint: "Use instance metadata to choose a supported product, type and region.",
-      exitCode: EXIT_CODES.USAGE,
+      exit: "usage",
     });
   }
 
@@ -145,7 +130,7 @@ export const creationInput = async (
       code: "invalid-data-pack",
       message: "The data pack is unavailable for this product and type.",
       hint: "Choose a compatible data pack from instance metadata.",
-      exitCode: EXIT_CODES.USAGE,
+      exit: "usage",
     });
   }
 

@@ -13,40 +13,20 @@
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { PassThrough } from "node:stream";
 
 import config from "@adobe/aio-lib-core-config";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { createTokenReader, withConsoleLogOn } from "#auth";
-import { silentLog } from "#output/log";
-import { collect } from "#test/fixtures/run-command";
+import { Token } from "#test/fixtures/commands/token";
+import { runCommand } from "#test/fixtures/run-command";
 
 const configFile = path.join(
   mkdtempSync(path.join(tmpdir(), "core-auth-test-")),
   "aio"
 );
 
-/** A command's prompt state: a terminal or not, with stderr collected. */
-const promptContext = (terminal: boolean) => {
-  const stderr = collect();
-
-  return {
-    stderr,
-    context: {
-      json: false,
-      output: {
-        stdin: Object.assign(new PassThrough(), { isTTY: terminal }),
-        stdout: collect(terminal).stream,
-        stderr: stderr.stream,
-        log: silentLog,
-        stderrLog: silentLog,
-      },
-    },
-  };
-};
-
-const writeCliContext = (expiresInMs: number) => {
+/** Writes aio's config with a `cli` login whose token expires in `expiresInMs`. */
+const writeLogin = (expiresInMs: number) => {
   writeFileSync(
     configFile,
     JSON.stringify({
@@ -64,9 +44,11 @@ const writeCliContext = (expiresInMs: number) => {
   );
 
   config.reload();
+
+  return readFileSync(configFile, "utf-8");
 };
 
-describe("token reader", () => {
+describe("reading the token", () => {
   beforeEach(() => {
     for (const key of Object.keys(process.env)) {
       if (key.startsWith("AIO_")) {
@@ -76,60 +58,56 @@ describe("token reader", () => {
 
     vi.stubEnv("AIO_CONFIG_FILE", configFile);
 
-    vi.stubEnv("CI", "");
+    vi.stubEnv("CI", undefined);
 
     return () => {
       vi.unstubAllEnvs();
     };
   });
 
-  it("reads a cached token without writing aio's config", async () => {
-    writeCliContext(3_600_000);
+  it("reads the token of aio's login without writing aio's config", async () => {
+    const before = writeLogin(3_600_000);
 
-    const before = readFileSync(configFile, "utf-8");
+    const run = await runCommand(Token, ["--json"]);
 
-    await expect(
-      createTokenReader(promptContext(false).context)()
-    ).resolves.toBe("cached-token");
+    expect(JSON.parse(run.stdout)).toStrictEqual({
+      length: "cached-token".length,
+    });
 
     expect(readFileSync(configFile, "utf-8")).toBe(before);
   });
 
+  // aio-lib-ims renews nothing with 10 minutes or less left, so 5 minutes needs a new login.
   it.each([
-    ["without a terminal", false, false],
-    ["under --json", true, true],
+    ["without a terminal", [], false],
+    ["with login turned off", ["--no-login"], true],
   ])(
-    "fails %s instead of starting aio's browser login",
-    async (_case, terminal, json) => {
-      // aio-lib-ims renews nothing with 10 minutes or less left.
-      writeCliContext(300_000);
+    "asks for aio login %s, without starting it",
+    async (_case, argv: string[], terminal) => {
+      const before = writeLogin(300_000);
 
-      const before = readFileSync(configFile, "utf-8");
-      const { context } = promptContext(terminal);
+      const run = await runCommand(Token, [...argv, "--json"], { terminal });
 
-      await expect(
-        createTokenReader({ ...context, json })()
-      ).rejects.toMatchObject({ code: "not-logged-in", exitCode: 1 });
+      expect(run.exitCode).toBe(1);
+
+      expect(JSON.parse(run.stdout)).toMatchObject({
+        error: { code: "not-logged-in", next: [{ argv: ["aio", "login"] }] },
+      });
 
       // The browser login needs `cli.bare-output` in the cli context, written only to start it.
       expect(readFileSync(configFile, "utf-8")).toBe(before);
     }
   );
-});
 
-describe("console output during a token read", () => {
-  it("goes to the given stream, and console.log is restored after", async () => {
-    const { stderr } = promptContext(false);
-    const { log } = console;
+  it("offers no aio login in CI", async () => {
+    vi.stubEnv("CI", "true");
 
-    await withConsoleLogOn(stderr.stream, async () => {
-      console.log("Waiting for browser login...");
+    writeLogin(300_000);
 
-      await Promise.resolve();
+    const run = await runCommand(Token, ["--json"]);
+
+    expect(JSON.parse(run.stdout)).toMatchObject({
+      error: { code: "not-logged-in", next: [] },
     });
-
-    expect(stderr.read()).toBe("Waiting for browser login...\n");
-
-    expect(console.log).toBe(log);
   });
 });

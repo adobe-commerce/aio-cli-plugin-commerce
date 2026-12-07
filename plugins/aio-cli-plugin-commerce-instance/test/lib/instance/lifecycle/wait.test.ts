@@ -124,7 +124,15 @@ describe("lifecycle observation", () => {
 
     expect(result).toMatchObject({
       code: 1,
-      output: { error: { code: "SERVICE_BUSY", hint: "Try later." } },
+      output: {
+        error: {
+          code: "ccm-503",
+          retryable: true,
+          details: {
+            service: { code: "SERVICE_BUSY", message: "Try later." },
+          },
+        },
+      },
       mutations: 0,
     });
 
@@ -219,6 +227,38 @@ describe("lifecycle observation", () => {
       mutations: 1,
       output: { completed: true, instance: { state: "DEPROVISIONED" } },
     });
+  });
+
+  it("stops following on Ctrl-C with exit 130 and the command that continues", () => {
+    const result = runCli("get", [...target, "--follow"], {
+      scenario: "interrupt",
+    });
+
+    expect(result).toMatchObject({ code: 130, stdout: "", mutations: 0 });
+
+    expect(result.stderr).toContain(tenant.tenantId);
+
+    expect(result.stderr).toContain(
+      `aio commerce instance get --instance ${tenant.serviceURLs.rest} --follow`
+    );
+  });
+
+  it("prints progress and the command that continues on stderr at the timeout, and the instance on stdout", () => {
+    const result = runCli("get", [...target, "--follow", "--timeout", "65s"], {
+      scenario: "pending",
+      clock: true,
+      json: false,
+    });
+
+    expect(result.code).toBe(4);
+
+    expect(result.stdout).toContain(tenant.tenantId);
+
+    expect(result.stderr).toContain("IN_PROGRESS");
+
+    expect(result.stderr).toContain(
+      `aio commerce instance get --instance ${tenant.serviceURLs.rest} --follow`
+    );
   });
 
   it.each(["20", "0s", "-1m", "infinity", "90000000h"])(

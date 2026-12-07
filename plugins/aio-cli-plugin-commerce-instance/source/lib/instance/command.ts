@@ -10,14 +10,12 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommerceCommand } from "@adobe/aio-cli-lib-commerce/command";
-import { renderPreview } from "@adobe/aio-cli-lib-commerce/preview";
+import { CommerceCommand } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 import type { Command } from "@oclif/core";
 
 import { createSession } from "#lib/auth/session";
 import type { Session } from "#lib/auth/session";
-import type { InstancePreview } from "#lib/instance/preview";
 
 /** `--instance`, the base URL of the instance a command acts on. */
 export const instanceFlag = {
@@ -34,30 +32,10 @@ export abstract class InstanceCommand<
 
   /** The command's aio session, which reads the org and a token for each request. */
   protected get session() {
-    this.#session ??= createSession(this.promptContext);
+    this.#session ??= createSession({
+      readToken: async () => await this.readToken(),
+    });
 
     return this.#session;
-  }
-
-  /**
-   * Prints a result for people and returns it for `--json`.
-   *
-   * @param data - The command's result.
-   */
-  protected result<R>(data: R) {
-    this.output.log.info(JSON.stringify(data, null, 2));
-
-    return data;
-  }
-
-  /**
-   * Prints a `--dry-run` for people and returns it for `--json`.
-   *
-   * @param data - The preview.
-   */
-  protected preview(data: InstancePreview) {
-    renderPreview(this.output.log, data);
-
-    return data;
   }
 }

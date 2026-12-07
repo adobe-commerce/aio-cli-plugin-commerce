@@ -10,10 +10,11 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommerceCommand } from "#command";
+import { CommerceCommand } from "@adobe/aio-cli-lib-commerce";
 
-/** Ends with its own exit code, as a command that reports a failed check after its output does. */
+/** Ends with its own exit code. */
 export class Stop extends CommerceCommand<typeof Stop> {
+  static override id = "stop";
   static override enableJsonFlag = true;
 
   override async run() {

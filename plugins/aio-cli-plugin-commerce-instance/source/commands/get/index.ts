@@ -10,16 +10,14 @@
  * governing permissions and limitations under the License.
  */
 
-import {
-  DEFAULT_FOLLOW_TIMEOUT_MS,
-  followFlags,
-} from "@adobe/aio-cli-lib-commerce/flags";
+import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import { InstanceCommand, instanceFlag } from "#lib/instance/command";
 import { requireTenant, resolveInstance } from "#lib/instance/context/resolve";
-import { followTenant } from "#lib/instance/lifecycle/follow";
+import { followTenant, isComplete } from "#lib/instance/lifecycle/wait";
+import { instanceRows } from "#lib/instance/rows";
 
 /** Read managed status once, or follow its exact canonical tenant identity. */
 export default class Get extends InstanceCommand<typeof Get> {
@@ -27,13 +25,13 @@ export default class Get extends InstanceCommand<typeof Get> {
   static override description = "Get the selected authorized CCM instance";
   static override flags = {
     ...instanceFlag,
-    ...followFlags,
+    ...commerceFlags.follow,
   };
 
   override async run() {
-    const { flags } = this;
+    const { flags, output } = this;
 
-    const target = await resolveInstance(flags.instance, this.session);
+    const target = await resolveInstance(flags.instance, this.session, output);
 
     const selected = await requireTenant(target, this.session);
 
@@ -44,15 +42,25 @@ export default class Get extends InstanceCommand<typeof Get> {
       tenantId: selected.tenantId,
     });
 
-    const result = flags.follow
-      ? await followTenant(client, instance, {
-          operation: "status",
-          timeoutMs: flags.timeout ?? DEFAULT_FOLLOW_TIMEOUT_MS,
-          ...this.promptContext,
-          baseUrl: target.baseUrl,
-        })
-      : { instance };
+    if (!flags.follow) {
+      output.rows(instanceRows(instance));
 
-    return this.result(result);
+      return { instance };
+    }
+
+    const followed = await this.follow(
+      followTenant(client, instance, {
+        operation: "status",
+        baseUrl: target.baseUrl,
+      })
+    );
+
+    output.rows(instanceRows(followed.state));
+
+    return {
+      instance: followed.state,
+      completed: isComplete("status", followed.state.state),
+      timedOut: followed.timedOut,
+    };
   }
 }

@@ -19,10 +19,27 @@ export default class Metadata extends InstanceCommand<typeof Metadata> {
   static override description = "Show available instance creation metadata";
 
   override async run() {
-    return this.result(
-      await createCommerceCloudManagerClient({
-        auth: this.session,
-      }).getMetadata()
+    const metadata = await createCommerceCloudManagerClient({
+      auth: this.session,
+    }).getMetadata();
+
+    const entries = [
+      ...metadata.regions.map((region) => ["region", region] as const),
+      ...metadata.availableDataPacks.map(
+        (pack) => ["data-pack", pack] as const
+      ),
+    ];
+
+    this.output.table(
+      ["KIND", "CODE", "PRODUCTS", "ENVIRONMENTS"],
+      entries.map(([kind, entry]) => [
+        kind,
+        entry.code,
+        entry.products.join(","),
+        entry.environments.join(","),
+      ])
     );
+
+    return metadata;
   }
 }

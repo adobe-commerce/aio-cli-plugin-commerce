@@ -10,17 +10,16 @@
  * governing permissions and limitations under the License.
  */
 
+import { CommerceCommand, commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 
-import { CommerceCommand } from "#command";
-import { followFlags } from "#flags";
-
-/** Prints its result, which holds the parsed flags, and a diagnostic with a token. */
+/** Logs a message and returns the parsed flags, with a diagnostic that holds a token. */
 export class Greet extends CommerceCommand<typeof Greet> {
+  static override id = "greet";
   static override enableJsonFlag = true;
   static override flags = {
     name: Flags.string({ required: true }),
-    ...followFlags,
+    ...commerceFlags.follow,
   };
 
   override async run() {

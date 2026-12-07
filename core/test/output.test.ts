@@ -12,123 +12,146 @@
 
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { parseDuration } from "#duration";
-import { maskSecrets } from "#mask";
-import { createLog } from "#output/log";
-import { formatMessage, formatTree, wrapText } from "#output/style";
-import { renderPreview } from "#preview";
-import { collect } from "#test/fixtures/run-command";
+import { Report } from "#test/fixtures/commands/report";
+import { runCommand } from "#test/fixtures/run-command";
 
-describe("durations", () => {
-  it.each([
-    ["90s", 90_000],
-    ["20m", 1_200_000],
-    ["1h", 3_600_000],
-  ])("parses %s", (input, expected) => {
-    expect(parseDuration(input)).toBe(expected);
-  });
+const CYAN = "\u001B[36m";
+const MAGENTA = "\u001B[35m";
+const RIGHT_TO_LEFT_OVERRIDE = String.fromCodePoint(0x20_2e);
 
-  it.each(["", "0s", "1.5m", "90", "5d", "-1m", "597h"])(
-    "rejects %j",
-    (input) => {
-      expect(() => parseDuration(input)).toThrow(Error);
-    }
-  );
-});
-
-describe("formatting", () => {
+describe("the output", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
 
-  it("draws a tree", () => {
-    expect(formatTree(["one", "two", "three"])).toBe(
-      ["  ├── one", "  ├── two", "  └── three"].join("\n")
-    );
-  });
-
-  it.each([
-    ["a plain line", "alpha beta gamma", 10, "alpha beta\ngamma"],
-    [
-      "a branch under its text, keeping the trunk going",
-      ["  ├── alpha beta gamma", "  └── delta"].join("\n"),
-      16,
-      ["  ├── alpha beta", "  │   gamma", "  └── delta"].join("\n"),
-    ],
-    [
-      "the last branch under spaces",
-      "  └── alpha beta gamma",
-      16,
-      ["  └── alpha beta", "      gamma"].join("\n"),
-    ],
-    ["a word longer than the line", "abcdefghij", 4, "abcd\nefgh\nij"],
-  ])("wraps %s", (_case, text, width, expected) => {
-    expect(wrapText(text, width)).toBe(expected);
-  });
-
-  it("puts clack's guide line above a message, and none above a tight one", () => {
-    const output = collect();
-    const log = createLog(output.stream);
-
-    log.info("one");
-
-    log.info.tight("two");
-
-    log.message("three");
-
-    expect(output.read()).toBe(
-      ["│", "●  one", "●  two", "│", "│  three", ""].join("\n")
-    );
-  });
-
-  it("styles code spans only with colors", () => {
-    vi.stubEnv("FORCE_COLOR", "1");
-
-    expect(formatMessage("Run `aio login`.")).toBe(
-      "Run \u001B[36maio login\u001B[39m."
-    );
-
-    vi.stubEnv("FORCE_COLOR", "0");
-
-    expect(formatMessage("Run `aio login`.")).toBe("Run `aio login`.");
-  });
-});
-
-describe("masking", () => {
-  it("masks secret keys in any case, bearer tokens and the plugin's own keys", () => {
-    expect(
-      maskSecrets(
-        {
-          id: "x-1",
-          nested: [{ ACCESS_TOKEN: "a", note: "Bearer b" }],
-          encryptionKey: "c",
-          count: 2,
-        },
-        ["encryptionKey"]
-      )
-    ).toStrictEqual({
-      id: "x-1",
-      nested: [{ ACCESS_TOKEN: "[redacted]", note: "[redacted]" }],
-      encryptionKey: "[redacted]",
-      count: 2,
-    });
-  });
-});
-
-describe("dry-run preview", () => {
-  it("shows the target, then each change", () => {
-    const output = collect();
-
-    renderPreview(createLog(output.stream), {
-      dryRun: true,
-      target: { org: "org@AdobeOrg", instance: { id: "t-1", name: "Shop" } },
-      changes: [{ action: "delete", resource: "instance", id: "t-1" }],
+  it("prints a table with a header on a terminal, and tab-separated rows without one elsewhere", async () => {
+    const terminal = await runCommand(Report, ["--view=table"], {
+      stdoutTerminal: true,
     });
 
-    const text = output.read();
+    const piped = await runCommand(Report, ["--view=table"]);
 
-    expect(text.indexOf("org@AdobeOrg")).toBeLessThan(
-      text.indexOf("delete instance t-1")
+    expect(terminal.stdout.split("\n")[0]).toMatch(/^NAME\s+STATE$/u);
+
+    expect(piped.stdout).toBe(
+      ["alpha\tREADY", "beta\tIN_PROGRESS", ""].join("\n")
     );
+  });
+
+  it("prints labeled rows on stdout", async () => {
+    const run = await runCommand(Report, ["--view=rows"]);
+
+    expect(run.stdout.split("\n").slice(0, 2)).toStrictEqual([
+      `Name${" ".repeat(12)}alpha`,
+      `Base URL${" ".repeat(8)}https://a.example.com`,
+    ]);
+  });
+
+  it("prints each check's status, and fails the command when one fails", async () => {
+    const run = await runCommand(Report, ["--view=checks"]);
+
+    expect(run.exitCode).toBe(1);
+
+    expect(run.stdout).toMatch(/passed\s+rest/u);
+
+    expect(run.stdout).toMatch(/failed\s+graphql/u);
+
+    expect(run.stdout).toMatch(/skipped\s+assets/u);
+  });
+
+  it("hands the result of a failed run to --json with exit 1", async () => {
+    const run = await runCommand(Report, ["--view=checks", "--json"]);
+
+    expect(run.exitCode).toBe(1);
+
+    expect(JSON.parse(run.stdout)).toStrictEqual({ failed: 1 });
+  });
+
+  it("prints a receipt's rows on a terminal and only the id elsewhere", async () => {
+    const terminal = await runCommand(Report, ["--view=receipt"], {
+      stdoutTerminal: true,
+    });
+
+    const piped = await runCommand(Report, ["--view=receipt"]);
+
+    expect(terminal.stdout).toMatch(/^Created\s+t-1\n$/u);
+
+    expect(piped.stdout).toBe("t-1\n");
+  });
+
+  it("keeps human messages on stderr and out of --json", async () => {
+    const human = await runCommand(Report, ["--view=log"]);
+
+    const json = await runCommand(Report, ["--view=log", "--json"]);
+
+    expect(human.stdout).toBe("printed\n");
+
+    expect(human.stderr).toContain("logged");
+
+    expect(json.stderr).toBe("");
+
+    expect(JSON.parse(json.stdout)).toStrictEqual({ view: "log" });
+  });
+
+  it("shows a command on its own line without backticks, and keeps inline backticks", async () => {
+    const run = await runCommand(Report, ["--view=markup"]);
+
+    expect(run.stderr).toContain("`--name`");
+
+    expect(run.stderr).toMatch(/^\W*aio commerce instance list$/mu);
+  });
+
+  describe("colors", () => {
+    it("paints a command line in the command color where colors are forced", async () => {
+      const run = await runCommand(Report, ["--view=markup"]);
+
+      expect(run.rawStderr).toContain(`${CYAN}aio commerce instance list`);
+    });
+
+    it("takes the command color from the commerce key of aio's theme", async () => {
+      const run = await runCommand(Report, ["--view=markup"], {
+        theme: { commerce: { command: "magenta" } },
+      });
+
+      expect(run.rawStderr).toContain(`${MAGENTA}aio commerce instance list`);
+    });
+
+    it("prints no color off a terminal", async () => {
+      vi.stubEnv("FORCE_COLOR", undefined);
+
+      const run = await runCommand(Report, ["--view=markup"]);
+
+      expect(run.rawStderr).toBe(run.stderr);
+    });
+
+    it("prints no color on a terminal with NO_COLOR", async () => {
+      vi.stubEnv("FORCE_COLOR", undefined);
+
+      vi.stubEnv("NO_COLOR", "1");
+
+      const run = await runCommand(Report, ["--view=markup"], {
+        terminal: true,
+      });
+
+      expect(run.rawStderr).toBe(run.stderr);
+    });
+
+    it("leaves the command uncolored with AIO_DISABLE_THEME", async () => {
+      vi.stubEnv("AIO_DISABLE_THEME", "true");
+
+      const run = await runCommand(Report, ["--view=markup"]);
+
+      expect(run.rawStderr).not.toContain(`${CYAN}aio commerce instance list`);
+    });
+
+    it("strips escape sequences and bidi marks from values a service sent", async () => {
+      const run = await runCommand(Report, ["--view=table"], {
+        stdoutTerminal: true,
+      });
+
+      expect(run.rawStdout).not.toContain("\u001B[31m");
+
+      expect(run.rawStdout).not.toContain(RIGHT_TO_LEFT_OVERRIDE);
+    });
   });
 });

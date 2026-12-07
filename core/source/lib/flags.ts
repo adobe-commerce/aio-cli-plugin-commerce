@@ -1,0 +1,91 @@
+/*
+ * Copyright 2026 Adobe. All rights reserved.
+ * This file is licensed to you under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License. You may obtain a copy
+ * of the License at http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTATIONS
+ * OF ANY KIND, either express or implied. See the License for the specific language
+ * governing permissions and limitations under the License.
+ */
+
+import { Flags } from "@oclif/core";
+
+const DURATION = /^(?<amount>\d+)(?<unit>[hms])$/u;
+
+const UNIT_MS = { h: 3_600_000, m: 60_000, s: 1000 };
+
+// The longest delay `setTimeout` accepts, about 24.8 days.
+const MAX_TIMEOUT_MS = 2_147_483_647;
+
+/** How long a follow waits when `--timeout` is not given. */
+export const DEFAULT_FOLLOW_TIMEOUT_MS = 300_000;
+
+const parseDuration = async (input: string) => {
+  const groups = DURATION.exec(input.trim())?.groups;
+  const amount = Number(groups?.amount);
+  const unit = groups?.unit;
+
+  const ms =
+    unit === "h" || unit === "m" || unit === "s"
+      ? amount * UNIT_MS[unit]
+      : Number.NaN;
+
+  if (!(ms > 0 && ms <= MAX_TIMEOUT_MS)) {
+    throw new Error(
+      `Expected a duration such as 90s, 20m or 1h, but got "${input}".`
+    );
+  }
+
+  return await Promise.resolve(ms);
+};
+
+const timeout = (dependsOn: string[]) =>
+  // No oclif default: oclif checks `dependsOn` against defaults too.
+  Flags.custom<number>({
+    dependsOn,
+    description:
+      "How long to follow before exiting with 4, such as 90s, 20m or 1h (default: 5m). The operation keeps going.",
+    helpValue: "<duration>",
+    parse: parseDuration,
+  })();
+
+/**
+ * The flags core's base command reads, spread into a command's `static flags`. A command that
+ * follows an operation takes `follow`, or `followByDefault` when its last step needs the operation
+ * to end. A command that changes something takes `dryRun`; one with a destructive step takes `yes`.
+ * To change a description, spread the flag: `{ ...commerceFlags.follow.follow, description }`.
+ */
+export const commerceFlags = {
+  /** `--follow`, and `--timeout`, which needs it. */
+  follow: {
+    follow: Flags.boolean({
+      description: "Follow the operation until it succeeds or fails.",
+    }),
+    timeout: timeout(["follow"]),
+  },
+  /** `--follow` on by default, with `--no-follow`, and `--timeout`. */
+  followByDefault: {
+    follow: Flags.boolean({
+      allowNo: true,
+      default: true,
+      description: "Follow the operation until it succeeds or fails.",
+    }),
+    timeout: timeout([]),
+  },
+  /** `--dry-run`. */
+  dryRun: {
+    "dry-run": Flags.boolean({
+      description:
+        "Run every read and check, and show what would change, without changing it.",
+    }),
+  },
+  /** `-y, --yes`, which confirms a destructive step without a prompt. */
+  yes: {
+    yes: Flags.boolean({
+      char: "y",
+      description: "Confirm the destructive step without a prompt.",
+    }),
+  },
+};

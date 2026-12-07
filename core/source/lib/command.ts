@@ -1,0 +1,429 @@
+/*
+ * Copyright 2026 Adobe. All rights reserved.
+ * This file is licensed to you under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License. You may obtain a copy
+ * of the License at http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTATIONS
+ * OF ANY KIND, either express or implied. See the License for the specific language
+ * governing permissions and limitations under the License.
+ */
+
+import { stripVTControlCharacters } from "node:util";
+
+import { stringifyError } from "@adobe/aio-commerce-lib-core/error";
+import { confirm as clackConfirm, isCancel, text } from "@clack/prompts";
+import { Command, Errors, Flags, ux } from "@oclif/core";
+import type { Config, Interfaces } from "@oclif/core";
+import * as v from "valibot";
+
+import { readToken } from "#lib/auth";
+import { createDiagnostics } from "#lib/diagnostics";
+import { CommandError, EXIT_CODES, classifyError } from "#lib/errors";
+import { reportFailure, unexpectedFailure } from "#lib/failure";
+import { DEFAULT_FOLLOW_TIMEOUT_MS } from "#lib/flags";
+import { followOperation } from "#lib/follow";
+import type { FollowOperation } from "#lib/follow";
+import { createOutput } from "#lib/output";
+import type { CommandStreams } from "#lib/output";
+import { renderPreview } from "#lib/preview";
+import type { PreviewInput } from "#lib/preview";
+import { createPaint } from "#lib/style";
+
+/** The flags of a command of type `T`, with the base flags. */
+type CommandFlags<T extends typeof Command> = Interfaces.InferredFlags<
+  (typeof CommerceCommand)["baseFlags"] & T["flags"]
+>;
+
+/** Turns a service's error into the {@link CommandError} to report, or passes with `undefined`. */
+type ErrorMap = (error: Error) => CommandError | undefined;
+
+/** The arguments of a command of type `T`. */
+type CommandArgs<T extends typeof Command> = Interfaces.InferredArgs<T["args"]>;
+
+/** A destructive step the user confirms. */
+interface DestructiveStep {
+  /** The verb, such as "delete". */
+  action: string;
+  /** What it acts on, as people know it, such as "test-instance (https://na1.api.commerce.adobe.com/x)". */
+  target: string;
+  /** What else happens, one sentence each. */
+  effects?: readonly string[];
+  /** Adds "This cannot be undone." */
+  irreversible?: boolean;
+  /** A name the user types to confirm, for a step too severe for a yes. */
+  typeToConfirm?: string;
+}
+
+/** An exit that oclif and aio's launcher end the process with, printing nothing. */
+const silentExit = (code: number) => {
+  const exit = new Errors.ExitError(code);
+
+  // aio's launcher passes this to its own copy of oclif's `handle`, where `instanceof ExitError`
+  // fails for this copy's error, so it would print "EEXIT: <code>". This flag stops that.
+  exit.skipOclifErrorHandling = true;
+
+  return exit;
+};
+
+// oclif ends a parse error with a pointer to `--help`, which `next` gives, and opens a list of
+// failed flag checks with this line.
+const HELP_POINTER =
+  /^See more help with --help$|^The following errors? occurred:$/u;
+
+/**
+ * Base of every `aio commerce` command. It parses the flags, sets up the output and diagnostics,
+ * runs the shared steps of the conventions (confirmation, `--dry-run` preview, following an
+ * operation, the token read) and turns anything thrown into the error output and exit code.
+ */
+export abstract class CommerceCommand<
+  T extends typeof Command,
+> extends Command {
+  static override baseFlags = {
+    verbose: Flags.boolean({
+      description: "Print diagnostics to stderr. Setting DEBUG does the same.",
+      helpGroup: "GLOBAL",
+    }),
+  };
+
+  /** Messages and prompts on stderr, results on stdout. */
+  protected readonly output: ReturnType<typeof createOutput>;
+  /** Set by `init`. */
+  protected flags!: CommandFlags<T>;
+  /** Set by `init`. */
+  protected args!: CommandArgs<T>;
+  /** Diagnostics on stderr with `--verbose` or `DEBUG`, secrets masked. Set by `init`. */
+  protected diagnostics!: ReturnType<typeof createDiagnostics>;
+  /** The plugin's own secret keys, which diagnostics and error details mask too. */
+  protected readonly secretKeys: readonly string[] = [];
+
+  readonly #streams: CommandStreams;
+  readonly #paint: ReturnType<typeof createPaint>;
+  #exitAfterResult?: number;
+
+  constructor(
+    argv: string[],
+    config: Config,
+    streams: CommandStreams = process
+  ) {
+    super(argv, config);
+
+    const disabled = this.config.scopedEnvVarTrue?.("DISABLE_THEME") ?? false;
+
+    this.#streams = streams;
+    this.#paint = createPaint(streams.stderr, this.config.theme, disabled);
+
+    this.output = createOutput({
+      streams,
+      json: this.jsonEnabled(),
+      paint: {
+        stdout: createPaint(streams.stdout, this.config.theme, disabled),
+        stderr: this.#paint,
+      },
+      command: [...this.#words(), ...argv.filter((word) => word !== "--json")],
+    });
+  }
+
+  /**
+   * Parses the flags and arguments.
+   *
+   * @throws {CommandError} `invalid-usage`, exit 2, if they are invalid.
+   */
+  override async init() {
+    // oclif parses `--verbose` later; read it from argv now, as `jsonEnabled` does.
+    this.diagnostics = createDiagnostics({
+      enabled:
+        this.argv.includes("--verbose") || (process.env.DEBUG ?? "") !== "",
+      stream: this.#streams.stderr,
+      secretKeys: this.secretKeys,
+    });
+
+    await super.init();
+
+    try {
+      const { args, flags } = await this.parse({
+        args: this.ctor.args,
+        baseFlags: this.ctor.baseFlags,
+        enableJsonFlag: this.ctor.enableJsonFlag,
+        flags: this.ctor.flags,
+        strict: this.ctor.strict,
+      });
+
+      // SAFETY: oclif types what it parsed from `this.ctor` loosely; these are the flags and args of T.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- See the SAFETY note.
+      this.flags = flags as CommandFlags<T>;
+      // SAFETY: as above, for the args.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- See the SAFETY note.
+      this.args = args as CommandArgs<T>;
+    } catch (error) {
+      // No `cause`: oclif's parse error holds the command and its config, which diagnostics would walk.
+      throw new CommandError({
+        code: "invalid-usage",
+        exit: "usage",
+        message: stripVTControlCharacters(stringifyError(error))
+          .split("\n")
+          .map((line) => line.trim())
+          .filter((line) => line !== "" && !HELP_POINTER.test(line))
+          .join(" "),
+        next: [
+          { label: "See the usage", command: [...this.#words(), "--help"] },
+        ],
+      });
+    }
+  }
+
+  /**
+   * Turns a service's error into the {@link CommandError} the command reports. Core calls it for
+   * the thrown error and each of its causes, outermost first, when none is a {@link CommandError}.
+   *
+   * It takes the error or one of its causes.
+   */
+  // oxlint-disable-next-line class-methods-use-this, unicorn/no-useless-undefined -- The base maps nothing.
+  protected mapError: ErrorMap = () => undefined;
+
+  /**
+   * Reads the user's access token from aio's login: the current IMS context, else `cli`. With no
+   * usable login, a terminal gets aio's browser login, unless `login` is `false`; where no prompt
+   * can run, the read fails.
+   *
+   * @param options - `login: false` fails with `not-logged-in` instead of opening a browser.
+   * `timeoutMs` bounds the read, for a process that can't answer a login.
+   *
+   * @throws {CommandError} `not-logged-in` when no token can be read.
+   */
+  protected async readToken(
+    options: { login?: boolean; timeoutMs?: number } = {}
+  ) {
+    return await readToken({
+      ...options,
+      stderr: this.#streams.stderr,
+      interactive: this.output.interactive,
+    });
+  }
+
+  /**
+   * Confirms a destructive step. Call it after the `--dry-run` branch returned. With `-y` it
+   * returns at once. Otherwise it asks on the terminal, No by default; a No ends the command like
+   * Ctrl-C, exit 130, with nothing changed and no JSON document.
+   *
+   * @param step - The step, its target and its effects.
+   *
+   * @throws {CommandError} `confirmation-required`, exit 2, when no prompt can run.
+   * @throws {Error} When the command doesn't declare `commerceFlags.yes`.
+   */
+  protected async confirm(step: DestructiveStep) {
+    if (!Object.hasOwn(this.ctor.flags ?? {}, "yes")) {
+      throw new Error(
+        `${this.id ?? "The command"} confirms a step without declaring commerceFlags.yes.`
+      );
+    }
+
+    if (this.flags.yes === true) {
+      return;
+    }
+
+    const effects = [
+      ...(step.effects ?? []),
+      ...(step.irreversible === true ? ["This cannot be undone."] : []),
+    ];
+
+    if (!this.output.interactive) {
+      const dryRun = Object.hasOwn(this.ctor.flags ?? {}, "dry-run");
+
+      const words = [
+        ...this.#words(),
+        ...this.argv.filter((word) => word !== "--json"),
+      ];
+
+      throw new CommandError({
+        code: "confirmation-required",
+        exit: "usage",
+        message: `Confirm before you ${step.action} ${step.target}.`,
+        hint: [...effects, "There is no terminal to ask in."].join(" "),
+        next: [
+          ...(dryRun
+            ? [
+                {
+                  label: "See what it would change",
+                  command: [...words, "--dry-run"],
+                },
+              ]
+            : []),
+          { label: "Confirm it", command: [...words, "--yes"] },
+        ],
+        details: {
+          action: step.action,
+          target: step.target,
+          effects: step.effects ?? [],
+        },
+      });
+    }
+
+    const io = { input: this.#streams.stdin, output: this.#streams.stderr };
+    const expected = step.typeToConfirm;
+
+    const answer =
+      expected === undefined
+        ? await clackConfirm({
+            ...io,
+            message: [
+              `${step.action[0]?.toUpperCase()}${step.action.slice(1)} ${step.target}?`,
+              ...effects,
+            ].join("\n"),
+            initialValue: false,
+          })
+        : await text({
+            ...io,
+            message: [
+              `Type ${expected} to ${step.action} ${step.target}.`,
+              ...effects,
+            ].join("\n"),
+            validate: (value) =>
+              value === expected
+                ? undefined
+                : `Type ${expected}, or press Ctrl-C.`,
+          });
+
+    if (isCancel(answer) || answer === false) {
+      throw new CommandError({
+        exit: "interrupted",
+        code: "cancelled",
+        message: "Canceled. Nothing was changed.",
+      });
+    }
+  }
+
+  /**
+   * Prints a `--dry-run` for people and returns its `--json` document. Call it on the `--dry-run`
+   * branch after every read and check, before the first change.
+   *
+   * @param preview - The target, the changes and what the preview could not check.
+   */
+  protected preview<P extends PreviewInput>(preview: P) {
+    renderPreview(preview, this.output);
+
+    return { dryRun: true as const, ...preview };
+  }
+
+  /**
+   * Follows an operation to its end, with progress on stderr. The timeout is `--timeout`, else 5
+   * minutes, for a command that declares `commerceFlags.follow` or `followByDefault`, else the
+   * operation's own `timeoutMs`. When it passes, the command exits 4 after printing its result.
+   *
+   * @param operation - The operation, how to poll it and how to describe its states.
+   *
+   * @throws {CommandError} On Ctrl-C, exit 130, naming the command that continues following.
+   */
+  protected async follow<S>(operation: FollowOperation<S>) {
+    const declared = Object.hasOwn(this.ctor.flags ?? {}, "timeout");
+
+    const { timeout } = v.parse(
+      v.object({ timeout: v.optional(v.number()) }),
+      this.flags
+    );
+
+    const { stderr } = this.#streams;
+
+    const followed = await followOperation(operation, {
+      stderr,
+      paint: this.#paint,
+      json: this.jsonEnabled(),
+      live: stderr.isTTY === true && (process.env.CI ?? "") === "",
+      timeoutMs: declared ? (timeout ?? DEFAULT_FOLLOW_TIMEOUT_MS) : undefined,
+    });
+
+    if (followed.timedOut) {
+      this.#exitAfterResult = EXIT_CODES["not-ready"];
+    }
+
+    return followed;
+  }
+
+  /**
+   * Marks the command to exit 1 after its result is printed, for a result that is a failure, such
+   * as a `doctor` with failed checks.
+   *
+   * @param result - The result, returned as it is.
+   */
+  protected failWith<R>(result: R) {
+    this.#exitAfterResult = EXIT_CODES.failed;
+
+    return result;
+  }
+
+  /**
+   * Prints the error as the conventions shape it, on stderr or as the `--json` document, and exits
+   * with its exit code.
+   *
+   * @param error - What the command threw.
+   */
+  protected override async catch(error: Error) {
+    if (error instanceof Errors.ExitError) {
+      throw silentExit(error.oclif.exit ?? EXIT_CODES.failed);
+    }
+
+    this.diagnostics.debug(error);
+
+    await this.diagnostics.flush();
+
+    const failure =
+      classifyError(error, this.mapError) ??
+      unexpectedFailure(error, {
+        words: this.#words(),
+        plugin: this.ctor.plugin,
+        aioVersion: this.config.version,
+      });
+
+    reportFailure(failure, {
+      json: this.jsonEnabled(),
+      stderr: this.#streams.stderr,
+      paint: this.#paint,
+      secretKeys: this.secretKeys,
+      logJson: (document) => {
+        this.logJson(document);
+      },
+    });
+
+    throw silentExit(EXIT_CODES[failure.exit]);
+  }
+
+  /**
+   * Prints the `--json` document on stdout: indented on a terminal, on one line elsewhere.
+   *
+   * @param json - The command's result or error.
+   */
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- oclif's signature: any result or error.
+  override logJson(json: unknown) {
+    const { stdout } = this.#streams;
+
+    stdout.write(
+      stdout.isTTY === true
+        ? `${ux.colorizeJson(json, { pretty: true, theme: this.config.theme?.json })}\n`
+        : `${JSON.stringify(json)}\n`
+    );
+  }
+
+  /**
+   * Runs the command as oclif does, then exits with the code `failWith` or a follow timeout set.
+   * It returns nothing: aio-cli 11.2.0's `bin/run` does `run().then(flush)`, which passes the
+   * result to oclif's `flush(ms)` as its timeout. oclif has printed the result by then.
+   * Remove the workaround once https://github.com/adobe/aio-cli/pull/859 is released.
+   */
+  // oxlint-disable-next-line landmines/no-explicit-return-types -- oclif declares _run generic, and an override must keep its signature.
+  protected override async _run<R>(): Promise<R> {
+    await super._run<R>();
+
+    if (this.#exitAfterResult !== undefined) {
+      throw silentExit(this.#exitAfterResult);
+    }
+
+    // SAFETY: aio's launcher and oclif's execute only pass this value on (to flush) or drop it.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- No R exists to return; see above.
+    return undefined as R;
+  }
+
+  #words() {
+    return [this.config.bin, ...(this.id ?? "").split(":")];
+  }
+}

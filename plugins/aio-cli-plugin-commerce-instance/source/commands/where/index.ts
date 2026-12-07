@@ -11,6 +11,7 @@
  */
 
 import config from "@adobe/aio-lib-core-config";
+import * as v from "valibot";
 
 import { InstanceCommand } from "#lib/instance/command";
 import { readInstance } from "#lib/instance/context/store";
@@ -23,20 +24,38 @@ export default class Where extends InstanceCommand<typeof Where> {
     "Show the stored global default without connecting";
 
   override async run() {
-    const orgId = config.get("console.org.code", "global") ?? null;
+    const org = v.safeParse(
+      v.string(),
+      config.get("console.org.code", "global")
+    );
+
+    const orgId = org.success ? org.output : null;
     const instance = readInstance() ?? null;
 
     const selectedStatus =
       instance?.orgId === orgId ? "selected" : "org-mismatch";
 
-    return await Promise.resolve(
-      this.result({
-        orgId,
-        instance,
-        status: instance === null ? "not-selected" : selectedStatus,
-        endpoints: instance ? deriveEndpoints(instance.baseUrl) : null,
-        endpointsVerified: false,
-      })
-    );
+    const status = instance === null ? "not-selected" : selectedStatus;
+    const endpoints = instance ? deriveEndpoints(instance.baseUrl) : null;
+
+    this.output.rows([
+      ["Organization", orgId ?? "none"],
+      ["Instance", instance?.baseUrl ?? "none"],
+      ["Status", status],
+      ...(endpoints === null
+        ? []
+        : ([
+            ["REST", endpoints.rest],
+            ["GraphQL", endpoints.graphQL],
+          ] as const)),
+    ]);
+
+    return await Promise.resolve({
+      orgId,
+      instance,
+      status,
+      endpoints,
+      endpointsVerified: false,
+    });
   }
 }

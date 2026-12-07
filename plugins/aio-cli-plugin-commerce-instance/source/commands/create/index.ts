@@ -10,27 +10,24 @@
  * governing permissions and limitations under the License.
  */
 
-import {
-  DEFAULT_FOLLOW_TIMEOUT_MS,
-  dryRunFlag,
-  followFlags,
-} from "@adobe/aio-cli-lib-commerce/flags";
+import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 
 import { creationInput } from "#commands/create/input";
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import { InstanceCommand } from "#lib/instance/command";
-import { followTenant } from "#lib/instance/lifecycle/follow";
-import { preview } from "#lib/instance/preview";
+import { followTenant, isComplete } from "#lib/instance/lifecycle/wait";
+import { REMOTE_NOTE, previewTarget } from "#lib/instance/preview";
+import { instanceRows } from "#lib/instance/rows";
 
 /** Submit one standalone instance creation, optionally following its exact identity. */
 export default class Create extends InstanceCommand<typeof Create> {
   static override enableJsonFlag = true;
   static override description = "Create a standalone SaaS Commerce instance";
   static override flags = {
-    ...dryRunFlag,
-    ...followFlags,
+    ...commerceFlags.dryRun,
+    ...commerceFlags.follow,
     name: Flags.string({ description: "Instance name" }),
     product: Flags.string({
       options: ["COMMERCE_AS_A_CLOUD_SERVICE", "COMMERCE_OPTIMIZER"],
@@ -45,25 +42,40 @@ export default class Create extends InstanceCommand<typeof Create> {
   };
 
   override async run() {
-    const { flags } = this;
+    const { flags, output } = this;
+
+    output.requireInputs({
+      name: flags.name,
+      type: flags.type,
+      region: flags.region,
+    });
+
     const client = createCommerceCloudManagerClient({ auth: this.session });
 
     const request = await creationInput(
       flags,
       await client.getMetadata(),
-      this.promptContext
+      output
     );
 
     if (flags["dry-run"]) {
-      return this.preview(
-        preview({ orgId: getOrgId(), name: request.name }, [
+      return this.preview({
+        target: previewTarget({ orgId: getOrgId(), name: request.name }),
+        changes: [
           {
             action: "create",
             resource: "commerce-instance",
+            summary: `Would create ${request.name}.`,
+            rows: [
+              ["Product", request.product],
+              ["Type", request.type],
+              ["Region", request.region],
+            ],
             request,
           },
-        ])
-      );
+        ],
+        note: REMOTE_NOTE,
+      });
     }
 
     const submitted = await client.createTenant({
@@ -71,18 +83,21 @@ export default class Create extends InstanceCommand<typeof Create> {
       input: request,
     });
 
-    const result = flags.follow
-      ? await followTenant(client, submitted, {
-          operation: "create",
-          timeoutMs: flags.timeout ?? DEFAULT_FOLLOW_TIMEOUT_MS,
-          ...this.promptContext,
-        })
-      : {
-          instance: submitted,
-          completed: submitted.state === "READY",
-          timedOut: false,
-        };
+    const followed = flags.follow
+      ? await this.follow(
+          followTenant(client, submitted, { operation: "create" })
+        )
+      : { state: submitted, timedOut: false };
 
-    return this.result({ ...result, accepted: true });
+    const instance = followed.state;
+
+    output.receipt(instance.tenantId, instanceRows(instance));
+
+    return {
+      accepted: true,
+      instance,
+      completed: isComplete("create", instance.state),
+      timedOut: followed.timedOut,
+    };
   }
 }

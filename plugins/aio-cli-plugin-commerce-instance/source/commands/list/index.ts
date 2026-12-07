@@ -44,7 +44,7 @@ export default class List extends InstanceCommand<typeof List> {
   };
 
   override async run() {
-    const { flags } = this;
+    const { flags, output } = this;
 
     const filter =
       flags.instance === undefined
@@ -64,6 +64,16 @@ export default class List extends InstanceCommand<typeof List> {
         ? tenants
         : tenants.filter((tenant) => tenantBaseUrl(tenant) === filter);
 
-    return this.result({ instances });
+    output.table(
+      ["NAME", "STATE", "PRODUCT", "BASE URL"],
+      instances.map((tenant) => [
+        tenant.name,
+        tenant.state,
+        tenant.product,
+        tenantBaseUrl(tenant) ?? "",
+      ])
+    );
+
+    return { instances };
   }
 }

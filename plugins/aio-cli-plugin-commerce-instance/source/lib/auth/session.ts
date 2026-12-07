@@ -10,70 +10,82 @@
  * governing permissions and limitations under the License.
  */
 
-import {
-  createTokenReader,
-  readContextName,
-} from "@adobe/aio-cli-lib-commerce/auth";
-import { CommandError, EXIT_CODES } from "@adobe/aio-cli-lib-commerce/errors";
-import type { PromptContext } from "@adobe/aio-cli-lib-commerce/prompts";
+import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import config from "@adobe/aio-lib-core-config";
 import { getCliEnv } from "@adobe/aio-lib-env";
-import {
-  nonEmpty,
-  object,
-  optional,
-  pipe,
-  safeParse,
-  string,
-  trim,
-} from "valibot";
+import * as v from "valibot";
 
-const orgSchema = pipe(string(), trim(), nonEmpty());
+// The name of aio's CLI IMS context, the one `aio login` fills.
+const CLI_CONTEXT = "cli";
+
+const orgSchema = v.pipe(v.string(), v.trim(), v.nonEmpty());
 
 /** Read the global IMS organization, never the numeric Console identifier. */
 export const getOrgId = () => {
-  const parsed = safeParse(orgSchema, config.get("console.org.code", "global"));
+  const parsed = v.safeParse(
+    orgSchema,
+    config.get("console.org.code", "global")
+  );
 
   if (!parsed.success) {
     throw new CommandError({
       code: "org-required",
       message: "No global Console organization is selected.",
-      hint: "Run aio console org select first.",
-      exitCode: EXIT_CODES.USAGE,
+      hint: "Select one first.",
+      next: [
+        {
+          label: "Select an organization",
+          command: ["aio", "console", "org", "select"],
+        },
+      ],
+      exit: "usage",
     });
   }
 
   return parsed.output;
 };
 
-const contextEnvSchema = object({ env: optional(string()) });
+const contextEnvSchema = v.object({ env: v.optional(v.string()) });
+const contextNameSchema = v.pipe(v.string(), v.nonEmpty());
+
+// The IMS context the token comes from: the current one, else `cli`, as core's token read picks it.
+const readContextName = () => {
+  const current = v.safeParse(
+    contextNameSchema,
+    config.get("ims.config.current")
+  );
+
+  return current.success ? current.output : CLI_CONTEXT;
+};
+
+/** What a session needs from its command. */
+interface SessionSource {
+  /** Reads the user's access token, as the command's `readToken` does. */
+  readToken: () => Promise<string>;
+}
 
 /**
  * Creates the aio session of one command. Each read checks the org and that the IMS context
- * belongs to aio's CLI environment, then reads a token as core's token reader does: renewed when
- * it expires, and from aio's browser login only where a prompt could run.
+ * belongs to aio's CLI environment, then reads a token through the command.
  *
- * @param prompts - The output and `--json` state of the command, which also prompts with it.
+ * @param source - How the command reads the token.
  */
-export const createSession = (prompts: PromptContext) => {
-  const readToken = createTokenReader(prompts);
-
+export const createSession = ({ readToken }: SessionSource) => {
   const getSession = async () => {
     const orgId = getOrgId();
     const env = getCliEnv();
 
-    const contextName = await readContextName();
-
-    const stored = safeParse(
+    const stored = v.safeParse(
       contextEnvSchema,
-      config.get(`ims.contexts.${contextName}`)
+      config.get(`ims.contexts.${readContextName()}`)
     );
 
     if (stored.success && (stored.output.env ?? env) !== env) {
       throw new CommandError({
         code: "login-env-mismatch",
         message: "The aio login belongs to a different CLI environment.",
-        hint: "Run aio login in the selected aio environment.",
+        hint: "Log in again in the selected aio environment.",
+        next: [{ label: "Log in", command: ["aio", "login"] }],
       });
     }
 
@@ -93,7 +105,6 @@ export const createSession = (prompts: PromptContext) => {
   };
 
   return {
-    prompts,
     getSession,
     /** The headers of a service request, read again for each request. */
     getHeaders: async () => {

@@ -10,40 +10,44 @@
  * governing permissions and limitations under the License.
  */
 
+import { CommandError, CommerceCommand } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 
-import { LOGIN_HINT } from "#auth";
-import { CommerceCommand } from "#command";
-import { CommandError } from "#errors";
-import type { ErrorMapper } from "#errors";
 import { ServiceError } from "#test/fixtures/commands/service-error";
 
-const mapServiceError: ErrorMapper = (error) =>
-  error instanceof ServiceError
-    ? new CommandError({
-        code: "service-unavailable",
-        message: error.message,
-        retryable: true,
-        status: error.status,
-      })
-    : undefined;
-
 /**
- * Fails with a service error that the plugin's mapper turns into a command error. With
+ * Fails with a service error that the command's mapper turns into a command error. With
  * `--logged-out`, the service error wraps the command error of a failed token read, as a client
  * that reads the token itself does.
  */
 export class CallService extends CommerceCommand<typeof CallService> {
+  static override id = "call-service";
   static override enableJsonFlag = true;
   static override flags = { "logged-out": Flags.boolean() };
-  protected override readonly errorMappers = [mapServiceError];
+
+  // oxlint-disable-next-line class-methods-use-this -- It overrides the base's mapper.
+  protected override mapError = (error: Error) =>
+    error instanceof ServiceError
+      ? new CommandError({
+          code: "service-unavailable",
+          message: error.message,
+          retryable: true,
+          retryAfterMs: 2000,
+          details: {
+            service: {
+              name: "Example service",
+              code: "BUSY",
+              message: "Try later.",
+            },
+          },
+        })
+      : undefined;
 
   override async run() {
     const cause = this.flags["logged-out"]
       ? new CommandError({
           code: "not-logged-in",
           message: "aio is not logged in.",
-          hint: LOGIN_HINT,
         })
       : undefined;
 

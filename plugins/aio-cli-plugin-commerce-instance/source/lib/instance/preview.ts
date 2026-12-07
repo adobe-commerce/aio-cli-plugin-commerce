@@ -13,14 +13,10 @@
 import { homedir } from "node:os";
 import path from "node:path";
 
-import type {
-  Preview,
-  PreviewChange,
-  PreviewTarget,
-} from "@adobe/aio-cli-lib-commerce/preview";
+import type { Tenant } from "#lib/commerce-cloud-manager/types";
+import { parseInstanceUrl } from "#lib/instance/context/url";
 
-import type { CreateInput, Tenant } from "#lib/commerce-cloud-manager/types";
-
+/** The org and instance a change acts on. */
 interface Target {
   orgId: string;
   baseUrl?: string;
@@ -28,53 +24,35 @@ interface Target {
   name?: string;
 }
 
-interface InstanceChange extends PreviewChange {
-  request?: CreateInput;
-  method?: string;
-  endpoint?: string;
-  path?: string;
-  hasBody?: boolean;
-}
-
-interface InstanceTarget extends PreviewTarget {
-  org: string;
-  instance: { id: string | null; name: string | null; baseUrl: string | null };
-}
-
-/** The `--json` document of an instance command's `--dry-run`. */
-export type InstancePreview = Preview<InstanceChange, InstanceTarget>;
+/** Where aio keeps its global config, which `use` writes. */
+const globalConfigFile = () =>
+  process.env.AIO_CONFIG_FILE ??
+  path.join(
+    process.env.XDG_CONFIG_HOME ?? path.join(homedir(), ".config"),
+    process.env.AIO_CONFIG_KEY ?? "aio"
+  );
 
 /**
- * Builds the preview of a change to an instance, or to aio's config when `local` is set.
+ * The target of an instance command's `--dry-run`: the org and the instance, and aio's global
+ * config file when the change only writes that file.
  *
  * @param target - The org and instance the change acts on.
- * @param changes - What would change.
  * @param local - Whether the change only writes aio's config file.
  */
-export const preview = (
-  target: Target,
-  changes: InstanceChange[],
-  local = false
-) =>
-  ({
-    dryRun: true,
-    target: {
-      org: target.orgId,
-      instance: {
-        id: target.tenant?.tenantId ?? null,
-        name: target.tenant?.name ?? target.name ?? null,
-        baseUrl: target.baseUrl ?? null,
-      },
-      file: local
-        ? (process.env.AIO_CONFIG_FILE ??
-          path.join(
-            process.env.XDG_CONFIG_HOME ?? path.join(homedir(), ".config"),
-            process.env.AIO_CONFIG_KEY ?? "aio"
-          ))
-        : undefined,
-    },
-    changes,
-    note: local
-      ? "Local configuration preview; no file will be changed."
-      : "Preview checked locally; server acceptance and permissions are not guaranteed.",
-  }) satisfies InstancePreview;
+export const previewTarget = (target: Target, local = false) => ({
+  org: target.orgId,
+  instance: {
+    id: target.tenant?.tenantId ?? null,
+    name: target.tenant?.name ?? target.name ?? null,
+    baseUrl: target.baseUrl ?? null,
+    type:
+      target.baseUrl === undefined
+        ? null
+        : parseInstanceUrl(target.baseUrl).type,
+  },
+  file: local ? globalConfigFile() : undefined,
+});
+
+/** The note of a preview of a CCM change, which CCM itself has not checked. */
+export const REMOTE_NOTE =
+  "CCM has not checked this request, so it may still refuse it.";

@@ -58,8 +58,9 @@ describe("Commerce Cloud Manager errors", () => {
       output: {
         error: {
           code: "ccm-403",
+          retryable: false,
           details: {
-            status: 403,
+            service: { name: "Commerce Cloud Manager", code: "403" },
             body: { reason: "deletion-disabled" },
           },
         },

@@ -10,7 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommandError, EXIT_CODES } from "@adobe/aio-cli-lib-commerce/errors";
+import { CommandError } from "@adobe/aio-cli-lib-commerce";
+import type { Check } from "@adobe/aio-cli-lib-commerce/output";
 import * as v from "valibot";
 
 import type { Session } from "#lib/auth/session";
@@ -20,7 +21,7 @@ import { normalizeBaseUrl } from "#lib/instance/context/url";
 
 const checkSchema = v.picklist(["graphql", "rest", "admin", "assets"]);
 
-type Check = v.InferOutput<typeof checkSchema>;
+type CheckName = v.InferOutput<typeof checkSchema>;
 
 interface Target {
   baseUrl: string;
@@ -28,7 +29,7 @@ interface Target {
   session: Session;
 }
 
-const defaultChecks: Check[] = ["graphql", "rest", "admin", "assets"];
+const defaultChecks: CheckName[] = ["graphql", "rest", "admin", "assets"];
 
 /** Validate the requested read-only diagnostic capabilities. */
 export const parseChecks = (value?: string) => {
@@ -44,21 +45,18 @@ export const parseChecks = (value?: string) => {
       code: "invalid-checks",
       message: "Invalid or duplicate doctor checks.",
       hint: "Use --checks graphql,rest,admin,assets.",
-      exitCode: EXIT_CODES.USAGE,
+      exit: "usage",
     });
   }
 
   return parsed.output;
 };
 
-const unsupported = (name: Check, reason: string) => ({
-  name,
-  status: "unsupported" as const,
-  scope: reason,
-  remediation: "Use a supported, advertised capability for this instance.",
-});
+// A check the instance doesn't support is skipped, with the reason as its message.
+const unsupported = (name: CheckName, reason: string) =>
+  ({ name, status: "skipped", message: reason }) satisfies Check;
 
-const capability = (name: Check, target: Target) => {
+const capability = (name: CheckName, target: Target) => {
   const { tenant } = target;
 
   if (name === "assets") {
@@ -117,7 +115,7 @@ const storefrontQuery = (target: Target) =>
     ? "query { __typename }"
     : "query { storeConfig { store_code } }";
 
-const scopeFor = (name: Check, target: Target) => {
+const scopeFor = (name: CheckName, target: Target) => {
   if (name === "graphql") {
     return `GraphQL ${storefrontQuery(target)}`;
   }
@@ -129,7 +127,7 @@ const scopeFor = (name: Check, target: Target) => {
   return "Advertised admin reachability";
 };
 
-const probe = async (name: Check, target: Target) => {
+const probe = async (name: CheckName, target: Target) => {
   const missing = capability(name, target);
 
   if (missing !== null) {
@@ -150,20 +148,24 @@ const probe = async (name: Check, target: Target) => {
           session: target.session,
         }));
 
-    return { name, status: "passed" as const, scope, remediation: "None." };
+    const passed: Check = { name, status: "passed", message: scope };
+
+    return passed;
   } catch {
-    return {
+    const failed: Check = {
       name,
-      status: "failed" as const,
-      scope,
+      status: "failed",
+      message: scope,
       remediation:
-        "Verify connectivity, endpoint configuration and access permissions.",
+        "Check the connection, the endpoint configuration and your access.",
     };
+
+    return failed;
   }
 };
 
 /** Probe only supported read-only endpoints without configuration or repairs. */
-export const runDoctor = async (target: Target, checks: Check[]) => ({
+export const runDoctor = async (target: Target, checks: CheckName[]) => ({
   checks: await Promise.all(
     checks.map(async (check) => await probe(check, target))
   ),

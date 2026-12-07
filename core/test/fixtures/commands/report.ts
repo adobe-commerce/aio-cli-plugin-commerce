@@ -1,0 +1,91 @@
+/*
+ * Copyright 2026 Adobe. All rights reserved.
+ * This file is licensed to you under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License. You may obtain a copy
+ * of the License at http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTATIONS
+ * OF ANY KIND, either express or implied. See the License for the specific language
+ * governing permissions and limitations under the License.
+ */
+
+import { CommerceCommand } from "@adobe/aio-cli-lib-commerce";
+import { Flags } from "@oclif/core";
+
+/** Prints its result with the renderer `--view` names. */
+export class Report extends CommerceCommand<typeof Report> {
+  static override id = "report";
+  static override enableJsonFlag = true;
+  static override flags = {
+    view: Flags.string({
+      options: ["table", "rows", "checks", "receipt", "markup", "log"],
+      required: true,
+    }),
+  };
+
+  override async run() {
+    const { output } = this;
+
+    switch (this.flags.view) {
+      case "table": {
+        output.table(
+          ["NAME", "STATE"],
+          [
+            ["alpha", "READY"],
+            [`beta\u001B[31m${String.fromCodePoint(0x20_2e)}`, "IN_PROGRESS"],
+          ]
+        );
+
+        break;
+      }
+
+      case "rows": {
+        output.rows([
+          ["Name", "alpha"],
+          ["Base URL", "https://a.example.com"],
+          ["Notes", "first\nsecond"],
+        ]);
+
+        break;
+      }
+
+      case "checks": {
+        output.checks([
+          { name: "rest", status: "passed" },
+          {
+            name: "graphql",
+            status: "failed",
+            message: "HTTP 500",
+            remediation: "Check the instance.",
+          },
+          { name: "assets", status: "skipped" },
+        ]);
+
+        return this.failWith({ failed: 1 });
+      }
+
+      case "receipt": {
+        output.receipt("t-1", [["Created", "t-1"]]);
+
+        break;
+      }
+
+      case "markup": {
+        output.log.info(
+          ["Run `--name` or this:", "`aio commerce instance list`"].join("\n")
+        );
+
+        break;
+      }
+
+      default: {
+        output.log.info("logged");
+
+        output.print("printed");
+      }
+    }
+
+    return await Promise.resolve({ view: this.flags.view });
+  }
+}

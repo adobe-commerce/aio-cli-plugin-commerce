@@ -7,9 +7,9 @@
     "plugins/aio-cli-plugin-commerce-instance": {
       "entry": ["source/commands/**/index.ts"],
     },
-    // Every module is a subpath export the plugins import.
+    // The tests run these as child processes, by path.
     "core": {
-      "entry": ["source/**/*.ts"],
+      "entry": ["test/fixtures/project/*.fixture.ts"],
     },
   },
   // Legacy packages, kept as they were before the rewrite.
