@@ -25,7 +25,7 @@ const CREATABLE = {
 interface CreateFlags {
   name?: string;
   product: keyof typeof CREATABLE;
-  type?: string;
+  environment?: string;
   region?: string;
   "data-pack"?: string;
   description?: string;
@@ -106,25 +106,30 @@ export const creationInput = async (
   input: Input
 ) => {
   const product = CREATABLE[flags.product];
-  const prompted = [flags.name, flags.type, flags.region].includes(undefined);
+  const inputs = [flags.name, flags.environment, flags.region];
+  const prompted = inputs.includes(undefined);
   const answered = await requiredInput("name", flags.name, input);
   const name = answered.trim();
 
-  const type = await requiredInput("type", flags.type, input, [
-    ...new Set(
-      metadata.regions
-        .filter((region) => region.products.includes(product))
-        .flatMap((region) =>
-          region.environments.map((environment) => environment.toLowerCase())
-        )
-    ),
-  ]);
+  const environment = await requiredInput(
+    "environment",
+    flags.environment,
+    input,
+    [
+      ...new Set(
+        metadata.regions
+          .filter((region) => region.products.includes(product))
+          .flatMap((region) =>
+            region.environments.map((entry) => entry.toLowerCase())
+          )
+      ),
+    ]
+  );
 
-  const environment = type.toUpperCase();
+  const type = environment.toUpperCase();
 
   const offers = (entry: Metadata["regions"][number]) =>
-    entry.products.includes(product) &&
-    entry.environments.includes(environment);
+    entry.products.includes(product) && entry.environments.includes(type);
 
   const regions = metadata.regions.filter(offers).map(({ code }) => code);
   const region = await requiredInput("region", flags.region, input, regions);
@@ -147,7 +152,7 @@ export const creationInput = async (
   if (invalid.length > 0) {
     throw new CommandError({
       code: "invalid-create-input",
-      message: `Can't create the instance. ${invalid.length === 1 ? "One input is" : `${invalid.length} inputs are`} invalid for ${flags.product} ${type} instances.`,
+      message: `Can't create the instance. ${invalid.length === 1 ? "One input is" : `${invalid.length} inputs are`} invalid for ${flags.product} ${environment} instances.`,
       rows: invalid.map((entry) => invalidRow(entry)),
       next: [
         {
@@ -169,7 +174,7 @@ export const creationInput = async (
   const request: CreateInput = {
     name,
     product,
-    type: environment,
+    type,
     region,
     description: flags.description,
     dataPack: dataPack === undefined ? undefined : { code: dataPack },

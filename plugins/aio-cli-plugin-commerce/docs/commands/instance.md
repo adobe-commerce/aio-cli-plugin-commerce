@@ -55,7 +55,7 @@ Every instance command documented here accepts `--json`. Existing-instance comma
 | --- | --- |
 | `instance list` / `instance ls` | Current-org CCM instances; `--product`, `--state`. Pending resources remain visible even without URLs. |
 | `instance get` | Details for the authorized CCM instance matching the selected URL; `--follow`, `--timeout`. |
-| `instance metadata` | Available creation regions, products, environment types, and data packs. |
+| `instance metadata` | Available creation regions, products, environments, and data packs. |
 | `instance use` | Save an explicit instance or interactively select an accessible CCM instance; `--alias`, `--dry-run`. |
 | `instance alias` | Name an instance with an alias on this computer, or remove one with `--remove`; `--dry-run`. |
 | `instance where` | Inspect the stored selection and its organization relationship without connecting. |
@@ -70,13 +70,13 @@ Prefix commands above with `aio commerce`. Use `--help` for complete flag usage.
 
 ```sh
 aio commerce instance metadata --json
-aio commerce instance create --name example --type sandbox --region <region-code> --dry-run --json
-aio commerce instance create --name example --type sandbox --region <region-code> --follow --timeout 20m --json
-aio commerce instance create --name optimizer --product COMMERCE_OPTIMIZER --type sandbox --region <region-code> --json
+aio commerce instance create --name example --environment sandbox --region <region-code> --dry-run --json
+aio commerce instance create --name example --environment sandbox --region <region-code> --follow --timeout 20m --json
+aio commerce instance create --name optimizer --product COMMERCE_OPTIMIZER --environment sandbox --region <region-code> --json
 aio commerce instance delete https://na1.api.commerce.adobe.com/NF6nRGbRhapozwbctLKHVm --yes --follow --json
 ```
 
-Creation supports `--name`, `--product`, `--type sandbox|production`, `--region`, `--data-pack`, `--description`, `--follow`, `--timeout`, and `--dry-run`. The default product is `COMMERCE_AS_A_CLOUD_SERVICE`; `COMMERCE_OPTIMIZER` is also supported. Product/type/region/data-pack compatibility is validated against current metadata. Missing name, type, or region can be prompted only under the interaction conditions above; all must be supplied otherwise. `-y` accepts a confirmation, never missing input.
+Creation supports `--name`, `--product`, `-e, --environment sandbox|production` (alias `--env`), `--region`, `--data-pack`, `--description`, `--follow`, `--timeout`, and `--dry-run`. The default product is `COMMERCE_AS_A_CLOUD_SERVICE`; `COMMERCE_OPTIMIZER` is also supported. Product, environment, region and data pack compatibility is validated against current metadata. Missing name, environment, or region can be prompted only under the interaction conditions above; all must be supplied otherwise. `-y` accepts a confirmation, never missing input.
 
 Deletion asks to confirm the instance's name and base URL, No by default; a No exits 130 and changes nothing. Automation must pass `--yes`; it bypasses confirmation, not authorization or protection rules. Project-owned instances cannot be deleted with this standalone command.
 

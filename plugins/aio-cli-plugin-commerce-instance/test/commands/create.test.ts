@@ -18,11 +18,18 @@ import { tenant } from "#test/fixtures/commerce-cloud-manager.fixture";
 
 const listing = "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org";
 
-const create = ["--name", "new", "--type", "sandbox", "--region", "NA"];
+const create = ["--name", "new", "--environment", "sandbox", "--region", "NA"];
 
 const transient = { status: 503, headers: { "retry-after": "0" } };
 
-const createArgs = ["--name", "new", "--type", "sandbox", "--region", "NA"];
+const createArgs = [
+  "--name",
+  "new",
+  "--environment",
+  "sandbox",
+  "--region",
+  "NA",
+];
 
 const targetArgs = ["--instance", tenant.serviceURLs.rest];
 
@@ -131,7 +138,7 @@ describe("create command", () => {
           "optimizer",
           "--region",
           "NA",
-          "--type",
+          "-e",
           "sandbox",
         ],
         {

@@ -18,7 +18,7 @@ import type { FixtureRoute } from "#test/fixtures/http.fixture";
 
 const target = [tenant.serviceURLs.rest];
 
-const create = ["--name", "new", "--type", "sandbox", "--region", "NA"];
+const create = ["--name", "new", "--environment", "sandbox", "--region", "NA"];
 
 const detail =
   "https://ccm.api.commerce.adobe.com/api/v1/tenants/:id/owner/:org";

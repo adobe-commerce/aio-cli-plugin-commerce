@@ -34,8 +34,8 @@ export default class Create extends InstanceCommand<typeof Create> {
     "On a terminal, it asks for the inputs you leave out. Without --follow, it returns once Commerce Cloud Manager accepted the request.";
   static override examples = [
     "<%= config.bin %> <%= command.id %>",
-    "<%= config.bin %> <%= command.id %> --name <NAME> --type sandbox --region <REGION> --follow",
-    "<%= config.bin %> <%= command.id %> --name <NAME> --product optimizer --type production --region <REGION> --dry-run",
+    "<%= config.bin %> <%= command.id %> --name <NAME> --environment sandbox --region <REGION> --follow",
+    "<%= config.bin %> <%= command.id %> --name <NAME> --product optimizer --environment production --region <REGION> --dry-run",
   ];
   static override flags = {
     ...commerceFlags.json,
@@ -47,8 +47,10 @@ export default class Create extends InstanceCommand<typeof Create> {
       options: ["saas", "optimizer"] as const,
       default: "saas" as const,
     })(),
-    type: Flags.option({
-      description: "Whether it is a sandbox or a production instance",
+    environment: Flags.option({
+      char: "e",
+      aliases: ["env"],
+      description: "The environment, sandbox or production.",
       options: ["sandbox", "production"] as const,
     })(),
     region: Flags.string({
@@ -67,7 +69,7 @@ export default class Create extends InstanceCommand<typeof Create> {
 
     input.require({
       name: flags.name,
-      type: flags.type,
+      environment: flags.environment,
       region: flags.region,
     });
 
@@ -82,7 +84,7 @@ export default class Create extends InstanceCommand<typeof Create> {
     const rows: Row[] = [
       ["Name", request.name],
       ["Product", productWord(request.product)],
-      ["Type", request.type.toLowerCase()],
+      ["Environment", request.type.toLowerCase()],
       ["Region", request.region],
       ["Data pack", request.dataPack?.code ?? "none"],
     ];
