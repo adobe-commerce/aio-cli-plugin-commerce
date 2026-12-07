@@ -56,11 +56,11 @@ export default class Create extends InstanceCommand<typeof Create> {
     })(),
     region: Flags.string({
       description:
-        "The region. Run aio commerce instance metadata to list them.",
+        "The region. Run aio commerce instance create options to list them.",
     }),
     "data-pack": Flags.string({
       description:
-        "A data pack to install. Run aio commerce instance metadata to list them.",
+        "A data pack to install. Run aio commerce instance create options to list them.",
     }),
     description: Flags.string({ description: "The instance's description." }),
   };

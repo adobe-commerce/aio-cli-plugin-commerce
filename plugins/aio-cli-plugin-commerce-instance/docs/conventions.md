@@ -26,6 +26,6 @@ These add to section 9 of the conventions.
 
 The `environment` field of a saved SaaS instance is the service environment of its host, not this noun.
 
-Verbs: `alias` names an instance on this computer, `open` opens the instance's Admin in the browser, and `where` shows the selection without connecting.
+Verbs: `alias` names an instance on this computer, `open` opens the instance's Admin in the browser, and `where` shows the selection without connecting. `create options` shows what `create` accepts.
 
 Flags: `-e, --environment` (alias `--env`) on `create`, `--alias` on `use` and `--remove` on `alias`. `-e` is the only short option this plugin adds.

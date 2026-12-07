@@ -22,11 +22,11 @@ import { setupServer } from "msw/node";
 
 import Alias from "#commands/alias/index";
 import Create from "#commands/create/index";
+import CreateOptions from "#commands/create/options/index";
 import Delete from "#commands/delete/index";
 import Doctor from "#commands/doctor/index";
 import Info from "#commands/info/index";
 import List from "#commands/list/index";
-import Metadata from "#commands/metadata/index";
 import Open from "#commands/open/index";
 import Use from "#commands/use/index";
 import Where from "#commands/where/index";
@@ -149,11 +149,11 @@ server.listen({ onUnhandledRequest: "error" });
 const commands = new Map<string, Command.Class>([
   ["alias", Alias],
   ["create", Create],
+  ["create options", CreateOptions],
   ["delete", Delete],
   ["doctor", Doctor],
   ["info", Info],
   ["list", List],
-  ["metadata", Metadata],
   ["open", Open],
   ["use", Use],
   ["where", Where],

@@ -14,10 +14,10 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { runCli } from "#test/fixtures/cli.test-utils";
 
-describe("metadata command", () => {
+describe("create options command", () => {
   it("validates untrusted metadata responses", () => {
     expect(
-      runCli("metadata", [], {
+      runCli("create options", [], {
         routes: [
           {
             method: "get",

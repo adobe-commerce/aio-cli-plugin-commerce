@@ -63,8 +63,10 @@ export default class Info extends InstanceCommand<typeof Info> {
   static override summary = "Show the facts about a SaaS Commerce instance";
   static override description =
     "It shows the instance's state, product, environment, region, URLs and aliases, and whether it is selected. Without <instance>, it shows the saved instance.";
-  static override usage =
-    "<%= command.id %> [INSTANCE] [--follow [--timeout <duration>]] [--json]";
+  static override usage = [
+    "<%= command.id %> [INSTANCE] [--json]",
+    "<%= command.id %> [INSTANCE] --follow [--timeout <duration>]",
+  ];
   static override examples = [
     "<%= config.bin %> <%= command.id %> <INSTANCE>",
     "<%= config.bin %> <%= command.id %> <INSTANCE> --follow",

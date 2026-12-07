@@ -56,7 +56,7 @@ const requiredInput = async (
       next: [
         {
           label: "See what is available",
-          command: ["aio", "commerce", "instance", "metadata"],
+          command: ["aio", "commerce", "instance", "create", "options"],
         },
       ],
     });
@@ -157,7 +157,7 @@ export const creationInput = async (
       next: [
         {
           label: "See what is available",
-          command: ["aio", "commerce", "instance", "metadata"],
+          command: ["aio", "commerce", "instance", "create", "options"],
         },
       ],
       exit: "usage",

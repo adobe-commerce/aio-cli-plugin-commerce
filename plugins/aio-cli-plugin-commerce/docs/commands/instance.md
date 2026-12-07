@@ -2,7 +2,7 @@
 
 Reference for the `aio commerce instance` command family.
 
-Connected instance commands reuse the current aio IMS user login and the globally selected Console organization, and store no separate Commerce credentials. aio renews an expiring login. Without a usable login, a command on a terminal starts aio's browser login; under `--json`, without a terminal or in CI it fails with `not-logged-in` instead. CCM discovery and lifecycle operations require organization access; metadata and creation require manager permissions. Deletion also requires the backend deletion capability. CLI stage/prod selection determines the public CCM environment.
+Connected instance commands reuse the current aio IMS user login and the globally selected Console organization, and store no separate Commerce credentials. aio renews an expiring login. Without a usable login, a command on a terminal starts aio's browser login; under `--json`, without a terminal or in CI it fails with `not-logged-in` instead. CCM discovery and lifecycle operations require organization access; `create options` and creation require manager permissions. Deletion also requires the backend deletion capability. CLI stage/prod selection determines the public CCM environment.
 
 ## Instance context
 
@@ -49,13 +49,13 @@ An alias names an instance on this computer. `alias <instance> <name>` saves one
 
 ## Commands
 
-Every instance command documented here accepts `--json`. Existing-instance commands take the instance as the `<instance>` argument, except `where`. `list` can filter by URL but does not resolve a default or prompt. `metadata` and `create` do not select an existing instance.
+Every instance command documented here accepts `--json`. Existing-instance commands take the instance as the `<instance>` argument, except `where`. `list` can filter by URL but does not resolve a default or prompt. `create` and `create options` do not select an existing instance.
 
 | Command | Purpose and additional flags |
 | --- | --- |
 | `instance list` / `instance ls` | Current-org CCM instances; `--product`, `--state`. Pending resources remain visible even without URLs. |
 | `instance info` | Every fact about one SaaS instance: its CCM record, environment, region, URLs, aliases and selection; `--follow`, `--timeout`. |
-| `instance metadata` | Available creation regions, products, environments, and data packs. |
+| `instance create options` | The regions and data packs the organization can create instances in, with the products and environments each offers. |
 | `instance use` | Save an explicit instance or interactively select an accessible CCM instance; `--alias`, `--dry-run`. |
 | `instance alias` | Name an instance with an alias on this computer, or remove one with `--remove`; `--dry-run`. |
 | `instance where` | Inspect the stored selection and its organization relationship without connecting. |
@@ -69,14 +69,14 @@ Prefix commands above with `aio commerce`. Use `--help` for complete flag usage.
 ### Creation and deletion
 
 ```sh
-aio commerce instance metadata --json
+aio commerce instance create options --json
 aio commerce instance create --name example --environment sandbox --region <region-code> --dry-run --json
 aio commerce instance create --name example --environment sandbox --region <region-code> --follow --timeout 20m --json
 aio commerce instance create --name optimizer --product aco --environment sandbox --region <region-code> --json
 aio commerce instance delete https://na1.api.commerce.adobe.com/NF6nRGbRhapozwbctLKHVm --yes --follow --json
 ```
 
-Creation supports `--name`, `--product`, `-e, --environment sandbox|production` (alias `--env`), `--region`, `--data-pack`, `--description`, `--follow`, `--timeout`, and `--dry-run`. The default product is `accs`, Adobe Commerce as a Cloud Service; `aco`, Adobe Commerce Optimizer, is also supported. Product, environment, region and data pack compatibility is validated against current metadata. Missing name, environment, or region can be prompted only under the interaction conditions above; all must be supplied otherwise. `-y` accepts a confirmation, never missing input.
+Creation supports `--name`, `--product`, `-e, --environment sandbox|production` (alias `--env`), `--region`, `--data-pack`, `--description`, `--follow`, `--timeout`, and `--dry-run`. The default product is `accs`, Adobe Commerce as a Cloud Service; `aco`, Adobe Commerce Optimizer, is also supported. Product, environment, region and data pack compatibility is validated against what `create options` shows. Missing name, environment, or region can be prompted only under the interaction conditions above; all must be supplied otherwise. `-y` accepts a confirmation, never missing input.
 
 Deletion asks to confirm the instance's name and base URL, No by default; a No exits 130 and changes nothing. Automation must pass `--yes`; it bypasses confirmation, not authorization or protection rules. Project-owned instances cannot be deleted with this standalone command.
 

@@ -18,13 +18,15 @@ import { InstanceCommand } from "#lib/instance/command";
 import { nextStep } from "#lib/instance/next";
 
 /** Read creation capabilities for the current organization. */
-export default class Metadata extends InstanceCommand<typeof Metadata> {
+export default class CreateOptions extends InstanceCommand<
+  typeof CreateOptions
+> {
   static override enableJsonFlag = true;
   static override flags = commerceFlags.json;
   static override summary =
-    "List the regions and data packs available for new instances";
+    "Show the options the organization can create instances with";
   static override description =
-    "Each row names the products and the types that a region or data pack offers.";
+    "Each row is a region or a data pack, with the products and the environments it offers.";
   static override examples = ["<%= config.bin %> <%= command.id %>"];
 
   override async run() {
@@ -40,7 +42,7 @@ export default class Metadata extends InstanceCommand<typeof Metadata> {
     ];
 
     this.output.table(
-      ["KIND", "CODE", "PRODUCTS", "TYPES"],
+      ["KIND", "CODE", "PRODUCTS", "ENVIRONMENTS"],
       entries.map(([kind, entry]) => [
         kind,
         entry.code,

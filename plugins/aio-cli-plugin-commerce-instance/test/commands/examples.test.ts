@@ -15,11 +15,11 @@ import { describe, expect, it } from "vite-plus/test";
 
 import Alias from "#commands/alias/index";
 import Create from "#commands/create/index";
+import CreateOptions from "#commands/create/options/index";
 import Delete from "#commands/delete/index";
 import Doctor from "#commands/doctor/index";
 import Info from "#commands/info/index";
 import List from "#commands/list/index";
-import Metadata from "#commands/metadata/index";
 import Open from "#commands/open/index";
 import Use from "#commands/use/index";
 import Where from "#commands/where/index";
@@ -27,11 +27,11 @@ import Where from "#commands/where/index";
 const commands = [
   Alias,
   Create,
+  CreateOptions,
   Delete,
   Doctor,
   Info,
   List,
-  Metadata,
   Open,
   Use,
   Where,
