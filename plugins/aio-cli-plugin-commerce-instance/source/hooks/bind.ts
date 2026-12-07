@@ -13,7 +13,7 @@
 import { readToken } from "@adobe/aio-cli-lib-commerce";
 
 import { createSession } from "#lib/auth/session";
-import { selectInstance } from "#lib/instance/context/resolve";
+import { findInstance } from "#lib/instance/context/resolve";
 import { bindInstance, unbindInstance } from "#lib/instance/context/store";
 
 /** What a plugin passes to the `commerce:instance:bind` hook. */
@@ -57,5 +57,5 @@ export default async function bind({ root, baseUrl }: InstanceBindOptions) {
       await readToken({ stderr: process.stderr, interactive: false }),
   });
 
-  return await bindInstance(root, await selectInstance(baseUrl, { session }));
+  return await bindInstance(root, await findInstance(baseUrl, { session }));
 }

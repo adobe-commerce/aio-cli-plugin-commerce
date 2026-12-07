@@ -14,8 +14,12 @@ import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
-import { isAliasName, saveAlias } from "#lib/instance/context/aliases";
-import { askInstance, selectInstance } from "#lib/instance/context/resolve";
+import {
+  isAliasName,
+  saveAlias,
+  selectorUrl,
+} from "#lib/instance/context/aliases";
+import { askInstance, findInstance } from "#lib/instance/context/resolve";
 import { setInstance } from "#lib/instance/context/store";
 import { nextStep } from "#lib/instance/next";
 import { previewTarget } from "#lib/instance/preview";
@@ -52,7 +56,9 @@ export default class Use extends InstanceCommand<typeof Use> {
     const target =
       args.instance === undefined
         ? await askInstance({ session: this.session, input })
-        : await selectInstance(args.instance, { session: this.session });
+        : await findInstance(selectorUrl(args.instance), {
+            session: this.session,
+          });
 
     if (flags["dry-run"]) {
       return this.preview({

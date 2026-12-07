@@ -137,20 +137,20 @@ const withTenant = async (
     : { ...instance, tenant: undefined };
 
 /**
- * The instance `selector` names by its base URL or its alias. A base URL may be a PaaS instance's.
+ * The instance at a base URL, which may be a PaaS instance's.
  *
- * @param selector - What the user passed as `<instance>`.
+ * @param baseUrl - The instance's base URL.
  * @param resolver - The command's session.
  *
  * @returns The instance as `use` saves it, with its Commerce Cloud Manager record for SaaS.
  */
-export const selectInstance = async (
-  selector: string,
+export const findInstance = async (
+  baseUrl: string,
   { session }: Pick<Resolver, "session">
 ) =>
   await withTenant(createCommerceCloudManagerClient({ auth: session }), {
     orgId: getOrgId(),
-    ...parseInstanceUrl(selectorUrl(selector)),
+    ...parseInstanceUrl(baseUrl),
   });
 
 /**
@@ -186,7 +186,7 @@ export const resolveInstance = async (
   resolver: Resolver
 ) => {
   if (selector !== undefined) {
-    return await selectInstance(selector, resolver);
+    return await findInstance(selectorUrl(selector), resolver);
   }
 
   const saved = readSaved(resolver.output);
