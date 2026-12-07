@@ -38,19 +38,13 @@ export interface NextCommand {
   command: readonly string[];
 }
 
-/** The `details.service` of an error a service caused: which service, and its own code and message. */
-interface ServiceFailure {
-  name: string;
-  code?: string;
-  message?: string;
-}
-
 /**
  * Data for scripts. A field that is `undefined` is left out of the `--json` document, as
  * `JSON.stringify` leaves it out.
  */
 type ErrorDetails = { [key: string]: Jsonifiable | undefined } & {
-  service?: ServiceFailure;
+  /** Which service caused the error, and its own code and message. */
+  service?: { name: string; code?: string; message?: string };
 };
 
 /** The fields of a {@link CommandError}. */
