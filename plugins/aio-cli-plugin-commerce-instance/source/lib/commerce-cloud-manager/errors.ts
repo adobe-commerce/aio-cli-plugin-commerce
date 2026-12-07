@@ -40,8 +40,25 @@ const retryDelay = (value: string | null) => {
   return Number.isFinite(delay) ? Math.max(0, delay) : undefined;
 };
 
+// CCM refuses a creation without credits with HTTP 400 and this message.
+const NO_CREDITS = "No credits available.";
+
 // What a status means for the person, by class. A 429 or a 5xx may pass later.
-const classOf = (status: number) => {
+const classOf = (status: number, message: string | undefined) => {
+  if (status === 400 && message === NO_CREDITS) {
+    return {
+      code: "no-credits",
+      message:
+        "Can't create the instance. The organization has no credits left for this product and environment.",
+      next: [
+        {
+          label: "See the credits left",
+          command: ["aio", "commerce", "instance", "create", "options"],
+        },
+      ],
+    };
+  }
+
   if (status === 401) {
     return {
       code: "ccm-unauthorized",
@@ -98,7 +115,7 @@ const fromHttpError = (error: HTTPError<JsonValue>) => {
 
   return new CommandError(
     {
-      ...classOf(status),
+      ...classOf(status, message),
       rows: message === undefined ? undefined : [[SERVICE, message]],
       details: { status, service: { name: SERVICE, code, message } },
       // A mutation is never replayed, so only a read may be retried.

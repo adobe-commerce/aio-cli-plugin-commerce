@@ -149,7 +149,7 @@ CLI-owned codes are kebab-case. CCM HTTP failures use `ccm-<status>`; the servic
 | Authentication | `not-logged-in`, `login-env-mismatch` |
 | Discovery and navigation | `instance-not-found`, `instance-forbidden`, `admin-unsupported`, `instance-not-ready` |
 | CCM transport | `ccm-unreachable`, `ccm-<status>`, `invalid-ccm-response`, `ccm-org-mismatch`, `ccm-target-mismatch` |
-| Lifecycle | `invalid-product`, `invalid-create-input`, `invalid-data-pack`, `no-available-values`, `project-owned-instance`, `operation-failed` |
+| Lifecycle | `invalid-product`, `invalid-create-input`, `invalid-data-pack`, `no-available-values`, `no-credits`, `project-owned-instance`, `operation-failed` |
 | Diagnostics | `invalid-request`, `commerce-unreachable`, `commerce-http-error`, `invalid-graphql-response`, `graphql-error`, `unexpected-error` |
 
 ### Retained policy decisions

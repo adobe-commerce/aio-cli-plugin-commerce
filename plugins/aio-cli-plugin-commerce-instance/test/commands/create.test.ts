@@ -195,6 +195,43 @@ describe("create command", () => {
     });
   });
 
+  it("reports Commerce Cloud Manager's refusal for lack of credits as no-credits", () => {
+    expect(
+      runCli("create", create, {
+        routes: [
+          {
+            method: "post",
+            url: listing,
+            responses: [
+              {
+                status: 400,
+                text: '{"message":"No credits available."}',
+                headers: { "content-type": "application/json" },
+              },
+            ],
+          },
+        ],
+      })
+    ).toMatchObject({
+      code: 1,
+      mutations: 1,
+      output: {
+        error: {
+          code: "no-credits",
+          next: [
+            { argv: ["aio", "commerce", "instance", "create", "options"] },
+          ],
+          details: {
+            service: {
+              name: "Commerce Cloud Manager",
+              message: "No credits available.",
+            },
+          },
+        },
+      },
+    });
+  });
+
   it("never retries creation when the submission fails", () => {
     expect(
       runCli("create", [...create, "--follow"], {
