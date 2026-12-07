@@ -10,12 +10,14 @@
  * governing permissions and limitations under the License.
  */
 
+import { tmpdir } from "node:os";
+
 import config from "@adobe/aio-lib-core-config";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
   getInstance,
-  readInstance,
+  readSavedInstance,
   setInstance,
 } from "#lib/instance/context/store";
 import { parseInstanceUrl } from "#lib/instance/context/url";
@@ -113,7 +115,7 @@ describe("instance resolution", () => {
 
     config.set("console.org.code", "another@AdobeOrg");
 
-    expect(readInstance()?.orgId).toBe("org@AdobeOrg");
+    expect(readSavedInstance(tmpdir())?.orgId).toBe("org@AdobeOrg");
 
     expect(runCli("get", [])).toMatchObject({
       code: 1,
@@ -156,7 +158,7 @@ describe("instance resolution", () => {
         type: "paas",
       });
 
-      expect(getInstance).toThrow(
+      expect(() => getInstance(tmpdir())).toThrow(
         expect.objectContaining({ code: "invalid-instance-url" })
       );
     }

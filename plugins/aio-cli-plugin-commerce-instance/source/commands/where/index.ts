@@ -14,7 +14,7 @@ import config from "@adobe/aio-lib-core-config";
 import * as v from "valibot";
 
 import { InstanceCommand } from "#lib/instance/command";
-import { readInstance } from "#lib/instance/context/store";
+import { readSavedInstance } from "#lib/instance/context/store";
 import { deriveEndpoints } from "#lib/instance/context/url";
 
 /** Inspect global selection without authentication or network access. */
@@ -30,7 +30,7 @@ export default class Where extends InstanceCommand<typeof Where> {
     );
 
     const orgId = org.success ? org.output : null;
-    const instance = readInstance() ?? null;
+    const instance = readSavedInstance(process.cwd());
 
     const selectedStatus =
       instance?.orgId === orgId ? "selected" : "org-mismatch";

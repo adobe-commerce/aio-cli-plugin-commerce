@@ -59,6 +59,9 @@
   "oclif": {
     "bin": "aio",
     "commands": "./dist/commands",
+    "hooks": {
+      "commerce:instance:resolve": "./dist/hooks/resolve.mjs"
+    },
     "topicSeparator": " ",
     "topics": {
       "commerce:instance": {

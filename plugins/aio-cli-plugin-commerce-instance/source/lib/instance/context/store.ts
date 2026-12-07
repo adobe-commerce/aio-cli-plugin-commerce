@@ -10,19 +10,12 @@
  * governing permissions and limitations under the License.
  */
 
+import path from "node:path";
+
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
+import { readAioConfig } from "@adobe/aio-cli-lib-commerce/project";
 import config from "@adobe/aio-lib-core-config";
-import {
-  literal,
-  nonEmpty,
-  nullish,
-  object,
-  pipe,
-  safeParse,
-  string,
-  trim,
-  variant,
-} from "valibot";
+import * as v from "valibot";
 
 import { getOrgId } from "#lib/auth/session";
 import {
@@ -30,69 +23,110 @@ import {
   saasEnvironmentSchema,
 } from "#lib/instance/context/url";
 
-const instanceKey = "commerce.instance";
+const INSTANCE_KEY = "commerce.instance";
 
-const orgIdSchema = pipe(string(), trim(), nonEmpty());
+const orgIdSchema = v.pipe(v.string(), v.trim(), v.nonEmpty());
 
-const contextSchema = variant("type", [
-  object({
+const savedSchema = v.variant("type", [
+  v.object({
     orgId: orgIdSchema,
-    baseUrl: string(),
-    type: literal("saas"),
-    tenantId: string(),
-    region: string(),
+    baseUrl: v.string(),
+    type: v.literal("saas"),
+    tenantId: v.string(),
+    region: v.string(),
     environment: saasEnvironmentSchema,
   }),
-  object({ orgId: orgIdSchema, baseUrl: string(), type: literal("paas") }),
+  v.object({
+    orgId: orgIdSchema,
+    baseUrl: v.string(),
+    type: v.literal("paas"),
+  }),
 ]);
 
-/** Read and validate saved global context without enforcing current ownership. */
-export const readInstance = () => {
-  const stored = config.get(instanceKey, "global");
+/**
+ * The instance saved for the app project at `root`: the one its `.aio` binds, else the global
+ * selection. The `AIO_*` variables are never read.
+ *
+ * @param root - The folder whose `.aio` to read.
+ *
+ * @returns The instance and where it was saved, or `null` when none is.
+ *
+ * @throws {CommandError} `invalid-context` if the saved entry is not an instance.
+ */
+export const readSavedInstance = (root: string) => {
+  const saved = readAioConfig(root, INSTANCE_KEY);
 
-  const parsed = safeParse(nullish(contextSchema), stored);
+  if (saved === undefined) {
+    return null;
+  }
+
+  const parsed = v.safeParse(savedSchema, saved.value);
 
   if (!parsed.success) {
     throw new CommandError({
       code: "invalid-context",
-      message: "The saved Commerce instance context is invalid.",
-      hint: "Select it again with aio commerce instance use --instance <base-url>.",
+      message:
+        saved.source === "local"
+          ? `The instance bound in ${path.join(root, ".aio")} is invalid.`
+          : "The instance saved in aio's global config is invalid.",
+      next: [
+        saved.source === "local"
+          ? {
+              label: "Bind the app project to an instance again",
+              command: ["aio", "commerce", "app", "associate"],
+            }
+          : {
+              label: "Select an instance again",
+              command: ["aio", "commerce", "instance", "use"],
+            },
+      ],
     });
   }
-
-  const value = parsed.output;
 
   // The URL decides the other fields, so they are read from it again rather than trusted.
-  return value === undefined || value === null
-    ? undefined
-    : { orgId: value.orgId, ...parseInstanceUrl(value.baseUrl) };
+  return {
+    orgId: parsed.output.orgId,
+    ...parseInstanceUrl(parsed.output.baseUrl),
+    source: saved.source,
+  };
 };
 
-/** Read the default only when its organization matches the current selection. */
-export const getInstance = () => {
-  const stored = readInstance();
+/**
+ * The saved instance of the app project at `root`, as {@link readSavedInstance} reads it, when it
+ * belongs to the organization aio is logged in to.
+ *
+ * @param root - The folder whose `.aio` to read.
+ *
+ * @throws {CommandError} `org-mismatch` if it belongs to another organization.
+ */
+export const getInstance = (root: string) => {
+  const saved = readSavedInstance(root);
 
-  if (stored !== undefined && stored.orgId !== getOrgId()) {
+  if (saved !== null && saved.orgId !== getOrgId()) {
     throw new CommandError({
       code: "org-mismatch",
-      message: "The saved instance belongs to another Console organization.",
-      hint: "Select an instance for the current organization with aio commerce instance use.",
+      message: `The saved instance belongs to ${saved.orgId}, not to the organization aio is logged in to.`,
+      next: [
+        {
+          label: "Select an instance of this organization",
+          command: ["aio", "commerce", "instance", "use"],
+        },
+      ],
     });
   }
 
-  return stored;
+  return saved;
 };
 
-/** Save a normalized root and what it says about the instance globally, without modifying project configuration. */
+/**
+ * Saves the instance at `baseUrl` as the global selection, with what its URL says about it.
+ *
+ * @param baseUrl - The instance's base URL.
+ */
 export const setInstance = (baseUrl: string) => {
   const value = { orgId: getOrgId(), ...parseInstanceUrl(baseUrl) };
 
-  config.set(instanceKey, value, false);
+  config.set(INSTANCE_KEY, value, false);
 
   return value;
-};
-
-/** Remove only the global instance default. */
-export const clearInstance = () => {
-  config.delete(instanceKey, false);
 };

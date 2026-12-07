@@ -120,10 +120,10 @@ export const resolveInstance = async (
 
   const selected =
     explicit === undefined
-      ? getInstance()
+      ? getInstance(process.cwd())
       : { orgId, ...parseInstanceUrl(explicit) };
 
-  if (selected === undefined) {
+  if (selected === null) {
     return await selectInstance(session, input);
   }
 

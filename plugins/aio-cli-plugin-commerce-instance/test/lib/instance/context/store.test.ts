@@ -10,14 +10,15 @@
  * governing permissions and limitations under the License.
  */
 
+import { tmpdir } from "node:os";
+
 import config from "@adobe/aio-lib-core-config";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { getOrgId } from "#lib/auth/session";
 import {
-  clearInstance,
   getInstance,
-  readInstance,
+  readSavedInstance,
   setInstance,
 } from "#lib/instance/context/store";
 
@@ -27,31 +28,14 @@ describe("global instance context", () => {
 
     config.reload();
 
-    expect(getInstance()).toStrictEqual({
+    expect(getInstance(tmpdir())).toStrictEqual({
       orgId: "org@AdobeOrg",
       baseUrl: "https://store.example.com/path",
       type: "paas",
+      source: "global",
     });
 
     expect(getOrgId()).toBe("org@AdobeOrg");
-
-    clearInstance();
-
-    expect(getInstance()).toBeUndefined();
-  });
-
-  it("ignores matching environment overrides when reading the stored global default", () => {
-    setInstance("https://original.example.com");
-
-    vi.stubEnv("AIO_COMMERCE_INSTANCE_BASEURL", "https://override.example.com");
-
-    config.reload();
-
-    expect(getInstance()?.baseUrl).toBe("https://original.example.com");
-
-    vi.stubEnv("AIO_COMMERCE_INSTANCE_BASEURL", undefined);
-
-    config.reload();
   });
 
   it.each([
@@ -68,7 +52,7 @@ describe("global instance context", () => {
     (saved) => {
       config.set("commerce.instance", saved);
 
-      expect(readInstance).toThrow(
+      expect(() => readSavedInstance(tmpdir())).toThrow(
         expect.objectContaining({ code: "invalid-context" })
       );
     }

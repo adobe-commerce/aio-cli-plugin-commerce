@@ -19,21 +19,20 @@ import { tenant } from "#test/fixtures/commerce-cloud-manager.fixture";
 
 const scenarios: Scenario[] = [
   {
-    name: "selection persists globally and ignores project-local context",
+    name: "selection saves globally inside an app project bound to another instance",
     local: true,
     steps: [
       { command: "use", args: ["--instance", "https://shop.example.com/"] },
-      { command: "where", args: [] },
     ],
     expected: {
       code: 0,
       output: {
-        status: "selected",
         instance: {
           orgId: tenant.ownerId,
           baseUrl: "https://shop.example.com",
         },
       },
+      configChanged: true,
     },
   },
   {
