@@ -48,6 +48,9 @@
     "commands": "./src/commands",
     "topicSeparator": " ",
     "topics": {
+      "commerce": {
+        "description": "Extend the aio CLI with Adobe Commerce use cases"
+      },
       "commerce:extensibility": {
         "description": "Set up Commerce Extensibility apps and coding agent tools"
       }

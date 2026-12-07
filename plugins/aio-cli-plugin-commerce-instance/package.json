@@ -60,6 +60,9 @@
     "commands": "./dist/commands",
     "topicSeparator": " ",
     "topics": {
+      "commerce": {
+        "description": "Extend the aio CLI with Adobe Commerce use cases"
+      },
       "commerce:instance": {
         "description": "Manage standalone SaaS Commerce instances"
       }
