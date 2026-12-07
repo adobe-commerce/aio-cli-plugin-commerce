@@ -148,6 +148,7 @@ export abstract class CommerceCommand<
       streams,
       interactive,
       command: [...this.#words(), ...argv.filter((word) => word !== "--json")],
+      positionals: Object.keys(this.ctor.args),
     });
   }
 

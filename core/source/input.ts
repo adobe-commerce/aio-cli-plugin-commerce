@@ -24,6 +24,8 @@ interface InputSetup {
   interactive: boolean;
   /** The words of the command as the user ran it, such as `["aio", "commerce", "instance", "get"]`. */
   command: readonly string[];
+  /** The names of the command's positionals. Every other input is a flag. */
+  positionals: readonly string[];
 }
 
 /** Whether a clack prompt answered, rather than returned the symbol of Ctrl-C. */
@@ -34,67 +36,106 @@ const isAnswer = <T>(answer: T): answer is Exclude<T, symbol> =>
  * Creates the input of a command: prompts that read stdin and draw on stderr, and the error a
  * command fails with when it can't prompt for what is missing.
  *
- * @param setup - The streams, whether a prompt can run and the command's words.
+ * @param setup - The streams, whether a prompt can run, the command's words and its positionals.
  */
-export const createInput = ({ streams, interactive, command }: InputSetup) => {
-  const missingInput = (flags: string[]) =>
-    new CommandError({
-      code: "missing-input",
-      exit: "usage",
-      message: `Missing ${flags.map((flag) => `--${flag}`).join(", ")}.`,
-      hint: "There is no terminal to ask in, so pass them as flags.",
-      next: [
-        {
-          label: "Run it with them",
-          command: [
-            ...command,
-            ...flags.flatMap((flag) => [`--${flag}`, `<${flag}>`]),
-          ],
-        },
+export const createInput = ({
+  streams,
+  interactive,
+  command,
+  positionals,
+}: InputSetup) => {
+  const named = (input: string) =>
+    positionals.includes(input) ? `<${input}>` : `--${input}`;
+
+  /**
+   * Fails with one error that names every invalid value and, when the command can't prompt, every
+   * missing input. Call it before the first prompt, so a run learns all of them at once.
+   *
+   * @param inputs - Each flag, without its dashes, or positional, and its value, `undefined` when
+   * missing.
+   * @param invalid - Each value the command can't use: the flag or positional it was given to, the
+   * value, and the values allowed instead where they are a list.
+   *
+   * @throws {CommandError} `invalid-input`, exit 2, when a value is invalid.
+   * @throws {CommandError} `missing-input`, exit 2, when a value is missing and no prompt can run.
+   */
+  const require = (
+    inputs: Readonly<Record<string, string | readonly string[] | undefined>>,
+    invalid: readonly {
+      input: string;
+      value: string;
+      allowed?: readonly string[];
+    }[] = []
+  ) => {
+    const missing = interactive
+      ? []
+      : Object.keys(inputs).filter((input) => inputs[input] === undefined);
+
+    if (missing.length === 0 && invalid.length === 0) {
+      return;
+    }
+
+    const invalidNames = [...new Set(invalid.map(({ input }) => input))];
+
+    const message = [
+      missing.length > 0 ? `Missing ${missing.map(named).join(", ")}.` : "",
+      invalid.length > 0
+        ? `Invalid ${invalidNames.map(named).join(", ")}.`
+        : "",
+    ];
+
+    const rerun = {
+      label: "Run it with them",
+      command: [
+        ...command,
+        ...missing.flatMap((input) =>
+          positionals.includes(input)
+            ? [`<${input}>`]
+            : [`--${input}`, `<${input}>`]
+        ),
       ],
-      details: { missing: flags },
+    };
+
+    throw new CommandError({
+      code: invalid.length > 0 ? "invalid-input" : "missing-input",
+      exit: "usage",
+      message: message.filter((sentence) => sentence !== "").join(" "),
+      rows: invalid.map(({ input, value, allowed }) => [
+        named(input),
+        allowed === undefined
+          ? `${value} is not valid.`
+          : `${value} is not one of ${allowed.join(", ")}.`,
+      ]),
+      hint:
+        missing.length > 0
+          ? "There is no terminal to ask in, so add them to the command."
+          : undefined,
+      // A rerun with the missing inputs would still carry the invalid values.
+      next: invalid.length > 0 ? [] : [rerun],
+      details: { missing, invalid },
     });
+  };
 
   return {
     /** Whether a prompt can run: stdin and stderr are terminals, `--json` is off and `CI` is unset. */
     interactive,
-    /**
-     * Fails with `missing-input` that names every flag whose value is missing, when the command
-     * can't prompt for them. Call it before the first prompt, so a run without a terminal learns
-     * all of them at once.
-     *
-     * @param inputs - Each flag, without its dashes, and its value, `undefined` when missing.
-     *
-     * @throws {CommandError} `missing-input`, exit 2, when a value is missing and no prompt can run.
-     */
-    require: (
-      inputs: Readonly<Record<string, string | readonly string[] | undefined>>
-    ) => {
-      const missing = Object.keys(inputs).filter(
-        (flag) => inputs[flag] === undefined
-      );
-
-      if (missing.length > 0 && !interactive) {
-        throw missingInput(missing);
-      }
-    },
+    require,
     /**
      * Asks for a missing input. It checks that a prompt can run before `prompt` starts, so slow
      * work inside `prompt`, such as listing the choices, never runs where it can't ask.
      *
-     * @param flag - The flag that gives the input without a prompt, without its dashes.
+     * @param input - The flag, without its dashes, or positional that gives the input without a
+     * prompt.
      * @param prompt - Runs a clack prompt on the streams it gets.
      *
      * @throws {CommandError} `missing-input`, exit 2, when no prompt can run.
      * @throws {CommandError} `cancelled`, exit 130, when the person interrupts the prompt.
      */
     ask: async <T>(
-      flag: string,
+      input: string,
       prompt: (io: { input: Readable; output: Writable }) => Promise<T | symbol>
     ) => {
-      if (!interactive) {
-        throw missingInput([flag]);
-      }
+      require({ [input]: undefined });
 
       const answer = await prompt({
         input: streams.stdin,

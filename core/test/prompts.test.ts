@@ -143,13 +143,14 @@ describe("prompts", () => {
       expect(JSON.parse(run.stdout)).toMatchObject({
         error: {
           code: "missing-input",
-          details: { missing: ["name", "region"] },
+          details: { missing: ["target", "name", "region"] },
           next: [
             {
               argv: [
                 "aio",
                 "create",
                 "--label=a",
+                "<target>",
                 "--name",
                 "<name>",
                 "--region",
@@ -159,6 +160,41 @@ describe("prompts", () => {
           ],
         },
       });
+    });
+
+    it("reports invalid values and missing inputs in one error with exit 2 when no prompt can run", async () => {
+      const run = await runCommand(Create, [
+        "--json",
+        "--label=a",
+        "--region=mars",
+      ]);
+
+      expect(run.exitCode).toBe(2);
+
+      expect(JSON.parse(run.stdout)).toMatchObject({
+        error: {
+          code: "invalid-input",
+          next: [],
+          details: {
+            missing: ["target", "name"],
+            invalid: [
+              { input: "region", value: "mars", allowed: ["eu", "na"] },
+            ],
+          },
+        },
+      });
+    });
+
+    it("reports invalid values on a terminal before it asks for the missing inputs", async () => {
+      const run = await runCommand(Create, ["--region=mars"], {
+        terminal: true,
+      });
+
+      expect(run.exitCode).toBe(2);
+
+      expect(run.stderr).toContain("--region");
+
+      expect(run.stderr).not.toContain("--name");
     });
 
     it("asks for the inputs the flags don't give", async () => {

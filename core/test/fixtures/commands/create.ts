@@ -12,12 +12,15 @@
 
 import { CommerceCommand } from "@adobe/aio-cli-lib-commerce";
 import { text } from "@clack/prompts";
-import { Flags } from "@oclif/core";
+import { Args, Flags } from "@oclif/core";
+
+const REGIONS = ["eu", "na"];
 
 /** Asks for each missing input, after checking that it can ask for all of them. */
 export class Create extends CommerceCommand<typeof Create> {
   static override id = "create";
   static override enableJsonFlag = true;
+  static override args = { target: Args.string() };
   static override flags = {
     name: Flags.string(),
     region: Flags.string(),
@@ -25,13 +28,19 @@ export class Create extends CommerceCommand<typeof Create> {
   };
 
   override async run() {
-    const { flags, input, output } = this;
+    const { args, flags, input, output } = this;
 
-    input.require({
-      name: flags.name,
-      region: flags.region,
-      label: flags.label,
-    });
+    input.require(
+      {
+        target: args.target,
+        name: flags.name,
+        region: flags.region,
+        label: flags.label,
+      },
+      flags.region === undefined || REGIONS.includes(flags.region)
+        ? []
+        : [{ input: "region", value: flags.region, allowed: REGIONS }]
+    );
 
     const name =
       flags.name ??
