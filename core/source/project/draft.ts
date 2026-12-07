@@ -39,6 +39,14 @@ interface StagedFile {
   after: string | undefined;
 }
 
+/** package.json as `@npmcli/package-json` holds it. */
+interface StagedPackageJson {
+  /** The file, or `undefined` while the project has none. */
+  file: NpmPackageJson | undefined;
+  /** How an edit changed it since it was loaded or committed. */
+  change: "created" | "updated" | undefined;
+}
+
 const packagesSchema = v.optional(v.record(v.string(), v.string()));
 
 /** The fields of a package.json that are checked; the others keep type-fest's types unchecked. */
@@ -60,18 +68,31 @@ const packageJsonSchema = v.pipe(
 const hasPackageJson = (folder: string) =>
   existsSync(nodePath.join(folder, "package.json"));
 
+const errorCodeSchema = v.object({ code: v.string() });
+
 /**
- * Parses package.json with `@npmcli/package-json`, which keeps its indent and line ending.
+ * Loads the package.json in `root` with `@npmcli/package-json`, or none when the file doesn't exist.
  *
  * @throws {CommandError} `invalid-project-file` if it isn't JSON or a checked field has the wrong type.
  */
-const parsePackageJson = (content: string) => {
+const loadPackageJson = async (root: string) => {
   let file: NpmPackageJson;
 
   try {
-    file = new NpmPackageJson().fromJSON(content);
+    file = await NpmPackageJson.load(root);
   } catch (error) {
-    throw invalidProjectFile("package.json", stringifyError(error), error);
+    const failed = v.safeParse(errorCodeSchema, error);
+    const code = failed.success ? failed.output.code : undefined;
+
+    if (code === "ENOENT") {
+      return { file: undefined, change: undefined };
+    }
+
+    if (code === "EJSONPARSE") {
+      throw invalidProjectFile("package.json", stringifyError(error), error);
+    }
+
+    throw error;
   }
 
   const checked = v.safeParse(packageJsonSchema, file.content);
@@ -85,41 +106,22 @@ const parsePackageJson = (content: string) => {
     throw invalidProjectFile("package.json", stringifyError(error), error);
   }
 
-  return file;
-};
-
-// `@npmcli/package-json` reads a file's indent and line ending into these symbols, and writes
-// them back when it saves.
-const INDENT = Symbol.for("indent");
-const NEWLINE = Symbol.for("newline");
-
-/**
- * The text of package.json as `@npmcli/package-json` saves it: with the indent and line ending it
- * read, two spaces and LF for a new file.
- */
-const formatPackageJson = ({ content }: NpmPackageJson) => {
-  const format = { [INDENT]: "  ", [NEWLINE]: "\n", ...content };
-
-  return `${JSON.stringify(content, null, format[INDENT])}\n`.replaceAll(
-    "\n",
-    format[NEWLINE]
-  );
+  return { file, change: undefined };
 };
 
 /**
  * A project's files as one unit of work. Each file is read from disk once, on first use, and every
  * read and edit after that sees the staged content. Nothing touches the disk before
  * {@link ProjectDraft.commit}. Paths are relative to the root; an absolute path inside the root is
- * accepted too. package.json is edited through {@link ProjectDraft.editPackageJson}, and
- * {@link ProjectDraft.read} returns its staged text.
+ * accepted too. package.json goes through {@link ProjectDraft.readPackageJson} and
+ * {@link ProjectDraft.editPackageJson} only, which `@npmcli/package-json` reads and saves.
  */
 export class ProjectDraft {
   /** The project's folder, absolute. */
   readonly root: string;
   /** Each file read so far, by its path relative to the root. */
   readonly #files = new Map<string, StagedFile>();
-  /** package.json, parsed on first use; `file` is `undefined` while the project has none. */
-  #packageJson?: { file: NpmPackageJson | undefined };
+  #packageJson?: StagedPackageJson;
 
   constructor(root: string) {
     this.root = nodePath.resolve(root);
@@ -209,13 +211,7 @@ export class ProjectDraft {
   }
 
   async #loadPackageJson() {
-    if (this.#packageJson === undefined) {
-      const content = await this.read("package.json");
-
-      this.#packageJson = {
-        file: content === undefined ? undefined : parsePackageJson(content),
-      };
-    }
+    this.#packageJson ??= await loadPackageJson(this.root);
 
     return this.#packageJson;
   }
@@ -259,9 +255,8 @@ export class ProjectDraft {
     // update() sorts the dependency maps, as npm does when it writes them.
     file.update(file.content);
 
+    staged.change ??= staged.file === undefined ? "created" : "updated";
     staged.file = file;
-
-    await this.write("package.json", formatPackageJson(file));
   }
 
   /**
@@ -314,7 +309,10 @@ export class ProjectDraft {
     return result;
   }
 
-  /** The files whose staged content differs from the disk, in the order they were first read. */
+  /**
+   * The files whose staged content differs from the disk: the other files in the order they were
+   * first read, then package.json.
+   */
   changes() {
     const changes: { path: string; kind: "created" | "updated" | "deleted" }[] =
       [];
@@ -329,14 +327,18 @@ export class ProjectDraft {
       }
     }
 
+    if (this.#packageJson?.change !== undefined) {
+      changes.push({ path: "package.json", kind: this.#packageJson.change });
+    }
+
     return changes;
   }
 
   /**
    * Writes the staged changes and returns them; {@link ProjectDraft.changes} is empty after it. It
    * creates missing folders and writes each file through a temp file and a rename, so no reader
-   * sees half a file, and an existing file keeps its mode. It is not a transaction: when one file
-   * fails, the others may be written.
+   * sees half a file, and an existing file keeps its mode. package.json is saved by
+   * `@npmcli/package-json`. It is not a transaction: when one file fails, the others may be written.
    */
   async commit() {
     const changes = this.changes();
@@ -360,6 +362,14 @@ export class ProjectDraft {
         file.before = file.after;
       })
     );
+
+    const staged = this.#packageJson;
+
+    if (staged?.change !== undefined) {
+      await staged.file?.save();
+
+      staged.change = undefined;
+    }
 
     return changes;
   }
