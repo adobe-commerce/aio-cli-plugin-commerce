@@ -39,10 +39,10 @@ const scenarios: Scenario[] = [
         instance: {
           name: "test-instance",
           id: "11111111-1111-4111-8111-111111111111",
-          state: "READY",
-          product: "COMMERCE_AS_A_CLOUD_SERVICE",
-          environment: "PRODUCTION",
-          region: "NA",
+          state: "ready",
+          product: "accs",
+          environment: "production",
+          region: "na",
           baseUrl: "https://na1.api.commerce.adobe.com/tenant-code",
           adminUrl: "https://na1.admin.commerce.adobe.com/tenant-code",
           graphqlUrl: "https://na1.api.commerce.adobe.com/tenant-code/graphql",
@@ -60,7 +60,7 @@ describe("info command", () => {
   it("reads pending status once successfully without follow", () => {
     expect(runCli("info", target, { scenario: "pending" })).toMatchObject({
       code: 0,
-      output: { instance: { state: "IN_PROGRESS" } },
+      output: { instance: { state: "in-progress" } },
       stderr: "",
     });
   });

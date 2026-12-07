@@ -15,7 +15,7 @@ import { getForwardedImsAuthProvider } from "@adobe/aio-commerce-lib-auth";
 import ky from "ky";
 import * as v from "valibot";
 
-import { stateWord } from "#lib/commerce-cloud-manager/words";
+import { wordOf } from "#lib/commerce-cloud-manager/words";
 import { instanceUrls, parseInstanceUrl } from "#lib/instance/context/url";
 
 import type { Check } from "@adobe/aio-cli-lib-commerce/output";
@@ -45,7 +45,7 @@ const capability = (name: CheckName, { tenant }: Target) => {
   }
 
   if (tenant.state !== "READY") {
-    return unsupported(name, `The instance is ${stateWord(tenant.state)}.`);
+    return unsupported(name, `The instance is ${wordOf(tenant.state)}.`);
   }
 
   if (

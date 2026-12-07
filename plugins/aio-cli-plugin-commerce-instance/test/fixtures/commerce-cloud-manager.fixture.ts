@@ -22,6 +22,7 @@ export const tenant = {
   state: "READY",
   type: "PRODUCTION",
   region: "NA",
+  cloudProvider: "AWS",
   userCanAccess: true,
   description: null,
   dataPack: null,

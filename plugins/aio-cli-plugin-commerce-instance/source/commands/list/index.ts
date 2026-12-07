@@ -17,9 +17,8 @@ import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import {
   PRODUCT_WORDS,
-  productWord,
   STATES,
-  stateWord,
+  tenantWords,
 } from "#lib/commerce-cloud-manager/words";
 import { InstanceCommand } from "#lib/instance/command";
 import { readAliases } from "#lib/instance/context/aliases";
@@ -29,10 +28,8 @@ import { nextStep } from "#lib/instance/next";
 
 import type { Cell } from "@adobe/aio-cli-lib-commerce/output";
 
-// A state in the color of what it means: ready, failed, gone, or on its way.
-const stateCell = (state: string) => {
-  const word = stateWord(state);
-
+// A state's word in the color of what it means: ready, failed, gone, or on its way.
+const stateCell = (word: string) => {
   if (word === "ready") {
     return { text: word, token: "success" } satisfies Cell;
   }
@@ -97,16 +94,11 @@ export default class List extends InstanceCommand<typeof List> {
     }).listTenants({ ownerId: orgId });
 
     const instances = tenants
-      .filter(
-        (tenant) =>
-          (flags.product?.includes(productWord(tenant.product)) ?? true) &&
-          (flags.state?.includes(stateWord(tenant.state)) ?? true)
-      )
       .map((tenant) => {
         const { baseUrl } = instanceUrls(tenant);
 
         return {
-          ...tenant,
+          ...tenantWords(tenant),
           baseUrl,
           aliases: aliases.flatMap(([name, aliased]) =>
             aliased === baseUrl ? [name] : []
@@ -114,6 +106,11 @@ export default class List extends InstanceCommand<typeof List> {
           selected: saved?.orgId === orgId && saved.baseUrl === baseUrl,
         };
       })
+      .filter(
+        (instance) =>
+          (flags.product?.includes(instance.product) ?? true) &&
+          (flags.state?.includes(instance.state) ?? true)
+      )
       .toSorted((a, b) => a.name.localeCompare(b.name));
 
     output.table(
@@ -121,7 +118,7 @@ export default class List extends InstanceCommand<typeof List> {
       instances.map((instance) => [
         instance.name,
         stateCell(instance.state),
-        productWord(instance.product),
+        instance.product,
         instance.baseUrl,
         instance.aliases.join(","),
         instance.selected ? { text: "yes", token: "success" } : "no",

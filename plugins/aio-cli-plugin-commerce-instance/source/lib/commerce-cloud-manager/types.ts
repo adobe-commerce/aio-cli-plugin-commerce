@@ -22,6 +22,13 @@ export type Tenant = InferOutput<typeof tenantSchema>;
 /** Organization-aware creation capabilities returned by public CCM metadata. */
 export type Metadata = InferOutput<typeof metadataSchema>;
 
+/** Which products and environments a region, cloud provider or data pack is available for. */
+export interface Availability {
+  code: string;
+  products: string[];
+  environments: string[];
+}
+
 /** Products supported by standalone instance creation. */
 type Product = Exclude<Tenant["product"], "CATALOG_LITE">;
 

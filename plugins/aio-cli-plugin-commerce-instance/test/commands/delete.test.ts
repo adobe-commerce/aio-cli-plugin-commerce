@@ -64,7 +64,7 @@ const scenarios: Scenario[] = [
     steps: [{ command: "delete", args: [...targetArgs, "--yes"] }],
     expected: {
       code: 0,
-      output: { outcome: "accepted", instance: { state: "READY" } },
+      output: { outcome: "accepted", instance: { state: "ready" } },
       mutations: 1,
       configChanged: false,
     },
@@ -82,7 +82,7 @@ const scenarios: Scenario[] = [
       code: 0,
       output: {
         outcome: "deleted",
-        instance: { state: "DEPROVISIONED" },
+        instance: { state: "deprovisioned" },
       },
       mutations: 1,
       configChanged: false,

@@ -13,6 +13,7 @@
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import { HTTPError } from "ky";
 
+import { wordOf } from "#lib/commerce-cloud-manager/words";
 import { followStep } from "#lib/instance/next";
 
 import type { FollowOperation } from "@adobe/aio-cli-lib-commerce";
@@ -46,13 +47,13 @@ const failed = (instance: Tenant) =>
     rows: [
       ["Instance", instance.name],
       ["ID", instance.tenantId],
-      ["State", instance.state],
+      ["State", wordOf(instance.state)],
     ],
     details: {
       instance: {
         tenantId: instance.tenantId,
         name: instance.name,
-        state: instance.state,
+        state: wordOf(instance.state),
       },
     },
   });
@@ -106,7 +107,7 @@ export const followTenant = (
     initial,
     activity: `${ACTIVITIES[operation]} ${initial.name}`,
     describe: (tenant) => [
-      `${tenant.name} (${tenant.tenantId}) is ${tenant.state}.`,
+      `${tenant.name} (${tenant.tenantId}) is ${wordOf(tenant.state)}.`,
     ],
     resume: [
       "aio",

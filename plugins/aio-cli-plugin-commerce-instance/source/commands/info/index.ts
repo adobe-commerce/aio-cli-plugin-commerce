@@ -14,7 +14,7 @@ import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
-import { productWord, stateWord } from "#lib/commerce-cloud-manager/words";
+import { productWord, wordOf } from "#lib/commerce-cloud-manager/words";
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import { readAliases } from "#lib/instance/context/aliases";
 import { resolveTenant, SOURCES } from "#lib/instance/context/resolve";
@@ -39,10 +39,10 @@ const factsOf = (tenant: Tenant) => {
   return {
     name: tenant.name,
     id: tenant.tenantId,
-    state: tenant.state,
-    product: tenant.product,
-    environment: tenant.type,
-    region: tenant.region,
+    state: wordOf(tenant.state),
+    product: productWord(tenant.product),
+    environment: wordOf(tenant.type),
+    region: wordOf(tenant.region),
     baseUrl,
     adminUrl,
     graphqlUrl,
@@ -106,10 +106,10 @@ export default class Info extends InstanceCommand<typeof Info> {
     output.rows([
       ["Name", instance.name],
       ["ID", instance.id],
-      ["State", stateWord(instance.state)],
-      ["Product", productWord(instance.product)],
-      ["Environment", instance.environment.toLowerCase()],
-      ["Region", instance.region.toLowerCase()],
+      ["State", instance.state],
+      ["Product", instance.product],
+      ["Environment", instance.environment],
+      ["Region", instance.region],
       ["Base URL", instance.baseUrl],
       ["Admin URL", instance.adminUrl ?? "none"],
       ["GraphQL URL", instance.graphqlUrl],
@@ -127,14 +127,11 @@ export default class Info extends InstanceCommand<typeof Info> {
     ]);
 
     if (!flags.follow) {
-      if (["NOT_READY", "IN_PROGRESS"].includes(instance.state)) {
+      if (["not-ready", "in-progress"].includes(instance.state)) {
         const { label, command } = followStep(followed.state, "ready");
 
         output.log.info(nextStep(`${label}.`, command));
-      } else if (
-        instance.state === "READY" &&
-        instance.product === "COMMERCE_AS_A_CLOUD_SERVICE"
-      ) {
+      } else if (instance.state === "ready" && instance.product === "accs") {
         output.log.info(
           nextStep("Open its Admin.", [
             "commerce",

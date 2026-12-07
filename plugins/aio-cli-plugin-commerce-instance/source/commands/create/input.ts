@@ -13,8 +13,15 @@
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import { autocomplete, text } from "@clack/prompts";
 
+import { metadataWords, offers } from "#lib/commerce-cloud-manager/metadata";
+import { valueOf } from "#lib/commerce-cloud-manager/words";
+
 import type { Input } from "@adobe/aio-cli-lib-commerce";
-import type { CreateInput, Metadata } from "#lib/commerce-cloud-manager/types";
+import type {
+  Availability,
+  CreateInput,
+  Metadata,
+} from "#lib/commerce-cloud-manager/types";
 
 // The products `create` makes, by the word `--product` takes.
 const CREATABLE = {
@@ -106,7 +113,8 @@ export const creationInput = async (
   metadata: Metadata,
   input: Input
 ) => {
-  const product = CREATABLE[flags.product];
+  const { product } = flags;
+  const words = metadataWords(metadata);
 
   const prompted = [flags.name, flags.environment, flags.region].includes(
     undefined
@@ -121,28 +129,22 @@ export const creationInput = async (
     input,
     [
       ...new Set(
-        metadata.regions
+        words.regions
           .filter((region) => region.products.includes(product))
-          .flatMap((region) =>
-            region.environments.map((entry) => entry.toLowerCase())
-          )
+          .flatMap((region) => region.environments)
       ),
     ]
   );
 
-  const type = environment.toUpperCase();
-
-  const offers = (entry: Metadata["availableDataPacks"][number]) =>
-    entry.products.includes(product) && entry.environments.includes(type);
-
-  const regions = metadata.regions.filter(offers).map(({ code }) => code);
+  const offered = (entry: Availability) => offers(entry, product, environment);
+  const regions = words.regions.filter(offered).map(({ code }) => code);
   const region = await requiredInput("region", flags.region, input, regions);
 
   const cloudProviders = (
-    metadata.regions.find(({ code }) => code === region)?.cloudProviders ?? []
+    words.regions.find(({ code }) => code === region)?.cloudProviders ?? []
   )
-    .filter(offers)
-    .map(({ code }) => code.toLowerCase());
+    .filter(offered)
+    .map(({ code }) => code);
 
   const cloudProvider =
     flags["cloud-provider"] ??
@@ -160,8 +162,8 @@ export const creationInput = async (
 
   const dataPack = flags["data-pack"];
 
-  const dataPacks = metadata.availableDataPacks
-    .filter(offers)
+  const dataPacks = words.availableDataPacks
+    .filter(offered)
     .map(({ code }) => code);
 
   const invalid: Invalid[] = [
@@ -207,10 +209,10 @@ export const creationInput = async (
 
   const request: CreateInput = {
     name,
-    product,
-    type,
-    region,
-    cloudProvider: cloudProvider.toUpperCase(),
+    product: CREATABLE[product],
+    type: valueOf(environment),
+    region: valueOf(region),
+    cloudProvider: valueOf(cloudProvider),
     description: flags.description,
     dataPack: dataPack === undefined ? undefined : { code: dataPack },
   };
