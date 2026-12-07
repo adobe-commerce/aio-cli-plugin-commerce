@@ -32,6 +32,20 @@ const trackerSchema = v.object({
 
 const clean = (line: string) => maskText(cleanText(line));
 
+/** The `--json` document of a failure. */
+interface ErrorDocument {
+  error: {
+    code: string;
+    message: string;
+    hint?: string;
+    next: { command: string; argv: readonly string[] }[];
+    retryable: boolean;
+    retryAfterMs?: number;
+    /** The error's details, masked. */
+    details?: unknown;
+  };
+}
+
 /** Where a failure goes, and what may not show in it. */
 interface FailureOutput {
   json: boolean;
@@ -39,8 +53,7 @@ interface FailureOutput {
   paint: Paint;
   secretKeys: readonly string[];
   /** Prints the `--json` document. */
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- oclif's logJson takes any document.
-  logJson: (document: unknown) => void;
+  logJson: (document: ErrorDocument) => void;
 }
 
 /**
@@ -119,11 +132,7 @@ interface FailedCommand {
  * @param error - What the command threw.
  * @param command - The command, its plugin and aio's version.
  */
-export const unexpectedFailure = (
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- It takes whatever the command threw.
-  error: unknown,
-  command: FailedCommand
-) => {
+export const unexpectedFailure = (error: Error, command: FailedCommand) => {
   const { plugin } = command;
   const parsed = v.safeParse(trackerSchema, plugin?.pjson);
 

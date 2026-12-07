@@ -13,9 +13,12 @@
 import type { Readable, Writable } from "node:stream";
 import { stripVTControlCharacters } from "node:util";
 
-import { log as clackLog, spinner as clackSpinner } from "@clack/prompts";
+import {
+  log as clackLog,
+  spinner as clackSpinner,
+  isCancel,
+} from "@clack/prompts";
 import type { LogMessageOptions } from "@clack/prompts";
-import * as v from "valibot";
 
 import { CommandError, EXIT_CODES } from "#lib/errors";
 import type { Row } from "#lib/errors";
@@ -86,15 +89,15 @@ export const formatRows = (rows: readonly Row[], paint: Paint) =>
 
 const visibleWidth = (text: string) => stripVTControlCharacters(text).length;
 
+/** Whether a clack prompt answered, rather than returned the symbol of Ctrl-C. */
+const isAnswer = <T>(answer: T): answer is Exclude<T, symbol> =>
+  !isCancel(answer);
+
 // clack's spinner reads keys in raw mode and ends the process with exit 0 on Ctrl-C. This runs
 // on that exit and makes it 130.
 const interrupted = () => {
   process.exitCode = EXIT_CODES.interrupted;
 };
-
-/** Whether a clack prompt answered, rather than returned the symbol of Ctrl-C. */
-const isAnswer = <T>(answer: T): answer is Exclude<T, symbol> =>
-  !v.is(v.symbol(), answer);
 
 /**
  * Creates the output of a command: messages and prompts on stderr, results on stdout. Under

@@ -65,8 +65,7 @@ const withConsoleLogOn = async <T>(
 ) => {
   const { log } = console;
 
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- console.log's signature.
-  console.log = (...items: unknown[]) => {
+  console.log = (...items) => {
     stream.write(`${format(...items)}\n`);
   };
 
@@ -144,10 +143,7 @@ export const readToken = async ({
   login = true,
   timeoutMs,
 }: TokenRead) => {
-  const current = v.parse(
-    v.optional(v.string()),
-    await ims.context.getCurrent()
-  );
+  const current = await ims.context.getCurrent();
 
   const contextName =
     current === undefined || current === "" ? CLI_CONTEXT : current;
@@ -161,8 +157,9 @@ export const readToken = async ({
     await ims.context.setCli?.({ "cli.bare-output": true }, false);
   }
 
-  const token = withConsoleLogOn(stderr, async () =>
-    v.parse(v.string(), await ims.getToken(contextName, {}))
+  const token = withConsoleLogOn(
+    stderr,
+    async () => await ims.getToken(contextName, {})
   );
 
   try {

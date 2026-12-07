@@ -13,6 +13,7 @@
 import { stripVTControlCharacters } from "node:util";
 
 import { ux } from "@oclif/core";
+import type { Config } from "@oclif/core";
 import { wrapAnsi } from "fast-wrap-ansi";
 import * as v from "valibot";
 
@@ -53,8 +54,7 @@ export type Paint = (token: Token, text: string) => string;
  */
 export const createPaint = (
   stream: { isTTY?: boolean },
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A user's theme.json, checked here.
-  theme: unknown,
+  theme: Config["theme"],
   disabled: boolean
 ) => {
   const force = process.env.FORCE_COLOR;

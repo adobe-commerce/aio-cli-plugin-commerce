@@ -34,7 +34,6 @@ export const ensureYamlNode = <T extends YAMLMap | YAMLSeq>(
   empty: T,
   decoration: { comment?: string; blankLineBefore?: boolean } = {}
 ) => {
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- yaml types every node as unknown.
   const hasKind = (node: unknown): node is T =>
     isMap(empty) ? isMap(node) : isSeq(node);
 
