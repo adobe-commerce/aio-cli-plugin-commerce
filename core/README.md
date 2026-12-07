@@ -8,14 +8,14 @@ It holds primitives any plugin can use. Domain logic, such as instance selection
 
 | Import | What it provides |
 | --- | --- |
-| `@adobe/aio-cli-lib-commerce` | `CommerceCommand`, the base command. `CommandError`, the error a command reports. `commerceFlags`, the shared flags (`follow`, `followByDefault`, `dryRun`, `yes`). The `FollowOperation` type. |
+| `@adobe/aio-cli-lib-commerce` | `CommerceCommand`, the base command. `CommandError`, the error a command reports. `commerceFlags`, the shared flags (`follow`, `followByDefault`, `dryRun`, `yes`). The `FollowOperation` type. `BACKGROUND_RETRY`, the retries of a read in a background process that follows an operation. |
 | `@adobe/aio-cli-lib-commerce/output` | The `Output`, `Check` and `Row` types, for helpers outside the command class that take the command's output. `formatList`, a list inside a message or a check's message: indented lines, no glyphs, optionally cut to "and N more". |
 | `@adobe/aio-cli-lib-commerce/project` | `ProjectDraft` (staged edits of a project's files, written on `commit()`), `ensureYamlNode`, `detectPackageManager`, `findInstalledPackage`, `findMissingPackages`, `readDotEnv`, `writeDotEnv`, `spawnDetached`, `waitForOwnerExit`, `readAioConfig` and `writeAioConfig`. |
 
 A command gets the rest from the base class:
 
 - `this.output` prints. `print`, `table`, `rows`, `checks` and `receipt` write results to stdout. `log.*` and `context` write messages to stderr, `spinner` shows the phase of slow work on a terminal, and `requireInputs` and `ask` prompt for missing input.
-- `this.confirm(step)` confirms a destructive step, `this.preview(preview)` prints and returns a `--dry-run`, and `this.follow(operation)` follows an asynchronous operation.
+- `this.confirm(step)` confirms a destructive step, `this.preview(preview)` prints and returns a `--dry-run`, and `this.follow(operation)` follows an asynchronous operation. Its `read` passes the options it receives to its ky request, so ky retries a failing request and the progress shows each retry.
 - `this.readToken()` reads the user's token from aio's login. `readToken({ login: false })` fails with `not-logged-in` instead of starting the browser login.
 - `this.failWith(result)` returns a result and exits 1, for a result that is a failure.
 - `mapError` turns a service's errors into `CommandError`s. Fill `retryable`, `retryAfterMs` and `details.service` there.
