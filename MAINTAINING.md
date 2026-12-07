@@ -28,14 +28,6 @@ If publishing fails, fix the cause and run the workflow on `main` from **Actions
 
 `1.0.0` comes with the first `major` changeset.
 
-## Alpha snapshots
-
-To try changes before they are released, run **Actions > Publish Alpha > Run workflow** on a branch with pending changesets. The workflow gives each package with a pending changeset, and each package that depends on one, a snapshot version such as `1.0.0-alpha-20261207120344`. All packages of one run share the timestamp. It builds and packs them, installs the tarballs together with `pnpm smoke`, and publishes them to npm under the `alpha` dist-tag. `latest` doesn't move, and the run commits no version, tag or changelog.
-
-Each package depends on the others' snapshot versions from the same run with a caret range, such as `^1.0.0-alpha-20261207120344`. A caret range on a prerelease also matches later prereleases of the same version, so a facade alpha installed after a newer plugin alpha gets that newer plugin. Install an alpha with `aio plugins install @adobe/aio-cli-plugin-commerce@<version>`, or `@alpha` for the newest one.
-
-The workflow publishes with the same `NPM_TOKEN` and provenance as a release. A run with no pending changeset fails at "Apply snapshot versions".
-
 ## Backporting
 
 To ship a fix for an older major version after a newer one is out, keep a maintenance branch for that major. This follows the [Changesets backporting guide](https://changesets.dev/guide/backporting-changes).
@@ -73,7 +65,7 @@ The workflow only runs on `main` and branches named `v<major>`; started by hand 
 ## Repository setup
 
 - **Settings > Actions > General**: enable "Allow GitHub Actions to create and approve pull requests". The release pull request needs it.
-- **`NPM_TOKEN` secret**: used by the Release and Publish Alpha workflows. An npm token that can publish the four packages to the `@adobe` scope without a one-time password. Granular tokens expire after 90 days at most, so ask the npm organization admin to rotate it before it expires.
+- **`NPM_TOKEN` secret**: an npm token that can publish the four packages to the `@adobe` scope without a one-time password. Granular tokens expire after 90 days at most, so ask the npm organization admin to rotate it before it expires.
 - **Provenance**: npm links each published version to the workflow run that built it. It needs no npm setup, only the `repository` field in the package's `package.json` and the `id-token: write` permission on the publish job.
 
 ### Planned: trusted publishing
