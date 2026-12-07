@@ -21,7 +21,7 @@ import {
 } from "#lib/instance/command";
 import { resolveTenant } from "#lib/instance/context/resolve";
 import { tenantBaseUrl } from "#lib/instance/context/url";
-import { followTenant, isComplete } from "#lib/instance/lifecycle/wait";
+import { followTenant, readDeletedTenant } from "#lib/instance/lifecycle/wait";
 import { REMOTE_NOTE, previewTarget } from "#lib/instance/preview";
 import { instanceRows } from "#lib/instance/rows";
 
@@ -39,8 +39,12 @@ export default class Delete extends InstanceCommand<typeof Delete> {
 
   override async run() {
     const { flags, input, output } = this;
+    const selector = this.args.instance ?? flags.instance;
 
-    const selected = await resolveTenant(this.args.instance ?? flags.instance, {
+    // Without a terminal to show it in, a saved instance never decides what gets deleted.
+    input.require({ instance: selector });
+
+    const selected = await resolveTenant(selector, {
       session: this.session,
       input,
       output,
@@ -90,23 +94,26 @@ export default class Delete extends InstanceCommand<typeof Delete> {
 
     await client.deleteTenant({ tenantId: instance.tenantId });
 
-    const followed = flags.follow
-      ? await this.follow(
-          followTenant(client, instance, {
-            operation: "delete",
-          })
-        )
-      : { state: instance, timedOut: false };
+    if (!flags.follow) {
+      const state = await readDeletedTenant(client, instance);
+
+      output.receipt(state.tenantId, instanceRows(state));
+
+      return {
+        outcome: state.state === "DEPROVISIONED" ? "deleted" : "accepted",
+        instance: state,
+      };
+    }
+
+    const followed = await this.follow(
+      followTenant(client, instance, { operation: "delete" })
+    );
 
     output.receipt(followed.state.tenantId, instanceRows(followed.state));
 
     return {
-      accepted: true,
+      outcome: followed.timedOut ? "accepted" : "deleted",
       instance: followed.state,
-      // Without --follow nothing has checked that the deletion ended.
-      completed: flags.follow
-        ? isComplete("delete", followed.state.state)
-        : false,
       timedOut: followed.timedOut,
     };
   }

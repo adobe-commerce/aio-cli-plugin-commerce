@@ -20,7 +20,7 @@ import {
   instanceFlag,
 } from "#lib/instance/command";
 import { resolveTenant } from "#lib/instance/context/resolve";
-import { followTenant, isComplete } from "#lib/instance/lifecycle/wait";
+import { followTenant } from "#lib/instance/lifecycle/wait";
 import { instanceRows } from "#lib/instance/rows";
 
 /** Read managed status once, or follow its exact canonical tenant identity. */
@@ -65,7 +65,6 @@ export default class Get extends InstanceCommand<typeof Get> {
 
     return {
       instance: followed.state,
-      completed: isComplete("status", followed.state.state),
       timedOut: followed.timedOut,
     };
   }

@@ -42,8 +42,7 @@ describe("lifecycle observation", () => {
     ).toMatchObject({
       code: 4,
       output: {
-        accepted: true,
-        completed: false,
+        outcome: "accepted",
         timedOut: true,
         instance: { tenantId: tenant.tenantId, state: "IN_PROGRESS" },
       },
@@ -68,7 +67,7 @@ describe("lifecycle observation", () => {
   it("follows status to a terminal state with a single JSON document", () => {
     expect(runCli("get", [...target, "--follow"])).toMatchObject({
       code: 0,
-      output: { completed: true, instance: { state: "READY" } },
+      output: { instance: { state: "READY" } },
       stderr: "",
     });
   });
@@ -167,7 +166,7 @@ describe("lifecycle observation", () => {
           },
         ],
       })
-    ).toMatchObject({ code: 0, output: { completed: true } });
+    ).toMatchObject({ code: 0, output: { instance: { state: "READY" } } });
   });
 
   it.each([
@@ -237,7 +236,7 @@ describe("lifecycle observation", () => {
     ).toMatchObject({
       code: 0,
       mutations: 1,
-      output: { completed: true, instance: { state: "DEPROVISIONED" } },
+      output: { outcome: "deleted", instance: { state: "DEPROVISIONED" } },
     });
   });
 

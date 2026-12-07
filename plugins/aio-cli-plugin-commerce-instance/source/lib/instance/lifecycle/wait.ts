@@ -13,6 +13,7 @@
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import type { FollowOperation } from "@adobe/aio-cli-lib-commerce";
 import { HTTPError } from "ky";
+import type { Options } from "ky";
 
 import type { CommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
@@ -28,13 +29,8 @@ const ACTIVITIES = {
   status: "following",
 } as const;
 
-/**
- * Whether the operation reached its end in this state.
- *
- * @param operation - What the command waits for.
- * @param state - The instance's CCM state.
- */
-export const isComplete = (operation: Operation, state: string) =>
+// Whether the operation reached its end in this state.
+const isComplete = (operation: Operation, state: string) =>
   operation === "delete"
     ? state === "DEPROVISIONED"
     : state === "READY" ||
@@ -59,9 +55,36 @@ const failed = (instance: Tenant) =>
     },
   });
 
-// CCM answers 404 for an instance it has finished deleting.
-const isGone = (error: CommandError) =>
-  error.cause instanceof HTTPError && error.cause.response.status === 404;
+/**
+ * Reads an instance whose deletion CCM accepted. CCM answers 404 once it finished deleting it,
+ * which reads as `DEPROVISIONED`.
+ *
+ * @param client - The CCM client.
+ * @param tenant - The instance as it was before the deletion.
+ * @param options - The options of the ky request.
+ */
+export const readDeletedTenant = async (
+  client: CommerceCloudManagerClient,
+  tenant: Tenant,
+  options?: Options
+) => {
+  try {
+    return await client.getTenant(
+      { ownerId: tenant.ownerId, tenantId: tenant.tenantId },
+      options
+    );
+  } catch (error) {
+    if (
+      error instanceof CommandError &&
+      error.cause instanceof HTTPError &&
+      error.cause.response.status === 404
+    ) {
+      return { ...tenant, state: "DEPROVISIONED" };
+    }
+
+    throw error;
+  }
+};
 
 /**
  * The follow of an instance's CCM operation: it reads the instance until the operation ends, and
@@ -92,25 +115,13 @@ export const followTenant = (
       "--follow",
     ],
     intervalMs: POLL_INTERVAL_MS,
-    read: async (readOptions) => {
-      try {
-        return await client.getTenant(
-          { ownerId: initial.ownerId, tenantId: initial.tenantId },
-          readOptions
-        );
-      } catch (error) {
-        // A deleted instance reads as DEPROVISIONED.
-        if (
-          operation === "delete" &&
-          error instanceof CommandError &&
-          isGone(error)
-        ) {
-          return { ...initial, state: "DEPROVISIONED" };
-        }
-
-        throw error;
-      }
-    },
+    read: async (readOptions) =>
+      operation === "delete"
+        ? await readDeletedTenant(client, initial, readOptions)
+        : await client.getTenant(
+            { ownerId: initial.ownerId, tenantId: initial.tenantId },
+            readOptions
+          ),
     isDone: (tenant) => {
       if (tenant.state === "ERROR") {
         throw failed(tenant);

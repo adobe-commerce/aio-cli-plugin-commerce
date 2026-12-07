@@ -47,7 +47,7 @@ const scenarios: Scenario[] = [
     ],
     expected: {
       code: 0,
-      output: { accepted: true, instance: { state: "READY" } },
+      output: { outcome: "created", instance: { state: "READY" } },
       mutations: 1,
       configChanged: false,
     },

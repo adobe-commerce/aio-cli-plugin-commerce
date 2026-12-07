@@ -10,6 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
+import config from "@adobe/aio-lib-core-config";
 import { describe, expect, it } from "vite-plus/test";
 
 import { runScenario } from "#test/fixtures/cli.test-utils";
@@ -19,6 +20,25 @@ import { tenant } from "#test/fixtures/commerce-cloud-manager.fixture";
 const targetArgs = ["--instance", tenant.serviceURLs.rest];
 
 const scenarios: Scenario[] = [
+  {
+    name: "deletion without a terminal never deletes the saved instance, even with --yes",
+    prepare: () => {
+      config.set("commerce.instance", {
+        orgId: tenant.ownerId,
+        baseUrl: tenant.serviceURLs.rest,
+        type: "saas",
+        tenantId: "tenant-code",
+        region: "na1",
+        environment: "prod",
+      });
+    },
+    steps: [{ command: "delete", args: ["--yes"] }],
+    expected: {
+      code: 2,
+      output: { error: { code: "missing-input" } },
+      requests: "",
+    },
+  },
   {
     name: "deletion dry-run does not confirm or DELETE",
     steps: [{ command: "delete", args: [...targetArgs, "--dry-run"] }],
@@ -43,7 +63,7 @@ const scenarios: Scenario[] = [
     steps: [{ command: "delete", args: [...targetArgs, "--yes"] }],
     expected: {
       code: 0,
-      output: { accepted: true, completed: false },
+      output: { outcome: "accepted", instance: { state: "READY" } },
       mutations: 1,
       configChanged: false,
     },
@@ -60,8 +80,7 @@ const scenarios: Scenario[] = [
     expected: {
       code: 0,
       output: {
-        accepted: true,
-        completed: true,
+        outcome: "deleted",
         instance: { state: "DEPROVISIONED" },
       },
       mutations: 1,

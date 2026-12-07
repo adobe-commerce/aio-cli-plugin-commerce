@@ -17,7 +17,7 @@ import { creationInput } from "#commands/create/input";
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import { InstanceCommand } from "#lib/instance/command";
-import { followTenant, isComplete } from "#lib/instance/lifecycle/wait";
+import { followTenant } from "#lib/instance/lifecycle/wait";
 import { REMOTE_NOTE, previewTarget } from "#lib/instance/preview";
 import { instanceRows } from "#lib/instance/rows";
 
@@ -83,20 +83,21 @@ export default class Create extends InstanceCommand<typeof Create> {
       input: request,
     });
 
-    const followed = flags.follow
-      ? await this.follow(
-          followTenant(client, submitted, { operation: "create" })
-        )
-      : { state: submitted, timedOut: false };
+    if (!flags.follow) {
+      output.receipt(submitted.tenantId, instanceRows(submitted));
 
-    const instance = followed.state;
+      return { outcome: "accepted", instance: submitted };
+    }
 
-    output.receipt(instance.tenantId, instanceRows(instance));
+    const followed = await this.follow(
+      followTenant(client, submitted, { operation: "create" })
+    );
+
+    output.receipt(followed.state.tenantId, instanceRows(followed.state));
 
     return {
-      accepted: true,
-      instance,
-      completed: isComplete("create", instance.state),
+      outcome: followed.timedOut ? "accepted" : "created",
+      instance: followed.state,
       timedOut: followed.timedOut,
     };
   }
