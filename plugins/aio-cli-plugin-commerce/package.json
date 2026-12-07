@@ -26,7 +26,7 @@
     "publint": "publint --pack pnpm"
   },
   "dependencies": {
-    "@adobe/aio-cli-plugin-commerce-app": "^0.1.0-alpha-20261204160819",
+    "@adobe/aio-cli-plugin-commerce-app": "^0.1.0-alpha-20261207125505",
     "@adobe/aio-cli-plugin-commerce-extensibility": "workspace:^",
     "@adobe/aio-cli-plugin-commerce-instance": "workspace:^",
     "@oclif/core": "catalog:"
