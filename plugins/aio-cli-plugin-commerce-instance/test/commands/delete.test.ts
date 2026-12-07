@@ -90,30 +90,61 @@ const scenarios: Scenario[] = [
 ];
 
 describe("delete command", () => {
-  it("warns that the deleted instance was the saved default", () => {
+  const saas = {
+    orgId: tenant.ownerId,
+    baseUrl: tenant.serviceURLs.rest,
+    type: "saas",
+    tenantId: "tenant-code",
+    region: "na1",
+    environment: "prod",
+  };
+
+  it("clears the global selection of the instance it deletes", () => {
+    const result = runScenario({
+      prepare: () => {
+        config.set("commerce.instance", saas);
+      },
+      steps: [{ command: "delete", args: [...targetArgs, "--yes"] }],
+    });
+
+    expect(result).toMatchObject({
+      code: 0,
+      mutations: 1,
+      configChanged: true,
+    });
+
+    config.reload();
+
+    expect(config.get("commerce.instance", "global")).toBeUndefined();
+  });
+
+  it("removes the .aio binding of the instance it deletes, not the global selection", () => {
     const result = runScenario({
       prepare: () => {
         config.set("commerce.instance", {
           orgId: tenant.ownerId,
-          baseUrl: tenant.serviceURLs.rest,
-          type: "saas",
-          tenantId: "tenant-code",
-          region: "na1",
-          environment: "prod",
+          baseUrl: "https://shop.example.com",
+          type: "paas",
         });
       },
       steps: [
         {
           command: "delete",
           args: [...targetArgs, "--yes"],
-          json: false,
+          files: { ".aio": JSON.stringify({ commerce: { instance: saas } }) },
         },
+        { command: "where", args: [] },
       ],
     });
 
-    expect(result).toMatchObject({ code: 0, mutations: 1 });
-
-    expect(result.stderr).toContain("aio commerce instance use");
+    expect(result).toMatchObject({
+      code: 0,
+      mutations: 1,
+      configChanged: false,
+      output: {
+        instance: { baseUrl: "https://shop.example.com", source: "global" },
+      },
+    });
   });
 });
 

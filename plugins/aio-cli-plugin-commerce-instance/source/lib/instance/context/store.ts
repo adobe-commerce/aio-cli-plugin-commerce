@@ -142,3 +142,13 @@ export const setInstance = (baseUrl: string) => {
 
   return { outcome: "selected" as const, instance, previous };
 };
+
+/**
+ * Clears the saved instance where {@link readSavedInstance} found it: the binding in the `.aio` of
+ * the current folder, or the global selection.
+ *
+ * @param source - Where the instance was saved.
+ */
+export const clearInstance = (source: "local" | "global") => {
+  config.delete(INSTANCE_KEY, source === "local");
+};

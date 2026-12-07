@@ -17,20 +17,20 @@ import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/ap
 import { productWord } from "#lib/commerce-cloud-manager/words";
 import { InstanceCommand, instanceArgs } from "#lib/instance/command";
 import { SOURCES, resolveTenant } from "#lib/instance/context/resolve";
-import { readSavedInstance } from "#lib/instance/context/store";
+import { clearInstance, readSavedInstance } from "#lib/instance/context/store";
 import { tenantBaseUrl } from "#lib/instance/context/url";
 import { followTenant, readDeletedTenant } from "#lib/instance/lifecycle/wait";
 import { followStep, nextStep } from "#lib/instance/next";
 import { REMOTE_NOTE, previewTarget } from "#lib/instance/preview";
 import { instanceRows } from "#lib/instance/rows";
 
-/** Delete one checked managed instance without changing the saved default. */
+/** Delete one checked managed instance, and clear the selection that names it. */
 export default class Delete extends InstanceCommand<typeof Delete> {
   static override enableJsonFlag = true;
   static override summary =
     "Delete a SaaS Commerce instance and all of its data";
   static override description =
-    "Without <instance>, it deletes the saved instance after you type its name on a terminal. Without a terminal, <instance> is required, even with --yes. The saved selection is kept.";
+    "Without <instance>, it deletes the saved instance after you type its name on a terminal. Without a terminal, <instance> is required, even with --yes. When it deletes the saved instance, it clears the selection, in aio's global config or in the .aio of the current folder.";
   static override examples = [
     "<%= config.bin %> <%= command.id %> <INSTANCE> --dry-run",
     "<%= config.bin %> <%= command.id %> <INSTANCE>",
@@ -121,10 +121,12 @@ export default class Delete extends InstanceCommand<typeof Delete> {
       saved.orgId === instance.ownerId &&
       saved.baseUrl === baseUrl
     ) {
-      output.log.warn(
+      clearInstance(saved.source);
+
+      output.log.info(
         saved.source === "local"
-          ? `${instance.name} was the instance bound in .aio. ${nextStep("Bind the app project to another one.", ["commerce", "app", "associate"])}`
-          : `${instance.name} was your saved default. ${nextStep("Select another one.", ["commerce", "instance", "use"])}`
+          ? `${instance.name} was the instance bound in .aio, so the binding is removed. ${nextStep("Bind the app project to another one.", ["commerce", "app", "associate"])}`
+          : `${instance.name} was the selected instance, so the selection is cleared. ${nextStep("Select another one.", ["commerce", "instance", "use"])}`
       );
     }
 

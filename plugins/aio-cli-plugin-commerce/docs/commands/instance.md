@@ -86,7 +86,7 @@ A timeout stops observation, not the server operation. It returns the latest ins
 
 Following redraws the current state and last-check time on a terminal. Without a terminal, it prints state changes and a heartbeat after 30 quiet seconds. Progress goes to stderr; under `--json` there is none, and stdout holds only the final document. Each poll read retries a network error and HTTP 429, 500, 502, 503 or 504 for about 30 seconds, following `Retry-After` up to 7 seconds per wait; other failures stop immediately. No mutation is retried. Ctrl-C while following exits 130 and names the tenant ID and the command that continues on stderr; at a prompt, it exits 130 without an error.
 
-Creation and deletion never change the saved default. Pending instances without a base URL can be observed through `list`; IDs are reported but are not selectors. After deleting a saved instance, replace its stale default with `use`.
+Creation never changes the saved default. Deleting the saved instance clears its selection: the global one, or the binding in the current folder's `.aio` when the instance came from there. Pending instances without a base URL can be observed through `list`; IDs are reported but are not selectors.
 
 ### Products, PaaS, and diagnostics
 
