@@ -46,7 +46,7 @@ const timeout = (dependsOn: string[]) =>
   Flags.custom<number>({
     dependsOn,
     description:
-      "How long to follow before exiting with 4, such as 90s, 20m or 1h (default: 5m). The operation keeps going.",
+      "How long --follow waits, such as 90s, 20m or 1h (default: 5m). When it runs out, the command exits with code 4 and the operation keeps going.",
     helpValue: "<duration>",
     parse: parseDuration,
   })();
@@ -71,7 +71,8 @@ export const commerceFlags = {
   /** `--follow`, and `--timeout`, which needs it. */
   follow: {
     follow: Flags.boolean({
-      description: "Follow the operation until it succeeds or fails.",
+      description:
+        "Wait until the operation succeeds or fails, and show its progress.",
     }),
     timeout: timeout(["follow"]),
   },
@@ -80,7 +81,8 @@ export const commerceFlags = {
     follow: Flags.boolean({
       allowNo: true,
       default: true,
-      description: "Follow the operation until it succeeds or fails.",
+      description:
+        "Wait until the operation succeeds or fails, and show its progress.",
     }),
     timeout: timeout([]),
   },
@@ -95,7 +97,7 @@ export const commerceFlags = {
   yes: {
     yes: Flags.boolean({
       char: "y",
-      description: "Confirm the destructive step without a prompt.",
+      description: "Skip the confirmation and go ahead.",
     }),
   },
 };
