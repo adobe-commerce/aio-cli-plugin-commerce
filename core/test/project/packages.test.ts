@@ -172,6 +172,23 @@ describe(getPackageManager, () => {
     }
   );
 
+  it("doesn't look for a lock file above stopAt", async () => {
+    const root = await makeProject({
+      "pnpm-lock.yaml": "",
+      "app/package.json": "{}",
+    });
+
+    const app = path.join(root, "app");
+
+    await expect(getPackageManager(app)).resolves.toMatchObject({
+      name: "pnpm",
+    });
+
+    await expect(
+      getPackageManager(app, { stopAt: app })
+    ).resolves.toMatchObject({ name: "npm" });
+  });
+
   it("refuses a package manager it doesn't support", async () => {
     const root = await makeProject({ "deno.lock": "" });
 

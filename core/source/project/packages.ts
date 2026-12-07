@@ -86,15 +86,19 @@ const run = async (
 
 /**
  * The package manager of the project at `root`, from its lock file or the `packageManager` and
- * `devEngines` fields, looked up from `root` upwards. Without them it is the package manager that
- * runs this process, else npm.
+ * `devEngines` fields, looked up from `root` upwards to `stopAt`. Without them it is the package
+ * manager that runs this process, else npm.
  *
  * @param root - The project's folder, where the package manager runs.
+ * @param options - `stopAt`, the last folder to look in.
  *
  * @throws {CommandError} `unsupported-package-manager` if it is not npm, pnpm, yarn or bun.
  */
-export const getPackageManager = async (root: string) => {
-  const detected = await detect({ cwd: root });
+export const getPackageManager = async (
+  root: string,
+  options: { stopAt?: string } = {}
+) => {
+  const detected = await detect({ cwd: root, stopDir: options.stopAt });
 
   const agent: Agent = detected?.agent ?? getUserAgent() ?? "npm";
 
