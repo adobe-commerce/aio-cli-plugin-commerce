@@ -54,7 +54,7 @@ describe("lifecycle observation", () => {
 
   it("defaults follow to five minutes instead of waiting for a later completion", () => {
     expect(
-      runCli("get", [...target, "--follow"], {
+      runCli("info", [...target, "--follow"], {
         scenario: "default-timeout",
         clock: true,
       })
@@ -65,7 +65,7 @@ describe("lifecycle observation", () => {
   });
 
   it("follows status to a terminal state with a single JSON document", () => {
-    expect(runCli("get", [...target, "--follow"])).toMatchObject({
+    expect(runCli("info", [...target, "--follow"])).toMatchObject({
       code: 0,
       output: { instance: { state: "READY" } },
       stderr: "",
@@ -101,7 +101,7 @@ describe("lifecycle observation", () => {
   });
 
   it("ends the follow after eight retries of a read and keeps the service's code", () => {
-    const result = runCli("get", [...target, "--follow"], {
+    const result = runCli("info", [...target, "--follow"], {
       clock: true,
       routes: [
         {
@@ -146,7 +146,7 @@ describe("lifecycle observation", () => {
 
   it("gives each read its own retries", () => {
     expect(
-      runCli("get", [...target, "--follow", "--timeout", "2m"], {
+      runCli("info", [...target, "--follow", "--timeout", "2m"], {
         clock: true,
         routes: [
           {
@@ -176,7 +176,7 @@ describe("lifecycle observation", () => {
   ])(
     "does not retry HTTP %s or mistake it for completed status",
     (status, exitCode) => {
-      const result = runCli("get", [...target, "--follow"], {
+      const result = runCli("info", [...target, "--follow"], {
         clock: true,
         routes: [
           { method: "get", url: detail, responses: [pending, { status }] },
@@ -197,7 +197,7 @@ describe("lifecycle observation", () => {
   ])(
     "retries a read that can pass later and shows the retry without the request's URL",
     (failure) => {
-      const result = runCli("get", [...target, "--follow"], {
+      const result = runCli("info", [...target, "--follow"], {
         clock: true,
         json: false,
         routes: [
@@ -241,7 +241,7 @@ describe("lifecycle observation", () => {
   });
 
   it("stops following on Ctrl-C with exit 130 and the command that continues", () => {
-    const result = runCli("get", [...target, "--follow"], {
+    const result = runCli("info", [...target, "--follow"], {
       scenario: "interrupt",
     });
 
@@ -250,12 +250,12 @@ describe("lifecycle observation", () => {
     expect(result.stderr).toContain(tenant.tenantId);
 
     expect(result.stderr).toContain(
-      `aio commerce instance get ${tenant.serviceURLs.rest} --follow`
+      `aio commerce instance info ${tenant.serviceURLs.rest} --follow`
     );
   });
 
   it("prints progress and the command that continues on stderr at the timeout, and the instance on stdout", () => {
-    const result = runCli("get", [...target, "--follow", "--timeout", "65s"], {
+    const result = runCli("info", [...target, "--follow", "--timeout", "65s"], {
       scenario: "pending",
       clock: true,
       json: false,
@@ -268,7 +268,7 @@ describe("lifecycle observation", () => {
     expect(result.stderr).toContain("IN_PROGRESS");
 
     expect(result.stderr).toContain(
-      `aio commerce instance get ${tenant.serviceURLs.rest} --follow`
+      `aio commerce instance info ${tenant.serviceURLs.rest} --follow`
     );
   });
 

@@ -39,7 +39,7 @@ const scenarios: Scenario[] = [
         type: "paas",
       });
     },
-    steps: [{ command: "get", args: [] }],
+    steps: [{ command: "info", args: [] }],
     expected: {
       code: 2,
       output: { error: { code: "invalid-instance-url" } },
@@ -56,7 +56,7 @@ const scenarios: Scenario[] = [
         type: "paas",
       });
     },
-    steps: [{ command: "get", args: [] }],
+    steps: [{ command: "info", args: [] }],
     expected: {
       code: 2,
       output: { error: { code: "invalid-instance-url" } },
@@ -68,7 +68,7 @@ const scenarios: Scenario[] = [
 
 describe("instance resolution", () => {
   it("refuses a PaaS instance before any request", () => {
-    expect(runCli("get", ["https://unmanaged.example.com"])).toMatchObject({
+    expect(runCli("info", ["https://unmanaged.example.com"])).toMatchObject({
       code: 1,
       output: { error: { code: "paas-unsupported" } },
       requests: "",
@@ -95,7 +95,7 @@ describe("instance resolution", () => {
     "rejects inaccessible selected targets: $code",
     ({ tenants, code, exit }) => {
       expect(
-        runCli("get", target, {
+        runCli("info", target, {
           routes: [
             {
               method: "get",
@@ -115,7 +115,7 @@ describe("instance resolution", () => {
 
     expect(readSavedInstance(tmpdir())?.orgId).toBe("org@AdobeOrg");
 
-    expect(runCli("get", [])).toMatchObject({
+    expect(runCli("info", [])).toMatchObject({
       code: 1,
       output: { error: { code: "org-mismatch" } },
       requests: "",

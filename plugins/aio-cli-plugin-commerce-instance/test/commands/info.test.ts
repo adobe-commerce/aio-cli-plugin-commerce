@@ -22,15 +22,42 @@ const targetArgs = [tenant.serviceURLs.rest];
 
 const scenarios: Scenario[] = [
   {
-    name: "get resolves the authorized canonical resource",
-    steps: [{ command: "get", args: targetArgs }],
-    expected: { code: 0, output: { instance: { tenantId: tenant.tenantId } } },
+    name: "info resolves the authorized canonical resource",
+    steps: [{ command: "info", args: targetArgs }],
+    expected: { code: 0, output: { instance: { id: tenant.tenantId } } },
+  },
+  {
+    name: "info shows the facts of the instance, its aliases and its selection",
+    steps: [
+      { command: "use", args: [...targetArgs, "--alias", "live"] },
+      { command: "info", args: ["live"] },
+    ],
+    expected: {
+      code: 0,
+      output: {
+        instance: {
+          name: "test-instance",
+          id: "11111111-1111-4111-8111-111111111111",
+          state: "READY",
+          product: "COMMERCE_AS_A_CLOUD_SERVICE",
+          environment: "prod",
+          region: "na1",
+          baseUrl: "https://na1.api.commerce.adobe.com/tenant-code",
+          adminUrl: "https://na1.admin.commerce.adobe.com/tenant-code",
+          graphqlUrl: "https://na1.api.commerce.adobe.com/tenant-code/graphql",
+          restUrl: "https://na1.api.commerce.adobe.com/tenant-code",
+          aliases: ["live"],
+          selected: true,
+          selection: "global",
+        },
+      },
+    },
   },
 ];
 
-describe("get command", () => {
+describe("info command", () => {
   it("reads pending status once successfully without follow", () => {
-    expect(runCli("get", target, { scenario: "pending" })).toMatchObject({
+    expect(runCli("info", target, { scenario: "pending" })).toMatchObject({
       code: 0,
       output: { instance: { state: "IN_PROGRESS" } },
       stderr: "",

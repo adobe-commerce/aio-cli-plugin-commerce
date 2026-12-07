@@ -24,7 +24,7 @@ import Alias from "#commands/alias/index";
 import Create from "#commands/create/index";
 import Delete from "#commands/delete/index";
 import Doctor from "#commands/doctor/index";
-import Get from "#commands/get/index";
+import Info from "#commands/info/index";
 import List from "#commands/list/index";
 import Metadata from "#commands/metadata/index";
 import Open from "#commands/open/index";
@@ -151,7 +151,7 @@ const commands = new Map<string, Command.Class>([
   ["create", Create],
   ["delete", Delete],
   ["doctor", Doctor],
-  ["get", Get],
+  ["info", Info],
   ["list", List],
   ["metadata", Metadata],
   ["open", Open],

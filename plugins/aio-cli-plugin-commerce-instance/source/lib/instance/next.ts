@@ -26,7 +26,7 @@ export const nextStep = (label: string, command: readonly string[]) =>
   `${label}\n\`${formatCommand(["aio", ...command])}\``;
 
 /**
- * The next step that follows an instance until it is ready or gone: `get --follow` by its base
+ * The next step that follows an instance until it is ready or gone: `info --follow` by its base
  * URL. An instance without a base URL yet can't be named, so the step lists the instances instead,
  * which shows its state.
  *
@@ -45,6 +45,6 @@ export const followStep = (tenant: Tenant, until: "ready" | "gone") => {
       }
     : {
         label: `Follow it until it is ${until}`,
-        command: ["commerce", "instance", "get", baseUrl, "--follow"],
+        command: ["commerce", "instance", "info", baseUrl, "--follow"],
       };
 };
