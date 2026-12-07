@@ -20,15 +20,14 @@ import { InstanceCommand, instanceArgs } from "#lib/instance/command";
 import { readAliases } from "#lib/instance/context/aliases";
 import { SOURCES, resolveTenant } from "#lib/instance/context/resolve";
 import { readSavedInstance } from "#lib/instance/context/store";
-import { parseInstanceUrl, tenantBaseUrl } from "#lib/instance/context/url";
+import { tenantBaseUrl } from "#lib/instance/context/url";
 import { followTenant } from "#lib/instance/lifecycle/wait";
 import { followStep, nextStep } from "#lib/instance/next";
 
-// Every fact about the instance: Commerce Cloud Manager's record, what its base URL says, and how
-// this computer names and selects it.
+// Every fact about the instance: Commerce Cloud Manager's record, and how this computer names and
+// selects it.
 const factsOf = (tenant: Tenant) => {
   const baseUrl = tenantBaseUrl(tenant) ?? null;
-  const url = baseUrl === null ? null : parseInstanceUrl(baseUrl);
   const saved = readSavedInstance(process.cwd());
 
   const selection =
@@ -43,8 +42,8 @@ const factsOf = (tenant: Tenant) => {
     id: tenant.tenantId,
     state: tenant.state,
     product: tenant.product,
-    environment: url?.type === "saas" ? url.environment : null,
-    region: url?.type === "saas" ? url.region : null,
+    environment: tenant.type,
+    region: tenant.region,
     baseUrl,
     adminUrl: tenant.serviceURLs.admin ?? null,
     graphqlUrl: tenant.serviceURLs.graphQL ?? null,
@@ -110,8 +109,8 @@ export default class Info extends InstanceCommand<typeof Info> {
       ["ID", instance.id],
       ["State", stateWord(instance.state)],
       ["Product", productWord(instance.product)],
-      ["Environment", instance.environment ?? "unknown"],
-      ["Region", instance.region ?? "unknown"],
+      ["Environment", instance.environment.toLowerCase()],
+      ["Region", instance.region.toLowerCase()],
       ["Base URL", instance.baseUrl ?? "not advertised yet"],
       ["Admin URL", instance.adminUrl ?? "none"],
       ["GraphQL URL", instance.graphqlUrl ?? "none"],

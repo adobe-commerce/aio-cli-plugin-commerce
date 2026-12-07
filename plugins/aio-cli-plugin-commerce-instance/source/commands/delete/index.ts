@@ -18,7 +18,7 @@ import { productWord } from "#lib/commerce-cloud-manager/words";
 import { InstanceCommand, instanceArgs } from "#lib/instance/command";
 import { SOURCES, resolveTenant } from "#lib/instance/context/resolve";
 import { clearInstance, readSavedInstance } from "#lib/instance/context/store";
-import { parseInstanceUrl, tenantBaseUrl } from "#lib/instance/context/url";
+import { tenantBaseUrl } from "#lib/instance/context/url";
 import { followTenant, readDeletedTenant } from "#lib/instance/lifecycle/wait";
 import { followStep, nextStep } from "#lib/instance/next";
 import { REMOTE_NOTE, previewTarget } from "#lib/instance/preview";
@@ -94,13 +94,10 @@ export default class Delete extends InstanceCommand<typeof Delete> {
       });
     }
 
-    const environment =
-      baseUrl === undefined ? undefined : parseInstanceUrl(baseUrl).environment;
-
     output.context([
       ["Instance", instance.name],
       ["Base URL", baseUrl ?? "none yet"],
-      ["Environment", environment ?? "unknown"],
+      ["Environment", instance.type.toLowerCase()],
       ["Instance ID", instance.tenantId],
       ["Product", productWord(instance.product)],
       ["Organization", instance.ownerId],

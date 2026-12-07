@@ -19,6 +19,8 @@ export const tenant = {
   name: "test-instance",
   product: "COMMERCE_AS_A_CLOUD_SERVICE" as const,
   state: "READY",
+  type: "PRODUCTION",
+  region: "NA",
   userCanAccess: true,
   description: null,
   dataPack: null,

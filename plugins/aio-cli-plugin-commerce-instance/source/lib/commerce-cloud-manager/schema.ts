@@ -33,6 +33,9 @@ export const tenantSchema = looseObject({
     "COMMERCE_OPTIMIZER",
     "CATALOG_LITE",
   ]),
+  // SANDBOX or PRODUCTION. Any other value is kept, so an environment CCM adds later still reads.
+  type: string(),
+  region: string(),
   serviceURLs: nullish(record(string(), string()), {}),
   userCanAccess: optional(boolean()),
   userCanAdminister: optional(boolean()),
