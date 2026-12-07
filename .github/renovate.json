@@ -1,0 +1,61 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:best-practices",
+    "config:recommended",
+    "group:recommended",
+    "group:monorepos",
+    "group:definitelyTyped",
+    "helpers:disableTypesNodeMajor",
+    "helpers:pinGitHubActionDigestsToSemver",
+    "security:minimumReleaseAgeNpm",
+    ":automergeDisabled",
+    ":ignoreUnstable",
+    ":prConcurrentLimitNone",
+    ":rebaseStalePrs",
+    ":renovatePrefix",
+    ":updateNotScheduled",
+    ":separateMultipleMajorReleases"
+  ],
+  "automerge": false,
+  "branchPrefix": "renovate/",
+  "commitMessagePrefix": "RENOVATE: ",
+  "labels": ["dependencies"],
+  "postUpdateOptions": ["pnpmDedupe"],
+  "rangeStrategy": "bump",
+  "packageRules": [
+    {
+      "description": "The SDK packages the plugins use are alphas, and their latest dist-tag lags behind. Follow the alpha tag until they have stable releases.",
+      "matchDatasources": ["npm"],
+      "matchPackageNames": [
+        "@adobe/aio-cli-plugin-commerce-app",
+        "@adobe/aio-commerce-lib-api",
+        "@adobe/aio-commerce-lib-auth"
+      ],
+      "followTag": "alpha",
+      "ignoreUnstable": false
+    },
+    {
+      "description": "Update Vite+ and the lint presets it loads together",
+      "matchDatasources": ["npm"],
+      "matchPackageNames": [
+        "vite-plus",
+        "ultracite",
+        "oxlint-tsgolint",
+        "@interfere/landmines"
+      ],
+      "groupName": "vite-plus",
+      "groupSlug": "vite-plus"
+    },
+    {
+      "groupName": "all non-major dependencies",
+      "groupSlug": "all-non-major",
+      "matchUpdateTypes": ["minor", "patch"],
+      "schedule": ["on Monday"]
+    },
+    {
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "schedule": ["on Monday"]
+    }
+  ]
+}
