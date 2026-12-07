@@ -15,9 +15,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
-  detectPackageManager,
   findInstalledPackage,
   findMissingPackages,
+  getPackageManager,
 } from "@adobe/aio-cli-lib-commerce/project";
 import {
   afterEach,
@@ -30,7 +30,7 @@ import {
 
 import { makeProject } from "#test/project/project.test-utils";
 
-/** The fake npm, pnpm, yarn and bun, which record how they were run. */
+/** The fake npm, npx, pnpm, yarn and bun, which record how they were run. */
 const FAKE_BIN = fileURLToPath(
   new URL("../fixtures/project/bin", import.meta.url)
 );
@@ -39,7 +39,7 @@ const FAKE_BIN = fileURLToPath(
 const installed = (name: string, version: string) =>
   JSON.stringify({ name, version });
 
-describe(detectPackageManager, () => {
+describe(getPackageManager, () => {
   let record: string;
 
   beforeEach(async () => {
@@ -62,32 +62,98 @@ describe(detectPackageManager, () => {
   });
 
   it.each([
-    ["pnpm-lock.yaml", "pnpm", ["pnpm", "add", "zod@^3"], ["pnpm", "i"]],
-    ["package-lock.json", "npm", ["npm", "i", "zod@^3"], ["npm", "i"]],
-    ["yarn.lock", "yarn", ["yarn", "add", "zod@^3"], ["yarn", "install"]],
-    ["bun.lock", "bun", ["bun", "add", "zod@^3"], ["bun", "install"]],
+    [
+      "pnpm-lock.yaml",
+      "pnpm",
+      { "pnpm-lock.yaml": "" },
+      {
+        install: ["pnpm", "i"],
+        add: ["pnpm", "add", "zod@^3"],
+        run: ["pnpm", "run", "build", "--watch"],
+        exec: ["pnpm", "exec", "tsc", "--noEmit"],
+        execRemote: ["pnpm", "dlx", "create-app@^2", "--yes"],
+      },
+    ],
+    [
+      "package-lock.json",
+      "npm",
+      { "package-lock.json": "" },
+      {
+        install: ["npm", "i"],
+        add: ["npm", "i", "zod@^3"],
+        run: ["npm", "run", "build", "--", "--watch"],
+        exec: ["npx", "tsc", "--noEmit"],
+        execRemote: ["npx", "create-app@^2", "--yes"],
+      },
+    ],
+    [
+      "yarn.lock",
+      "yarn",
+      { "yarn.lock": "" },
+      {
+        install: ["yarn", "install"],
+        add: ["yarn", "add", "zod@^3"],
+        run: ["yarn", "run", "build", "--watch"],
+        exec: ["yarn", "exec", "tsc", "--", "--noEmit"],
+        execRemote: ["npx", "create-app@^2", "--yes"],
+      },
+    ],
+    [
+      "yarn.lock and yarn 4",
+      "yarn",
+      {
+        "yarn.lock": "",
+        "package.json": JSON.stringify({ packageManager: "yarn@4.5.0" }),
+      },
+      {
+        install: ["yarn", "install"],
+        add: ["yarn", "add", "zod@^3"],
+        run: ["yarn", "run", "build", "--watch"],
+        exec: ["yarn", "exec", "tsc", "--noEmit"],
+        execRemote: ["yarn", "dlx", "create-app@^2", "--yes"],
+      },
+    ],
+    [
+      "bun.lock",
+      "bun",
+      { "bun.lock": "" },
+      {
+        install: ["bun", "install"],
+        add: ["bun", "add", "zod@^3"],
+        run: ["bun", "run", "build", "--watch"],
+        exec: ["bun", "x", "tsc", "--noEmit"],
+        execRemote: ["bun", "x", "create-app@^2", "--yes"],
+      },
+    ],
   ])(
-    "takes %s as %s, and runs it in the project without aio's log variables",
-    async (lockFile, name, add, install) => {
-      const root = await makeProject({ "package.json": "{}", [lockFile]: "" });
+    "with %s, prints the commands of %s and runs them in the project without aio's log variables",
+    async (_case, name, files, commands) => {
+      const root = await makeProject(files);
 
-      const manager = await detectPackageManager(root, { stopAt: root });
+      const manager = await getPackageManager(root);
 
-      const header = [root, "AIO_LOG_LEVEL=unset DEBUG=unset"];
+      const recorded = ([bin, ...args]: string[]) =>
+        [bin, root, "AIO_LOG_LEVEL=unset DEBUG=unset", ...args, ""].join("\n");
 
       expect(manager.name).toBe(name);
-      expect(manager.runScriptCommand("build")).toBe(`${name} run build`);
 
-      await manager.add(["zod@^3"]);
-
-      await expect(readFile(record, "utf-8")).resolves.toBe(
-        [add[0], ...header, ...add.slice(1), ""].join("\n")
-      );
+      expect({
+        install: manager.command("install", []),
+        add: manager.command("add", ["zod@^3"]),
+        run: manager.command("run", ["build", "--watch"]),
+        exec: manager.command("exec", ["tsc", "--noEmit"]),
+        execRemote: manager.command("execRemote", ["create-app@^2", "--yes"]),
+      }).toStrictEqual(commands);
 
       await manager.install();
+      await manager.add(["zod@^3"]);
+      await manager.exec("tsc", ["--noEmit"]);
+      await manager.execRemote("create-app@^2", ["--yes"]);
 
       await expect(readFile(record, "utf-8")).resolves.toBe(
-        [install[0], ...header, ...install.slice(1), ""].join("\n")
+        [commands.install, commands.add, commands.exec, commands.execRemote]
+          .map(recorded)
+          .join("")
       );
     }
   );
@@ -102,34 +168,42 @@ describe(detectPackageManager, () => {
 
       const root = await makeProject();
 
-      await expect(
-        detectPackageManager(root, { stopAt: root })
-      ).resolves.toMatchObject({ name });
+      await expect(getPackageManager(root)).resolves.toMatchObject({ name });
     }
   );
 
   it("refuses a package manager it doesn't support", async () => {
     const root = await makeProject({ "deno.lock": "" });
 
-    await expect(
-      detectPackageManager(root, { stopAt: root })
-    ).rejects.toMatchObject({
+    await expect(getPackageManager(root)).rejects.toMatchObject({
       code: "unsupported-package-manager",
       details: { packageManager: "deno" },
     });
   });
 
-  it("reports a failed install with the command and its exit code", async () => {
+  it("reports a failed command with its code, the command and its exit code", async () => {
     vi.stubEnv("PM_EXIT", "3");
 
     const root = await makeProject({ "pnpm-lock.yaml": "" });
 
-    const manager = await detectPackageManager(root, { stopAt: root });
+    const manager = await getPackageManager(root);
 
     await expect(manager.add(["zod@^3"])).rejects.toMatchObject({
       code: "install-failed",
       details: { command: "pnpm", args: ["add", "zod@^3"], exitCode: 3 },
       next: [{ command: ["pnpm", "add", "zod@^3"] }],
+    });
+
+    await expect(
+      manager.execRemote("create-app@^2", ["--yes"])
+    ).rejects.toMatchObject({
+      code: "command-failed",
+      details: {
+        command: "pnpm",
+        args: ["dlx", "create-app@^2", "--yes"],
+        exitCode: 3,
+      },
+      next: [{ command: ["pnpm", "dlx", "create-app@^2", "--yes"] }],
     });
   });
 });

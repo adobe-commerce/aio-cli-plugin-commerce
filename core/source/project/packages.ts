@@ -15,10 +15,11 @@ import { once } from "node:events";
 
 import { getPackageInfoSync } from "local-pkg";
 import { detect, getUserAgent, resolveCommand } from "package-manager-detector";
-import type { Agent } from "package-manager-detector";
+import type { Agent, ResolvedCommand } from "package-manager-detector";
 import { satisfies, validRange } from "semver";
 
 import { CommandError } from "#errors";
+import { formatCommand } from "#output/format";
 import { ProjectDraft } from "#project/draft";
 
 const SUPPORTED_MANAGERS = ["npm", "pnpm", "yarn", "bun"] as const;
@@ -33,15 +34,25 @@ const readPackageInfo: (
 /** The file descriptor of this process's stderr. */
 const STDERR = 2;
 
+/** package-manager-detector's name for each kind of command. */
+const DETECTOR_COMMANDS = {
+  install: "install",
+  add: "add",
+  run: "run",
+  exec: "execute-local",
+  execRemote: "execute",
+} as const;
+
 /**
- * Runs a package manager command in `root`, with its output on this process's stderr, so stdout
- * keeps only the command's result.
+ * Runs a command line in `root`, with its output on this process's stderr, so stdout keeps only
+ * the command's result.
  *
- * @throws {CommandError} `install-failed` if it can't start or exits with a failure.
+ * @throws {CommandError} With `code` if it can't start or exits with a failure.
  */
 const run = async (
   root: string,
-  { command, args }: { command: string; args: string[] }
+  { command, args }: ResolvedCommand,
+  code: "install-failed" | "command-failed"
 ) => {
   // aio's libraries log tokens at these levels.
   const {
@@ -65,8 +76,8 @@ const run = async (
 
   if (exitCode !== 0) {
     throw new CommandError({
-      code: "install-failed",
-      message: `${[command, ...args].join(" ")} failed in ${root}.`,
+      code,
+      message: `${formatCommand([command, ...args])} failed in ${root}.`,
       next: [{ label: "See why", command: [command, ...args] }],
       details: { command, args, exitCode },
     });
@@ -75,19 +86,15 @@ const run = async (
 
 /**
  * The package manager of the project at `root`, from its lock file or the `packageManager` and
- * `devEngines` fields, looked up from `root` to `stopAt`. Without them it is the package manager
- * that runs this process, else npm.
+ * `devEngines` fields, looked up from `root` upwards. Without them it is the package manager that
+ * runs this process, else npm.
  *
- * @param root - The project's folder, where the returned commands run.
- * @param options - `stopAt`, the last folder to look in.
+ * @param root - The project's folder, where the package manager runs.
  *
  * @throws {CommandError} `unsupported-package-manager` if it is not npm, pnpm, yarn or bun.
  */
-export const detectPackageManager = async (
-  root: string,
-  options: { stopAt?: string } = {}
-) => {
-  const detected = await detect({ cwd: root, stopDir: options.stopAt });
+export const getPackageManager = async (root: string) => {
+  const detected = await detect({ cwd: root });
 
   const agent: Agent = detected?.agent ?? getUserAgent() ?? "npm";
 
@@ -104,20 +111,42 @@ export const detectPackageManager = async (
     });
   }
 
-  const resolve = (command: "add" | "install", args: string[]) =>
-    resolveCommand(agent, command, args) ?? {
-      command: "npm",
-      args: ["install", ...args],
-    };
+  const resolve = (kind: keyof typeof DETECTOR_COMMANDS, args: string[]) => {
+    const resolved = resolveCommand(agent, DETECTOR_COMMANDS[kind], args);
+
+    // package-manager-detector has each of these commands for npm, pnpm, yarn and bun.
+    if (resolved === null) {
+      throw new Error(
+        `package-manager-detector has no ${kind} command for ${agent}.`
+      );
+    }
+
+    return resolved;
+  };
 
   return {
     name,
     /**
-     * The command line that runs a package.json script, for a script that runs another.
+     * The words of a command line, to print. The other members run the same words.
      *
-     * @param script - The script's name.
+     * @param kind - `install`, `add`, `run` a package.json script, `exec` an installed binary or
+     * `execRemote` a package that isn't installed.
+     * @param args - The arguments after the package manager's own, such as the script or the
+     * binary and its arguments.
      */
-    runScriptCommand: (script: string) => `${name} run ${script}`,
+    command: (kind: keyof typeof DETECTOR_COMMANDS, args: string[]) => {
+      const resolved = resolve(kind, args);
+
+      return [resolved.command, ...resolved.args];
+    },
+    /**
+     * Installs what package.json declares.
+     *
+     * @throws {CommandError} `install-failed` if the package manager fails.
+     */
+    install: async () => {
+      await run(root, resolve("install", []), "install-failed");
+    },
     /**
      * Adds packages to the project, as `pnpm add` or `npm install` does.
      *
@@ -126,21 +155,35 @@ export const detectPackageManager = async (
      * @throws {CommandError} `install-failed` if the package manager fails.
      */
     add: async (specs: string[]) => {
-      await run(root, resolve("add", specs));
+      await run(root, resolve("add", specs), "install-failed");
     },
     /**
-     * Installs what package.json declares.
+     * Runs a binary installed in the project, as `pnpm exec` or `npx` does.
      *
-     * @throws {CommandError} `install-failed` if the package manager fails.
+     * @param bin - The binary's name.
+     * @param args - Its arguments.
+     *
+     * @throws {CommandError} `command-failed` if it fails.
      */
-    install: async () => {
-      await run(root, resolve("install", []));
+    exec: async (bin: string, args: string[]) => {
+      await run(root, resolve("exec", [bin, ...args]), "command-failed");
+    },
+    /**
+     * Runs the binary of a package that isn't installed, as `pnpm dlx` or `npx` does.
+     *
+     * @param spec - The package, such as `create-app@^2`.
+     * @param args - The binary's arguments.
+     *
+     * @throws {CommandError} `command-failed` if it fails.
+     */
+    execRemote: async (spec: string, args: string[]) => {
+      await run(root, resolve("execRemote", [spec, ...args]), "command-failed");
     },
   };
 };
 
-/** The package manager of a project, as {@link detectPackageManager} returns it. */
-export type PackageManager = Awaited<ReturnType<typeof detectPackageManager>>;
+/** The package manager of a project, as {@link getPackageManager} returns it. */
+export type PackageManager = Awaited<ReturnType<typeof getPackageManager>>;
 
 /**
  * The installed version of a package that `from` resolves, as Node resolves a bare name: from

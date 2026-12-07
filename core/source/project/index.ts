@@ -17,9 +17,9 @@ export { readDotEnv, writeDotEnv } from "#project/dotenv";
 export { ProjectDraft } from "#project/draft";
 
 export {
-  detectPackageManager,
   findInstalledPackage,
   findMissingPackages,
+  getPackageManager,
 } from "#project/packages";
 
 export type { PackageManager } from "#project/packages";

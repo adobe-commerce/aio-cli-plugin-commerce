@@ -9,9 +9,9 @@
 # OF ANY KIND, either express or implied. See the License for the specific language
 # governing permissions and limitations under the License.
 
-# Stands in for npm, pnpm, yarn and bun, linked under their names. It writes the name it ran as,
-# its folder, the two variables a package manager must not get, and its arguments, one per line,
-# to $PM_RECORD, then exits with $PM_EXIT.
+# Stands in for npm, npx, pnpm, yarn and bun, linked under their names. It appends the name it ran
+# as, its folder, the two variables a package manager must not get, and its arguments, one per
+# line, to $PM_RECORD, then exits with $PM_EXIT.
 {
   basename "$0"
   pwd -P
@@ -19,6 +19,6 @@
   for arg in "$@"; do
     echo "$arg"
   done
-} > "$PM_RECORD"
+} >> "$PM_RECORD"
 
 exit "${PM_EXIT:-0}"
