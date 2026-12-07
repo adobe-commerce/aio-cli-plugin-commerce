@@ -32,9 +32,9 @@ export default class Delete extends InstanceCommand<typeof Delete> {
   };
 
   override async run() {
-    const { flags, output } = this;
+    const { flags, input, output } = this;
 
-    const target = await resolveInstance(flags.instance, this.session, output);
+    const target = await resolveInstance(flags.instance, this.session, input);
 
     const selected = await requireTenant(target, this.session);
 

@@ -13,7 +13,7 @@
 import { isMap, isSeq } from "yaml";
 import type { Document, YAMLMap, YAMLSeq } from "yaml";
 
-import { CommandError } from "#lib/errors";
+import { CommandError } from "#errors";
 
 /**
  * The map or sequence at `path` of a YAML document, created with the keys that lead to it when it

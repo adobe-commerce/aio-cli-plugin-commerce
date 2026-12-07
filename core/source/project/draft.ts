@@ -25,12 +25,12 @@ import * as v from "valibot";
 import { YAMLMap, parseDocument } from "yaml";
 import type { Document } from "yaml";
 
-import { CommandError } from "#lib/errors";
+import { CommandError } from "#errors";
 import {
   invalidProjectFile,
   readOptionalFile,
   writeFileAtomic,
-} from "#lib/project/files";
+} from "#project/files";
 
 /** A file read so far. `undefined` content means the file doesn't exist. */
 interface StagedFile {

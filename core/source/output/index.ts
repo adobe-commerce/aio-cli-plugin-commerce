@@ -10,8 +10,10 @@
  * governing permissions and limitations under the License.
  */
 
-export type { Check, Output } from "#lib/output";
+export type { Check } from "#output/checks";
 
-export type { Row } from "#lib/errors";
+export type { Output } from "#output/print";
 
-export { formatList } from "#lib/list";
+export type { Row } from "#errors";
+
+export { formatList } from "#output/format";

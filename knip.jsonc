@@ -9,7 +9,7 @@
     },
     // The tests run these as child processes, by path.
     "core": {
-      "entry": ["test/fixtures/project/*.fixture.ts"],
+      "entry": ["test/fixtures/process/*.fixture.ts"],
     },
   },
   // Legacy packages, kept as they were before the rewrite.

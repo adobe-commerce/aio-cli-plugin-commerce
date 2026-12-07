@@ -10,18 +10,15 @@
  * governing permissions and limitations under the License.
  */
 
-export { readAioConfig, writeAioConfig } from "#lib/project/aio-config";
+// Starts the child fixture with spawnDetached, prints what it returned and exits.
+import { fileURLToPath } from "node:url";
 
-export { spawnDetached, waitForOwnerExit } from "#lib/project/detached";
+import { spawnDetached } from "@adobe/aio-cli-lib-commerce/process";
 
-export { readDotEnv, writeDotEnv } from "#lib/project/dot-env";
+const started = spawnDetached({
+  args: [],
+  logName: "aio commerce/detached test",
+  script: fileURLToPath(new URL("detached-child.fixture.ts", import.meta.url)),
+});
 
-export { ProjectDraft } from "#lib/project/draft";
-
-export {
-  detectPackageManager,
-  findInstalledPackage,
-  findMissingPackages,
-} from "#lib/project/packages";
-
-export { ensureYamlNode } from "#lib/project/yaml";
+process.stdout.write(JSON.stringify(started ?? null));

@@ -18,19 +18,22 @@ import { Command, Errors, Flags, ux } from "@oclif/core";
 import type { Config, Interfaces } from "@oclif/core";
 import type { Jsonifiable } from "type-fest";
 
-import { readToken } from "#lib/auth";
-import { createDiagnostics } from "#lib/diagnostics";
-import { CommandError, EXIT_CODES, classifyError } from "#lib/errors";
-import type { NextCommand } from "#lib/errors";
-import { reportFailure, unexpectedFailure } from "#lib/failure";
-import { DEFAULT_FOLLOW_TIMEOUT_MS } from "#lib/flags";
-import { followOperation } from "#lib/follow";
-import type { FollowOperation } from "#lib/follow";
-import { createOutput } from "#lib/output";
-import type { CommandStreams } from "#lib/output";
-import { renderPreview } from "#lib/preview";
-import type { PreviewInput } from "#lib/preview";
-import { createPaint } from "#lib/style";
+import { readToken } from "#auth";
+import { createDiagnostics } from "#diagnostics";
+import type { Diagnostics } from "#diagnostics";
+import { CommandError, EXIT_CODES, classifyError } from "#errors";
+import type { NextCommand } from "#errors";
+import { DEFAULT_FOLLOW_TIMEOUT_MS } from "#flags";
+import { followOperation } from "#follow";
+import type { FollowOperation } from "#follow";
+import { createInput } from "#input";
+import type { Input } from "#input";
+import { reportFailure, unexpectedFailure } from "#output/failure";
+import { renderPreview } from "#output/preview";
+import type { PreviewInput } from "#output/preview";
+import { createOutput } from "#output/print";
+import type { CommandStreams, Output } from "#output/print";
+import { createPaint } from "#output/style";
 
 /** The flags of a command of type `T`, with the base flags. */
 type CommandFlags<T extends typeof Command> = Interfaces.InferredFlags<
@@ -95,14 +98,16 @@ export abstract class CommerceCommand<
     }),
   };
 
-  /** Messages and prompts on stderr, results on stdout. */
-  protected readonly output: ReturnType<typeof createOutput>;
+  /** Messages on stderr, results on stdout. */
+  protected readonly output: Output;
+  /** Prompts for missing input, on stdin and stderr. */
+  protected readonly input: Input;
   /** Set by `init`. */
   protected flags!: CommandFlags<T>;
   /** Set by `init`. */
   protected args!: CommandArgs<T>;
   /** Diagnostics on stderr with `--verbose` or `DEBUG`, secrets masked. Set by `init`. */
-  protected diagnostics!: ReturnType<typeof createDiagnostics>;
+  protected diagnostics!: Diagnostics;
   /** The plugin's own secret keys, which diagnostics and error details mask too. */
   protected readonly secretKeys: readonly string[] = [];
 
@@ -118,17 +123,30 @@ export abstract class CommerceCommand<
     super(argv, config);
 
     const disabled = this.config.scopedEnvVarTrue?.("DISABLE_THEME") ?? false;
+    const json = this.jsonEnabled();
+
+    const interactive =
+      !json &&
+      streams.stdin.isTTY === true &&
+      streams.stderr.isTTY === true &&
+      (process.env.CI ?? "") === "";
 
     this.#streams = streams;
     this.#paint = createPaint(streams.stderr, this.config.theme, disabled);
 
     this.output = createOutput({
       streams,
-      json: this.jsonEnabled(),
+      json,
+      interactive,
       paint: {
         stdout: createPaint(streams.stdout, this.config.theme, disabled),
         stderr: this.#paint,
       },
+    });
+
+    this.input = createInput({
+      streams,
+      interactive,
       command: [...this.#words(), ...argv.filter((word) => word !== "--json")],
     });
   }
@@ -204,7 +222,7 @@ export abstract class CommerceCommand<
     return await readToken({
       ...options,
       stderr: this.#streams.stderr,
-      interactive: this.output.interactive,
+      interactive: this.input.interactive,
     });
   }
 
@@ -235,7 +253,7 @@ export abstract class CommerceCommand<
       ...(step.irreversible === true ? ["This cannot be undone."] : []),
     ];
 
-    if (!this.output.interactive) {
+    if (!this.input.interactive) {
       const dryRun = Object.hasOwn(this.ctor.flags ?? {}, "dry-run");
 
       const words = [
@@ -354,7 +372,7 @@ export abstract class CommerceCommand<
    *
    * @param result - The result, returned as it is.
    */
-  protected failWith<R>(result: R) {
+  protected failWith<R>(result?: R) {
     this.#exitAfterResult = EXIT_CODES.failed;
 
     return result;

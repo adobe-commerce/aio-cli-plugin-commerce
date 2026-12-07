@@ -16,7 +16,7 @@ import config from "@adobe/aio-lib-core-config";
 import type { JsonValue } from "type-fest";
 import * as v from "valibot";
 
-import { invalidProjectFile, readOptionalFile } from "#lib/project/files";
+import { invalidProjectFile, readOptionalFile } from "#project/files";
 
 /** The project's aio config file, which aio reads from the current folder. */
 const LOCAL_FILE = ".aio";

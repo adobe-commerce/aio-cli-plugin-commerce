@@ -29,10 +29,10 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
   };
 
   override async run() {
-    const { flags, output } = this;
+    const { flags, input, output } = this;
     const checks = parseChecks(flags.checks);
 
-    const target = await resolveInstance(flags.instance, this.session, output);
+    const target = await resolveInstance(flags.instance, this.session, input);
 
     const result = await runDoctor(
       { ...target, session: this.session },

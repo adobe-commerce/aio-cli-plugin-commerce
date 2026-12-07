@@ -15,7 +15,12 @@ import { defineConfig } from "vite-plus";
 export default defineConfig({
   pack: {
     dts: true,
-    entry: ["./source/index.ts", "./source/output.ts", "./source/project.ts"],
+    entry: [
+      "./source/index.ts",
+      "./source/output/index.ts",
+      "./source/process/index.ts",
+      "./source/project/index.ts",
+    ],
     failOnWarn: "ci-only",
     format: "esm",
     outDir: "./dist",

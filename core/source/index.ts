@@ -10,12 +10,18 @@
  * governing permissions and limitations under the License.
  */
 
-export { CommerceCommand } from "#lib/command";
+export { CommerceCommand } from "#command";
 
-export { CommandError } from "#lib/errors";
+export { CommandError } from "#errors";
 
-export { commerceFlags } from "#lib/flags";
+export { commerceFlags } from "#flags";
 
-export { BACKGROUND_RETRY } from "#lib/follow";
+export { BACKGROUND_RETRY } from "#follow";
 
-export type { FollowOperation } from "#lib/follow";
+export type { FollowOperation, FollowStep } from "#follow";
+
+export type { Input } from "#input";
+
+export type { Diagnostics } from "#diagnostics";
+
+export type { CommandStreams } from "#output/print";

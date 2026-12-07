@@ -48,9 +48,14 @@ export default defineConfig({
       "landmines/declared-test-inputs": "error",
       "landmines/max-exports-per-module": [
         "error",
-        // Core's /project entry point holds every project helper a plugin imports. The rule pins
-        // its exact count; the other entry points stay under the limit.
-        { allow: { "core/source/project.ts": 11 } },
+        // Core's main and /project entry points hold every name a plugin imports. The rule pins
+        // their exact counts; the other entry points stay under the limit.
+        {
+          allow: {
+            "core/source/index.ts": 9,
+            "core/source/project/index.ts": 10,
+          },
+        },
       ],
       "landmines/max-file-lines": "error",
       "landmines/max-files-per-directory": "error",

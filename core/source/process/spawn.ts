@@ -11,25 +11,20 @@
  */
 
 import { spawn } from "node:child_process";
-import { once } from "node:events";
 import { closeSync, openSync } from "node:fs";
 import { Socket } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { setInterval as every } from "node:timers/promises";
 
 // The markers have no AIO_ prefix, which aio would read as config.
 /** The variable that gives a detached child its owner's process id. */
-const OWNER_PID = "COMMERCE_DETACHED_OWNER_PID";
+export const OWNER_PID = "COMMERCE_DETACHED_OWNER_PID";
 
 /** The variable that gives a detached child the descriptor of its owner's pipe. */
-const OWNER_FD = "COMMERCE_DETACHED_OWNER_FD";
+export const OWNER_FD = "COMMERCE_DETACHED_OWNER_FD";
 
 /** The descriptor of the pipe, after stdin, stdout and stderr. */
 const PIPE_FD = 3;
-
-/** How often a child checks that its owner's process still runs, in milliseconds. */
-const PID_CHECK_INTERVAL = 1000;
 
 /**
  * Starts `script` detached, with its output in the file `log`.
@@ -106,85 +101,4 @@ export const spawnDetached = (options: {
   }
 
   return pid === undefined ? undefined : { pid, logPath };
-};
-
-/** Reads a variable that holds a non-negative integer. */
-const readMarker = (name: string) => {
-  const value = Number(process.env[name]);
-
-  return Number.isSafeInteger(value) && value >= 0 ? value : undefined;
-};
-
-/** Whether the process still runs. A process of another user counts. */
-const isRunning = (pid: number) => {
-  try {
-    process.kill(pid, 0);
-
-    return true;
-  } catch (error) {
-    return !(
-      error instanceof Error &&
-      "code" in error &&
-      error.code === "ESRCH"
-    );
-  }
-};
-
-/** Resolves when the owner's pipe closes, which an error does too. */
-const pipeClosed = async (pipe: Socket) => {
-  try {
-    await once(pipe, "close");
-  } catch {
-    // An error on the pipe means its other end is gone.
-  }
-
-  return "pipe" as const;
-};
-
-/** Resolves when the process is gone, checked every second until `signal` aborts. */
-const processGone = async (pid: number, signal: AbortSignal) => {
-  for await (const owner of every(PID_CHECK_INTERVAL, pid, { signal })) {
-    if (!isRunning(owner)) {
-      break;
-    }
-  }
-
-  return "pid" as const;
-};
-
-/**
- * Waits until the process that started this one with `spawnDetached` exits.
- *
- * @returns `pipe` when the owner's pipe closes, `pid` when its process is gone first, or
- * `not-detached` at once when `spawnDetached` didn't start this process.
- */
-export const waitForOwnerExit = async () => {
-  const pid = readMarker(OWNER_PID);
-  const fd = readMarker(OWNER_FD);
-
-  if (pid === undefined || fd === undefined) {
-    return "not-detached";
-  }
-
-  const stop = new AbortController();
-  const waits: Promise<"pipe" | "pid">[] = [processGone(pid, stop.signal)];
-  let pipe: Socket | undefined;
-
-  try {
-    pipe = new Socket({ fd, readable: true, writable: false });
-
-    pipe.resume();
-
-    waits.push(pipeClosed(pipe));
-  } catch {
-    // Without the pipe, the process check alone tells when the owner exits.
-  }
-
-  try {
-    return await Promise.race(waits);
-  } finally {
-    stop.abort();
-
-    pipe?.destroy();
-  }
 };

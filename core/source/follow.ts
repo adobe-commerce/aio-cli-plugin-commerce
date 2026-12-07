@@ -13,13 +13,13 @@
 import { clearScreenDown, moveCursor } from "node:readline";
 import timers from "node:timers/promises";
 
-import { CommandError } from "#lib/errors";
-import type { OutputStream } from "#lib/output";
-import { formatCommand, widthOf } from "#lib/style";
-import type { Paint } from "#lib/style";
+import { CommandError } from "#errors";
+import { formatCommand, widthOf } from "#output/format";
+import type { OutputStream } from "#output/print";
+import type { Paint } from "#output/style";
 
 /** A step of an operation, drawn with a glyph for its status and indented by its depth. */
-interface FollowStep {
+export interface FollowStep {
   label: string;
   status: "pending" | "running" | "succeeded" | "failed" | "skipped";
   depth?: number;

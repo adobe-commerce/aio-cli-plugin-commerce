@@ -29,9 +29,9 @@ export default class Get extends InstanceCommand<typeof Get> {
   };
 
   override async run() {
-    const { flags, output } = this;
+    const { flags, input, output } = this;
 
-    const target = await resolveInstance(flags.instance, this.session, output);
+    const target = await resolveInstance(flags.instance, this.session, input);
 
     const selected = await requireTenant(target, this.session);
 

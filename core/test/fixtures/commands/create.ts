@@ -24,20 +24,20 @@ export class Create extends CommerceCommand<typeof Create> {
   };
 
   override async run() {
-    const { flags, output } = this;
+    const { flags, input, output } = this;
 
-    output.requireInputs({ name: flags.name, region: flags.region });
+    input.require({ name: flags.name, region: flags.region });
 
     const name =
       flags.name ??
-      (await output.ask(
+      (await input.ask(
         "name",
         async (io) => await text({ ...io, message: "Name" })
       ));
 
     const region =
       flags.region ??
-      (await output.ask(
+      (await input.ask(
         "region",
         async (io) => await text({ ...io, message: "Region" })
       ));

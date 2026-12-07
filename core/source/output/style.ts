@@ -10,11 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
-import { stripVTControlCharacters } from "node:util";
-
 import { ux } from "@oclif/core";
 import type { Config } from "@oclif/core";
-import { wrapAnsi } from "fast-wrap-ansi";
 import * as v from "valibot";
 
 /** The color tokens of core's output. Users override them under `commerce` in aio's `theme.json`. */
@@ -75,67 +72,3 @@ export const createPaint = (
 
   return paint;
 };
-
-const COMMAND_LINE = /^(?<indent>\s*)`(?<command>[^`]+)`\s*$/u;
-
-// C0 and C1 controls other than tab and newline, and the bidi marks and overrides.
-const CONTROL =
-  // oxlint-disable-next-line no-control-regex -- Matching control characters is the point.
-  /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu;
-
-/**
- * Removes escape sequences, control characters and bidi marks from text a command did not write,
- * such as a name a service returned, so it can't move the cursor or reorder a line.
- *
- * @param text - The text as the service sent it.
- */
-export const cleanText = (text: string) =>
-  stripVTControlCharacters(text).replaceAll(CONTROL, "");
-
-/** The width to wrap at: the stream's columns, or 80 when it has none or too few to read. */
-export const widthOf = (stream: { columns?: number }) =>
-  stream.columns === undefined || stream.columns < 20 ? 80 : stream.columns;
-
-/**
- * Renders core's text markup and wraps the prose. A line that holds only a command in backticks
- * shows the command in the `command` color, without the backticks, and is never wrapped. Every
- * other backtick stays as written. Prose wraps between words and continues under the line's
- * indent; a word longer than the line, such as a URL or a path, stays whole.
- *
- * @param text - Lines of text with the markup.
- * @param paint - The painter of the stream the text goes to.
- * @param width - The columns a line may take.
- */
-export const formatText = (text: string, paint: Paint, width: number) =>
-  text
-    .split("\n")
-    .map((line) => {
-      const groups = COMMAND_LINE.exec(line)?.groups;
-
-      if (groups?.command !== undefined) {
-        return `${groups.indent ?? ""}${paint("command", groups.command)}`;
-      }
-
-      const indent = /^\s*/u.exec(line)?.[0] ?? "";
-
-      return wrapAnsi(line.slice(indent.length), width - indent.length, {
-        hard: false,
-      })
-        .split("\n")
-        .map((part) => `${indent}${part}`)
-        .join("\n");
-    })
-    .join("\n");
-
-const quoteWord = (word: string) =>
-  /^[\w%+,./:=@-]+$/u.test(word)
-    ? word
-    : `'${word.replaceAll("'", String.raw`'\''`)}'`;
-
-/**
- * Joins the words of a command into a line a shell runs as is.
- *
- * @param words - The command's words.
- */
-export const formatCommand = (words: readonly string[]) =>
-  words.map(quoteWord).join(" ");

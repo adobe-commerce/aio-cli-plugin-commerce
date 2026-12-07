@@ -18,8 +18,8 @@ import { detect, getUserAgent, resolveCommand } from "package-manager-detector";
 import type { Agent } from "package-manager-detector";
 import { satisfies, validRange } from "semver";
 
-import { CommandError } from "#lib/errors";
-import { ProjectDraft } from "#lib/project/draft";
+import { CommandError } from "#errors";
+import { ProjectDraft } from "#project/draft";
 
 const SUPPORTED_MANAGERS = ["npm", "pnpm", "yarn", "bun"] as const;
 
@@ -138,6 +138,9 @@ export const detectPackageManager = async (
     },
   };
 };
+
+/** The package manager of a project, as {@link detectPackageManager} returns it. */
+export type PackageManager = Awaited<ReturnType<typeof detectPackageManager>>;
 
 /**
  * The installed version of a package that `from` resolves, as Node resolves a bare name: from

@@ -23,10 +23,10 @@ export default class Open extends InstanceCommand<typeof Open> {
   static override flags = { ...instanceFlag };
 
   override async run() {
-    const { flags, output } = this;
+    const { flags, input, output } = this;
 
     const tenant = await requireTenant(
-      await resolveInstance(flags.instance, this.session, output),
+      await resolveInstance(flags.instance, this.session, input),
       this.session
     );
 

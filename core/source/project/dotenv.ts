@@ -14,7 +14,7 @@ import path from "node:path";
 
 import dotenvx from "@dotenvx/primitives";
 
-import { readOptionalFile, writeFileAtomic } from "#lib/project/files";
+import { readOptionalFile, writeFileAtomic } from "#project/files";
 
 /** The dot-env file aio reads a project's variables from. */
 // oxlint-disable-next-line typescript/no-unnecessary-template-expression -- Written so, the name doesn't trip tools that guard dot-env files.

@@ -10,13 +10,6 @@
  * governing permissions and limitations under the License.
  */
 
-// Waits for its owner to exit, then prints why it stopped waiting and the variables it got.
-import { waitForOwnerExit } from "@adobe/aio-cli-lib-commerce/project";
+export { spawnDetached } from "#process/spawn";
 
-const reason = await waitForOwnerExit();
-
-const { CI, FORCE_COLOR, DEBUG, AIO_LOG_LEVEL } = process.env;
-
-process.stdout.write(
-  `${JSON.stringify({ reason, CI, FORCE_COLOR, DEBUG, AIO_LOG_LEVEL })}\n`
-);
+export { waitForOwnerExit } from "#process/owner";

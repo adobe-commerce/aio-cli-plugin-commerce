@@ -11,7 +11,7 @@
  */
 
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
-import type { Output } from "@adobe/aio-cli-lib-commerce/output";
+import type { Input } from "@adobe/aio-cli-lib-commerce";
 import { autocomplete } from "@clack/prompts";
 
 import { getOrgId } from "#lib/auth/session";
@@ -63,10 +63,10 @@ const findTenant = async (
 };
 
 /** Select an accessible managed instance without ever reusing the saved default. */
-export const selectInstance = async (session: Session, output: Output) => {
+export const selectInstance = async (session: Session, input: Input) => {
   const orgId = getOrgId();
 
-  output.requireInputs({ instance: undefined });
+  input.require({ instance: undefined });
 
   const client = createCommerceCloudManagerClient({ auth: session });
 
@@ -93,7 +93,7 @@ export const selectInstance = async (session: Session, output: Output) => {
     });
   }
 
-  const baseUrl = await output.ask(
+  const baseUrl = await input.ask(
     "instance",
     async (io) =>
       await autocomplete({
@@ -114,7 +114,7 @@ export const selectInstance = async (session: Session, output: Output) => {
 export const resolveInstance = async (
   explicit: string | undefined,
   session: Session,
-  output: Output
+  input: Input
 ) => {
   const orgId = getOrgId();
 
@@ -124,7 +124,7 @@ export const resolveInstance = async (
       : { orgId, ...parseInstanceUrl(explicit) };
 
   if (selected === undefined) {
-    return await selectInstance(session, output);
+    return await selectInstance(session, input);
   }
 
   let tenant: Tenant | undefined;

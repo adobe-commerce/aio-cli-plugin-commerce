@@ -16,7 +16,7 @@ import { readFileSync } from "node:fs";
 import { rm, watch } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-import { waitForOwnerExit } from "@adobe/aio-cli-lib-commerce/project";
+import { waitForOwnerExit } from "@adobe/aio-cli-lib-commerce/process";
 import * as v from "valibot";
 import {
   afterAll,
@@ -31,7 +31,7 @@ import {
 import { modeOf } from "#test/project/project.test-utils";
 
 const fixture = (name: string) =>
-  fileURLToPath(new URL(`../fixtures/project/${name}`, import.meta.url));
+  fileURLToPath(new URL(`../fixtures/process/${name}`, import.meta.url));
 
 /** Runs Node and returns its stdout once it exits. */
 const runNode = async (args: string[], env: NodeJS.ProcessEnv) => {

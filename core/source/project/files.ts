@@ -24,7 +24,7 @@ import path from "node:path";
 
 import * as v from "valibot";
 
-import { CommandError } from "#lib/errors";
+import { CommandError } from "#errors";
 
 /** The permission bits of a file mode, without the file type. */
 const PERMISSIONS = 0o1000;

@@ -13,8 +13,8 @@
 import { Logger } from "tslog";
 import type { ILogObj } from "tslog";
 
-import { BEARER_TOKEN, MASK, SECRET_KEYS } from "#lib/mask";
-import type { OutputStream } from "#lib/output";
+import { BEARER_TOKEN, MASK, SECRET_KEYS } from "#output/mask";
+import type { OutputStream } from "#output/print";
 
 // Above tslog's highest level (fatal, 6): tslog then skips every call before reading its arguments,
 // which it would otherwise walk to mask them, getters included. Set with `setMinLevel`, because the
@@ -58,3 +58,6 @@ export const createDiagnostics = (options: {
 
   return logger;
 };
+
+/** The diagnostics logger of a command. Helpers outside the command class take it as a parameter. */
+export type Diagnostics = ReturnType<typeof createDiagnostics>;

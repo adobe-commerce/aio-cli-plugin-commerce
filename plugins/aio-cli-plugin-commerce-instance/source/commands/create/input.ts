@@ -11,7 +11,7 @@
  */
 
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
-import type { Output } from "@adobe/aio-cli-lib-commerce/output";
+import type { Input } from "@adobe/aio-cli-lib-commerce";
 import { autocomplete, text } from "@clack/prompts";
 import { picklist, safeParse } from "valibot";
 
@@ -29,7 +29,7 @@ interface CreateFlags {
 const requiredInput = async (
   name: string,
   value: string | undefined,
-  output: Output,
+  input: Input,
   choices?: string[]
 ) => {
   if (value !== undefined) {
@@ -44,7 +44,7 @@ const requiredInput = async (
     });
   }
 
-  return await output.ask(name, async (io) =>
+  return await input.ask(name, async (io) =>
     choices === undefined
       ? await text({
           ...io,
@@ -64,7 +64,7 @@ const requiredInput = async (
 export const creationInput = async (
   flags: CreateFlags,
   metadata: Metadata,
-  output: Output
+  input: Input
 ) => {
   const product = safeParse(
     picklist(["COMMERCE_AS_A_CLOUD_SERVICE", "COMMERCE_OPTIMIZER"]),
@@ -80,11 +80,11 @@ export const creationInput = async (
     });
   }
 
-  const suppliedName = await requiredInput("name", flags.name, output);
+  const suppliedName = await requiredInput("name", flags.name, input);
 
   const name = suppliedName.trim();
 
-  const suppliedType = await requiredInput("type", flags.type, output, [
+  const suppliedType = await requiredInput("type", flags.type, input, [
     ...new Set(
       metadata.regions
         .filter((region) => region.products.includes(flags.product))
@@ -104,7 +104,7 @@ export const creationInput = async (
     )
     .map((region) => region.code);
 
-  const region = await requiredInput("region", flags.region, output, regions);
+  const region = await requiredInput("region", flags.region, input, regions);
 
   if (!name || !regions.includes(region)) {
     throw new CommandError({

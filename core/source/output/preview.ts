@@ -10,8 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
-import type { Row } from "#lib/errors";
-import type { Output } from "#lib/output";
+import type { Row } from "#errors";
+import type { Output } from "#output/print";
 
 /** What a `--dry-run` acts on. A command that only changes local files sets `file` too. */
 interface PreviewTarget {

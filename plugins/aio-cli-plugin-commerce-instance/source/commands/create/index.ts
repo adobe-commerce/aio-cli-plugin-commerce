@@ -42,9 +42,9 @@ export default class Create extends InstanceCommand<typeof Create> {
   };
 
   override async run() {
-    const { flags, output } = this;
+    const { flags, input, output } = this;
 
-    output.requireInputs({
+    input.require({
       name: flags.name,
       type: flags.type,
       region: flags.region,
@@ -55,7 +55,7 @@ export default class Create extends InstanceCommand<typeof Create> {
     const request = await creationInput(
       flags,
       await client.getMetadata(),
-      output
+      input
     );
 
     if (flags["dry-run"]) {

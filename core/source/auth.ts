@@ -17,8 +17,8 @@ import { stringifyError } from "@adobe/aio-commerce-lib-core/error";
 import ims from "@adobe/aio-lib-ims";
 import * as v from "valibot";
 
-import { CommandError } from "#lib/errors";
-import type { OutputStream } from "#lib/output";
+import { CommandError } from "#errors";
+import type { OutputStream } from "#output/print";
 
 // The name of aio's CLI IMS context, the one `aio login` fills.
 const CLI_CONTEXT = "cli";

@@ -13,12 +13,17 @@
 import { log as clackLog } from "@clack/prompts";
 import * as v from "valibot";
 
-import { CommandError } from "#lib/errors";
-import { maskSecrets, maskText } from "#lib/mask";
-import { formatRows } from "#lib/output";
-import type { OutputStream } from "#lib/output";
-import { cleanText, formatCommand, formatText, widthOf } from "#lib/style";
-import type { Paint } from "#lib/style";
+import { CommandError } from "#errors";
+import {
+  cleanText,
+  formatCommand,
+  formatRows,
+  formatText,
+  widthOf,
+} from "#output/format";
+import { maskSecrets, maskText } from "#output/mask";
+import type { OutputStream } from "#output/print";
+import type { Paint } from "#output/style";
 
 const trackerSchema = v.object({
   bugs: v.union([
