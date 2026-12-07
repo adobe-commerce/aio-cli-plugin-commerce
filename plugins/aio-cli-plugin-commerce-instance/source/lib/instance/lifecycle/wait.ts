@@ -17,6 +17,7 @@ import type { Options } from "ky";
 
 import type { CommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
+import { followStep } from "#lib/instance/next";
 
 /** What the command waits for: a creation, a deletion, or any end state. */
 type Operation = "create" | "delete" | "status";
@@ -108,11 +109,7 @@ export const followTenant = (
     ],
     resume: [
       "aio",
-      "commerce",
-      "instance",
-      "get",
-      initial.tenantId,
-      "--follow",
+      ...followStep(initial, operation === "delete" ? "gone" : "ready").command,
     ],
     intervalMs: POLL_INTERVAL_MS,
     read: async (readOptions) =>

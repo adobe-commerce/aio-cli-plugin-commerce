@@ -39,9 +39,9 @@ For commands targeting an existing instance, resolution is:
 2. The saved global instance for the current organization.
 3. An interactive CCM selector, only when stdin and stdout are TTYs, JSON is off, and `CI` is unset.
 
-An invalid, inaccessible, deleted, or organization-mismatched default fails rather than silently selecting something else. An explicit URL overrides that default without changing it. `use` without a URL always opens the selector, even if a default exists. In automation, pass a URL explicitly or save a default first.
+An invalid, inaccessible, deleted, or organization-mismatched default fails rather than silently selecting something else. An explicit instance overrides that default without changing it. `use` without an instance always opens the selector, even if a default exists. In automation, name the instance explicitly or save a default first.
 
-Only base URLs are accepted: no tenant IDs, names, REST resource URLs, or GraphQL endpoint URLs. A SaaS base URL is the host followed by exactly one path segment, the tenant id. A SaaS URL with another host shape fails with `invalid-saas-host`, and one without a single tenant id segment fails with `invalid-saas-tenant`, both with exit code 2. Use the root reported by `list`, preserving its tenant/path prefix. HTTPS is required except for HTTP loopback development. Credentials, query strings, and fragments are prohibited in base URLs; trailing slashes are normalized.
+`<instance>` is a base URL or an alias saved on this computer. Anything else, such as a tenant ID or a name, fails with `invalid-instance`, exit code 2. REST resource URLs and GraphQL endpoint URLs are not base URLs. A SaaS base URL is the host followed by exactly one path segment, the tenant id. A SaaS URL with another host shape fails with `invalid-saas-host`, and one without a single tenant id segment fails with `invalid-saas-tenant`, both with exit code 2. Use the root reported by `list`, preserving its tenant/path prefix. HTTPS is required except for HTTP loopback development. Credentials, query strings, and fragments are prohibited in base URLs; trailing slashes are normalized.
 
 `where` is entirely local: it does not authenticate, prompt, connect, or write. It reports the stored organization, selected organization, relationship status, and locally derived endpoints. These endpoints are not remotely verified.
 
@@ -142,9 +142,9 @@ CLI-owned codes are kebab-case. CCM HTTP failures use `ccm-<status>`; the servic
 
 | Area | Codes |
 | --- | --- |
-| Input and context | `invalid-usage`, `missing-input`, `confirmation-required`, `cancelled`, `invalid-instance-url`, `invalid-saas-host`, `invalid-saas-tenant`, `invalid-context`, `org-required`, `org-mismatch`, `no-selectable-instance` |
+| Input and context | `invalid-usage`, `missing-input`, `confirmation-required`, `cancelled`, `invalid-instance`, `invalid-instance-url`, `invalid-saas-host`, `invalid-saas-tenant`, `invalid-context`, `org-required`, `org-mismatch`, `no-selectable-instance` |
 | Authentication | `not-logged-in`, `login-env-mismatch` |
-| Discovery and navigation | `instance-not-found`, `ambiguous-instance`, `instance-forbidden`, `admin-unsupported`, `instance-not-ready` |
+| Discovery and navigation | `instance-not-found`, `instance-forbidden`, `admin-unsupported`, `instance-not-ready` |
 | CCM transport | `ccm-unreachable`, `ccm-<status>`, `invalid-ccm-response`, `ccm-org-mismatch`, `ccm-target-mismatch` |
 | Lifecycle | `invalid-product`, `invalid-create-input`, `invalid-data-pack`, `no-available-values`, `project-owned-instance`, `operation-failed` |
 | Diagnostics | `invalid-request`, `commerce-unreachable`, `commerce-http-error`, `invalid-graphql-response`, `graphql-error`, `invalid-checks`, `unexpected-error` |

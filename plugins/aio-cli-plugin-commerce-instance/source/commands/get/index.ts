@@ -18,7 +18,7 @@ import { InstanceCommand, instanceArgs } from "#lib/instance/command";
 import { resolveTenant } from "#lib/instance/context/resolve";
 import { tenantBaseUrl } from "#lib/instance/context/url";
 import { followTenant } from "#lib/instance/lifecycle/wait";
-import { nextStep } from "#lib/instance/next";
+import { followStep, nextStep } from "#lib/instance/next";
 import { instanceRows } from "#lib/instance/rows";
 
 /** Read managed status once, or follow its exact canonical tenant identity. */
@@ -56,27 +56,18 @@ export default class Get extends InstanceCommand<typeof Get> {
     if (!flags.follow) {
       output.rows(instanceRows(instance));
 
-      if (tenantBaseUrl(instance) === undefined) {
-        output.log.info(
-          nextStep("Follow it until it is ready.", [
-            "commerce",
-            "instance",
-            "get",
-            instance.tenantId,
-            "--follow",
-          ])
-        );
+      const baseUrl = tenantBaseUrl(instance);
+
+      if (baseUrl === undefined) {
+        const { label, command } = followStep(instance, "ready");
+
+        output.log.info(nextStep(`${label}.`, command));
       } else if (
         instance.state === "READY" &&
         instance.product === "COMMERCE_AS_A_CLOUD_SERVICE"
       ) {
         output.log.info(
-          nextStep("Open its Admin.", [
-            "commerce",
-            "instance",
-            "open",
-            instance.tenantId,
-          ])
+          nextStep("Open its Admin.", ["commerce", "instance", "open", baseUrl])
         );
       }
 

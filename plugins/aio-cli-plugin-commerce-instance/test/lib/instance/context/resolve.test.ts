@@ -76,7 +76,6 @@ describe("instance resolution", () => {
   });
 
   it.each([
-    { tenants: [tenant, tenant], code: "ambiguous-instance", exit: 1 },
     {
       tenants: [{ ...tenant, ownerId: "another@AdobeOrg" }],
       code: "ccm-org-mismatch",
@@ -93,7 +92,7 @@ describe("instance resolution", () => {
       exit: 1,
     },
   ])(
-    "rejects inaccessible or ambiguous selected targets: $code",
+    "rejects inaccessible selected targets: $code",
     ({ tenants, code, exit }) => {
       expect(
         runCli("get", target, {

@@ -16,6 +16,7 @@ import { getCliEnv } from "@adobe/aio-lib-env";
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
 import { stateWord } from "#lib/commerce-cloud-manager/words";
 import { normalizeBaseUrl } from "#lib/instance/context/url";
+import { followStep } from "#lib/instance/next";
 
 /** Construct supported Experience Cloud Admin navigation from advertised capability. */
 export const adminDestination = (tenant: Tenant) => {
@@ -33,23 +34,13 @@ export const adminDestination = (tenant: Tenant) => {
   normalizeBaseUrl(tenant.serviceURLs.admin);
 
   if (tenant.state !== "READY") {
+    const { label, command } = followStep(tenant, "ready");
+
     throw new CommandError({
       code: "instance-not-ready",
       message: `${tenant.name} is not ready.`,
       rows: [["State", stateWord(tenant.state)]],
-      next: [
-        {
-          label: "Follow it until it is ready",
-          command: [
-            "aio",
-            "commerce",
-            "instance",
-            "get",
-            tenant.tenantId,
-            "--follow",
-          ],
-        },
-      ],
+      next: [{ label, command: ["aio", ...command] }],
     });
   }
 

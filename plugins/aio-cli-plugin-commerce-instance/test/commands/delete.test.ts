@@ -105,7 +105,7 @@ describe("delete command", () => {
       steps: [
         {
           command: "delete",
-          args: [tenant.tenantId, "--yes"],
+          args: [...targetArgs, "--yes"],
           json: false,
         },
       ],

@@ -20,7 +20,7 @@ import { SOURCES, resolveTenant } from "#lib/instance/context/resolve";
 import { readSavedInstance } from "#lib/instance/context/store";
 import { tenantBaseUrl } from "#lib/instance/context/url";
 import { followTenant, readDeletedTenant } from "#lib/instance/lifecycle/wait";
-import { nextStep } from "#lib/instance/next";
+import { followStep, nextStep } from "#lib/instance/next";
 import { REMOTE_NOTE, previewTarget } from "#lib/instance/preview";
 import { instanceRows } from "#lib/instance/rows";
 
@@ -135,15 +135,9 @@ export default class Delete extends InstanceCommand<typeof Delete> {
       output.receipt(state.tenantId, instanceRows(state));
 
       if (!deleted) {
-        output.log.info(
-          nextStep("Follow it until it is gone.", [
-            "commerce",
-            "instance",
-            "get",
-            state.tenantId,
-            "--follow",
-          ])
-        );
+        const { label, command } = followStep(state, "gone");
+
+        output.log.info(nextStep(`${label}.`, command));
       }
 
       return { outcome: deleted ? "deleted" : "accepted", instance: state };

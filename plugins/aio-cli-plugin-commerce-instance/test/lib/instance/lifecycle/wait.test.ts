@@ -250,7 +250,7 @@ describe("lifecycle observation", () => {
     expect(result.stderr).toContain(tenant.tenantId);
 
     expect(result.stderr).toContain(
-      `aio commerce instance get ${tenant.tenantId} --follow`
+      `aio commerce instance get ${tenant.serviceURLs.rest} --follow`
     );
   });
 
@@ -268,7 +268,7 @@ describe("lifecycle observation", () => {
     expect(result.stderr).toContain("IN_PROGRESS");
 
     expect(result.stderr).toContain(
-      `aio commerce instance get ${tenant.tenantId} --follow`
+      `aio commerce instance get ${tenant.serviceURLs.rest} --follow`
     );
   });
 

@@ -19,8 +19,9 @@ import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import { productWord } from "#lib/commerce-cloud-manager/words";
 import { InstanceCommand } from "#lib/instance/command";
+import { tenantBaseUrl } from "#lib/instance/context/url";
 import { followTenant } from "#lib/instance/lifecycle/wait";
-import { nextStep } from "#lib/instance/next";
+import { followStep, nextStep } from "#lib/instance/next";
 import { REMOTE_NOTE, previewTarget } from "#lib/instance/preview";
 import { instanceRows } from "#lib/instance/rows";
 
@@ -114,15 +115,9 @@ export default class Create extends InstanceCommand<typeof Create> {
     if (!flags.follow) {
       output.receipt(submitted.tenantId, instanceRows(submitted));
 
-      output.log.info(
-        nextStep("Follow it until it is ready.", [
-          "commerce",
-          "instance",
-          "get",
-          submitted.tenantId,
-          "--follow",
-        ])
-      );
+      const { label, command } = followStep(submitted, "ready");
+
+      output.log.info(nextStep(`${label}.`, command));
 
       return { outcome: "accepted", instance: submitted };
     }
@@ -133,13 +128,15 @@ export default class Create extends InstanceCommand<typeof Create> {
 
     output.receipt(followed.state.tenantId, instanceRows(followed.state));
 
-    if (!followed.timedOut) {
+    const baseUrl = tenantBaseUrl(followed.state);
+
+    if (!followed.timedOut && baseUrl !== undefined) {
       output.log.info(
         nextStep("Select it for the commands that follow.", [
           "commerce",
           "instance",
           "use",
-          followed.state.tenantId,
+          baseUrl,
         ])
       );
     }

@@ -79,6 +79,22 @@ describe("commerce:instance:resolve", () => {
     });
   });
 
+  it("returns the instance of an alias saved on this computer", () => {
+    config.set("commerce.aliases", {
+      picked: "https://eu1-stage.api.commerce.adobe.com/picked",
+    });
+
+    expect(runResolveHook(root, "picked")).toMatchObject({
+      results: [
+        {
+          baseUrl: "https://eu1-stage.api.commerce.adobe.com/picked",
+          source: "selector",
+        },
+      ],
+      errors: [],
+    });
+  });
+
   it("returns the instance bound in the root's .aio over the global one", () => {
     config.set("commerce.instance", globalInstance);
 

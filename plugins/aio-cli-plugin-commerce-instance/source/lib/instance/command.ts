@@ -21,8 +21,7 @@ import { mapKyError } from "#lib/commerce-cloud-manager/errors";
 /** `<instance>`, the instance a command acts on. */
 export const instanceArgs = {
   instance: Args.string({
-    description:
-      "The instance's name, tenant id, instance id or base URL. A PaaS instance takes its base URL.",
+    description: "The instance's base URL or alias.",
   }),
 };
 

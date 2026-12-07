@@ -42,7 +42,7 @@ const scenarios: Scenario[] = [
         type: "paas",
       });
     },
-    steps: [{ command: "use", args: [tenant.tenantId] }],
+    steps: [{ command: "use", args: [tenant.serviceURLs.rest] }],
     expected: {
       code: 0,
       output: {
@@ -101,11 +101,12 @@ const scenarios: Scenario[] = [
     },
   },
   {
-    name: "selection by a name no instance has fails as not found",
-    steps: [{ command: "use", args: ["missing-instance"] }],
+    name: "selection by a name that is no alias fails before any request",
+    steps: [{ command: "use", args: [tenant.name] }],
     expected: {
-      code: 3,
-      output: { error: { code: "instance-not-found" } },
+      code: 2,
+      output: { error: { code: "invalid-instance" } },
+      requests: "",
       configChanged: false,
     },
   },
@@ -162,9 +163,6 @@ describe("saved instance", () => {
       selector: "https://na1.api.commerce.adobe.com/tenant-code/",
       instance: saas,
     },
-    { selector: "test-instance", instance: saas },
-    { selector: "tenant-code", instance: saas },
-    { selector: "11111111-1111-4111-8111-111111111111", instance: saas },
     {
       selector: "https://shop.example.com/store",
       instance: {

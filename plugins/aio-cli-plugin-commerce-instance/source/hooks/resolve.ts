@@ -11,6 +11,7 @@
  */
 
 import { getOrgId } from "#lib/auth/session";
+import { selectorUrl } from "#lib/instance/context/aliases";
 import { readSavedInstance } from "#lib/instance/context/store";
 import { parseInstanceUrl } from "#lib/instance/context/url";
 
@@ -18,7 +19,7 @@ import { parseInstanceUrl } from "#lib/instance/context/url";
 export interface InstanceResolveOptions {
   /** The folder whose `.aio` to read, such as the root of the app project. */
   root: string;
-  /** What the user passed to `-i, --instance`, if anything. */
+  /** What the user passed to `-i, --instance`, if anything: a base URL or an alias. */
   selector?: string;
 }
 
@@ -32,17 +33,18 @@ export interface InstanceResolveOptions {
  * @returns The instance as `aio commerce instance use` saves it, with `source` set to `selector`,
  * `local` or `global`, or `null` when no instance is selected.
  *
- * @throws {CommandError} `invalid-instance-url`, `invalid-saas-host` or `invalid-saas-tenant` if
- * the selector is not an instance's base URL.
+ * @throws {CommandError} `invalid-instance` if the selector is neither a URL nor an alias, and
+ * `invalid-instance-url`, `invalid-saas-host` or `invalid-saas-tenant` if its URL is not an
+ * instance's base URL.
  * @throws {CommandError} `org-required` if a selector is given and aio has no organization selected.
- * @throws {CommandError} `invalid-context` if the saved entry is not an instance.
+ * @throws {CommandError} `invalid-context` if the saved entry or the aliases are invalid.
  */
 export default function resolve({ root, selector }: InstanceResolveOptions) {
   return selector === undefined
     ? readSavedInstance(root)
     : {
         orgId: getOrgId(),
-        ...parseInstanceUrl(selector),
+        ...parseInstanceUrl(selectorUrl(selector)),
         source: "selector" as const,
       };
 }
