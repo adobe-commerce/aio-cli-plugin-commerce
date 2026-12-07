@@ -58,6 +58,11 @@ export default class Create extends InstanceCommand<typeof Create> {
       description:
         "The region. Run aio commerce instance create options to list them.",
     }),
+    "cloud-provider": Flags.option({
+      description:
+        "The cloud provider, aws by default. Run aio commerce instance create options to see the ones each region offers.",
+      options: ["aws", "azure"] as const,
+    })(),
     "data-pack": Flags.string({
       description:
         "A data pack to install. Run aio commerce instance create options to list them.",
@@ -87,6 +92,7 @@ export default class Create extends InstanceCommand<typeof Create> {
       ["Product", productWord(request.product)],
       ["Environment", request.type.toLowerCase()],
       ["Region", request.region],
+      ["Cloud provider", request.cloudProvider.toLowerCase()],
       ["Data pack", request.dataPack?.code ?? "none"],
     ];
 
@@ -127,6 +133,8 @@ export default class Create extends InstanceCommand<typeof Create> {
       request.type.toLowerCase(),
       "--region",
       request.region,
+      "--cloud-provider",
+      request.cloudProvider.toLowerCase(),
       ...(request.dataPack === undefined
         ? []
         : ["--data-pack", request.dataPack.code]),

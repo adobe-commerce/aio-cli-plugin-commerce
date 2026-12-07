@@ -33,5 +33,6 @@ export interface CreateInput {
   product: Product;
   type: string;
   region: string;
+  cloudProvider: string;
   dataPack?: { code: string };
 }

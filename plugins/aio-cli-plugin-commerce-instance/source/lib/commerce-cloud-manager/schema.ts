@@ -50,8 +50,13 @@ const availabilitySchema = looseObject({
   environments: array(string()),
 });
 
-/** Validate product, environment, region and data-pack compatibility metadata. */
+const regionSchema = looseObject({
+  ...availabilitySchema.entries,
+  cloudProviders: array(availabilitySchema),
+});
+
+/** Validate product, environment, region, cloud provider and data-pack compatibility metadata. */
 export const metadataSchema = looseObject({
-  regions: array(availabilitySchema),
+  regions: array(regionSchema),
   availableDataPacks: array(availabilitySchema),
 });

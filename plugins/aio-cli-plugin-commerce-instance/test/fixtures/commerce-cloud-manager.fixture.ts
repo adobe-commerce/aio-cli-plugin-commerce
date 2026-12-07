@@ -40,6 +40,18 @@ const metadata = {
       code: "NA",
       products: ["COMMERCE_AS_A_CLOUD_SERVICE", "COMMERCE_OPTIMIZER"],
       environments: ["SANDBOX", "PRODUCTION"],
+      cloudProviders: [
+        {
+          code: "AWS",
+          products: ["COMMERCE_AS_A_CLOUD_SERVICE", "COMMERCE_OPTIMIZER"],
+          environments: ["SANDBOX", "PRODUCTION"],
+        },
+        {
+          code: "AZURE",
+          products: ["COMMERCE_AS_A_CLOUD_SERVICE"],
+          environments: ["SANDBOX"],
+        },
+      ],
     },
   ],
   availableDataPacks: [

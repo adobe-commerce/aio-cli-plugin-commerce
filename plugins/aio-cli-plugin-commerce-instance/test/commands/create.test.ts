@@ -116,6 +116,29 @@ const scenarios: Scenario[] = [
     },
   },
   {
+    name: "creation accepts only the cloud providers the region offers for the product",
+    steps: [
+      {
+        command: "create",
+        args: [...createArgs, "--product", "aco", "--cloud-provider", "azure"],
+      },
+    ],
+    expected: {
+      code: 2,
+      output: {
+        error: {
+          code: "invalid-create-input",
+          details: {
+            invalid: [
+              { flag: "cloud-provider", value: "azure", allowed: ["aws"] },
+            ],
+          },
+        },
+      },
+      mutations: 0,
+    },
+  },
+  {
     name: "create does not accept a reference-instance selector",
     steps: [{ command: "create", args: targetArgs }],
     expected: {
@@ -147,7 +170,7 @@ describe("create command", () => {
               method: "post",
               url: listing,
               requestBody:
-                '{"name":"optimizer","product":"COMMERCE_OPTIMIZER","region":"NA","type":"SANDBOX"}',
+                '{"name":"optimizer","product":"COMMERCE_OPTIMIZER","region":"NA","cloudProvider":"AWS","type":"SANDBOX"}',
               responses: [
                 {
                   status: 200,

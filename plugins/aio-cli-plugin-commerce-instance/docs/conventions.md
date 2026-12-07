@@ -28,4 +28,4 @@ The `environment` field of a saved SaaS instance is the service environment of i
 
 Verbs: `alias` names an instance on this computer, `open` opens the instance's Admin in the browser, and `where` shows the selection without connecting. `create options` shows what `create` accepts.
 
-Flags: `-e, --environment` (alias `--env`) on `create`, `--alias` on `use` and `--remove` on `alias`. `-e` is the only short option this plugin adds.
+Flags: `-e, --environment` (alias `--env`) and `--cloud-provider` (`aws` or `azure`) on `create`, `--alias` on `use` and `--remove` on `alias`. `-e` is the only short option this plugin adds.

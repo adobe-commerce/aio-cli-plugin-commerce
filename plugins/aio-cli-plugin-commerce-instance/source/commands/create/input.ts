@@ -27,6 +27,7 @@ interface CreateFlags {
   product: keyof typeof CREATABLE;
   environment?: string;
   region?: string;
+  "cloud-provider"?: string;
   "data-pack"?: string;
   description?: string;
 }
@@ -131,11 +132,32 @@ export const creationInput = async (
 
   const type = environment.toUpperCase();
 
-  const offers = (entry: Metadata["regions"][number]) =>
+  const offers = (entry: Metadata["availableDataPacks"][number]) =>
     entry.products.includes(product) && entry.environments.includes(type);
 
   const regions = metadata.regions.filter(offers).map(({ code }) => code);
   const region = await requiredInput("region", flags.region, input, regions);
+
+  const cloudProviders = (
+    metadata.regions.find(({ code }) => code === region)?.cloudProviders ?? []
+  )
+    .filter(offers)
+    .map(({ code }) => code.toLowerCase());
+
+  const cloudProvider =
+    flags["cloud-provider"] ??
+    (prompted && cloudProviders.length > 1
+      ? await input.ask(
+          "cloud-provider",
+          async (io) =>
+            await autocomplete({
+              ...io,
+              message: "Instance cloud provider?",
+              options: cloudProviders.map((choice) => ({ value: choice })),
+            })
+        )
+      : "aws");
+
   const dataPack = flags["data-pack"];
 
   const dataPacks = metadata.availableDataPacks
@@ -147,6 +169,15 @@ export const creationInput = async (
     ...(regions.includes(region)
       ? []
       : [{ flag: "region", value: region, allowed: regions }]),
+    ...(!regions.includes(region) || cloudProviders.includes(cloudProvider)
+      ? []
+      : [
+          {
+            flag: "cloud-provider",
+            value: cloudProvider,
+            allowed: cloudProviders,
+          },
+        ]),
     ...(dataPack === undefined || dataPacks.includes(dataPack)
       ? []
       : [{ flag: "data-pack", value: dataPack, allowed: dataPacks }]),
@@ -179,6 +210,7 @@ export const creationInput = async (
     product,
     type,
     region,
+    cloudProvider: cloudProvider.toUpperCase(),
     description: flags.description,
     dataPack: dataPack === undefined ? undefined : { code: dataPack },
   };
