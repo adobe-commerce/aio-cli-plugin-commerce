@@ -1,10 +1,10 @@
 # Maintaining
 
-This guide is for maintainers who release `@adobe/aio-cli-plugin-commerce` to npm. Contributors only need to add changesets, as described in [CONTRIBUTING.md](CONTRIBUTING.md#changesets).
+This guide is for maintainers who release the packages of this repository to npm: `@adobe/aio-cli-plugin-commerce`, `@adobe/aio-cli-plugin-commerce-instance`, `@adobe/aio-cli-plugin-commerce-extensibility` and `@adobe/aio-cli-lib-commerce`. Contributors only need to add changesets, as described in [CONTRIBUTING.md](CONTRIBUTING.md#changesets).
 
 ## How releases work
 
-Versions, tags and the changelog come from [Changesets](https://changesets.dev). The repository is a pnpm workspace, so Changesets tags each release as `<package name>@<version>`. Each pull request adds a file to `.changeset/` that describes its change and the bump it needs. The [Release workflow](.github/workflows/release.yml) runs on every push to `main` (and to `v<major>` maintenance branches), and can also be started by hand. It does one of three things depending on the branch state:
+Versions, tags and the changelog come from [Changesets](https://changesets.dev). The repository is a pnpm workspace, so Changesets tags each release as `<package name>@<version>`. When a package is released, Changesets also releases the packages that depend on it in this repository, with a patch bump, so the facade moves with its plugins. Each pull request adds a file to `.changeset/` that describes its change and the bump it needs. The [Release workflow](.github/workflows/release.yml) runs on every push to `main` (and to `v<major>` maintenance branches), and can also be started by hand. It does one of three things depending on the branch state:
 
 | Branch state | What the workflow does |
 | --- | --- |
@@ -65,7 +65,7 @@ The workflow only runs on `main` and branches named `v<major>`; started by hand 
 ## Repository setup
 
 - **Settings > Actions > General**: enable "Allow GitHub Actions to create and approve pull requests". The release pull request needs it.
-- **`NPM_TOKEN` secret**: an npm token that can publish to the `@adobe` scope without a one-time password. Granular tokens expire after 90 days at most, so ask the npm organization admin to rotate it before it expires.
+- **`NPM_TOKEN` secret**: an npm token that can publish the four packages to the `@adobe` scope without a one-time password. Granular tokens expire after 90 days at most, so ask the npm organization admin to rotate it before it expires.
 - **Provenance**: npm links each published version to the workflow run that built it. It needs no npm setup, only the `repository` field in the package's `package.json` and the `id-token: write` permission on the publish job.
 
 ### Planned: trusted publishing

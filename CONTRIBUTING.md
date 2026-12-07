@@ -24,8 +24,8 @@ Lastly, please follow the [pull request template](.github/PULL_REQUEST_TEMPLATE.
 
 ## Changesets
 
-This project uses [Changesets](https://changesets.dev) to version the package and write the changelog. A pull request that affects users of the plugin (commands, flags, output, behavior or shipped dependencies) needs a changeset: run `pnpm changeset`, pick the bump (`patch`, `minor` or `major`) and describe the change for the changelog. A pull request that doesn't (CI, docs, tests, tooling or internal refactors) needs none.
+This project uses [Changesets](https://changesets.dev) to version the published packages and write their changelogs. A pull request that affects users of a package (commands, flags, output, behavior or shipped dependencies) needs a changeset: run `pnpm changeset`, pick each package it changes and its bump (`patch`, `minor` or `major`), and describe the change for the changelog. A pull request that doesn't (CI, docs, tests, tooling or internal refactors) needs none.
 
-Commit the generated file in `.changeset/` with your pull request. A bot comments on each pull request with its changeset status. Don't edit the `CHANGELOG.md` or the `version` in the `package.json` of `plugins/aio-cli-plugin-commerce` by hand.
+Commit the generated file in `.changeset/` with your pull request. A bot comments on each pull request with its changeset status. Don't edit a package's `CHANGELOG.md` or the `version` in its `package.json` by hand.
 
 Releases are handled by maintainers. See [MAINTAINING.md](MAINTAINING.md).

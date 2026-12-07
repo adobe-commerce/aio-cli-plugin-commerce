@@ -1,4 +1,4 @@
-# @aio-cli-plugin-commerce/core
+# @adobe/aio-cli-lib-commerce
 
 What every `aio commerce` plugin shares: the base command and the rest of the code behind the [CLI conventions](CONVENTIONS.md). The conventions say how commands behave; this file says how a plugin uses this package.
 
@@ -6,7 +6,7 @@ It holds only what every plugin uses. Code that only some plugins use, such as i
 
 ## Modules
 
-Import each module by its path, such as `@aio-cli-plugin-commerce/core/command`.
+Import each module by its path, such as `@adobe/aio-cli-lib-commerce/command`.
 
 | Module | What it provides |
 | --- | --- |
@@ -26,32 +26,22 @@ Import each module by its path, such as `@aio-cli-plugin-commerce/core/command`.
 
 ## Use it in a plugin
 
-The package is TypeScript source only. A plugin lists it in `devDependencies`, and its build inlines it into the plugin's own files.
+A plugin lists the package in `dependencies`, so its build keeps it external and npm installs it beside the plugin. The package's own dependencies, such as `@oclif/core` and `valibot`, come with it. The plugin declares only what it imports itself.
 
 In this repo:
 
 ```json
-{ "devDependencies": { "@aio-cli-plugin-commerce/core": "workspace:*" } }
+{ "dependencies": { "@adobe/aio-cli-lib-commerce": "workspace:^" } }
 ```
 
-In another repo, as a pnpm git dependency on a branch:
+pnpm publishes `workspace:^` as a caret range on the version in this repo. In another repo, use a range from npm, such as `"^1.0.0"`.
 
-```json
-{
-  "devDependencies": {
-    "@aio-cli-plugin-commerce/core": "github:adobe-commerce/aio-cli-plugin-commerce#aio-commerce-cli&path:/core"
-  }
-}
-```
-
-The lockfile pins the commit. Updating the lockfile moves it to the branch's latest commit.
-
-Its other dependencies are peers. A plugin that uses this package declares every one of them in its own `dependencies`, so its build keeps them external. The plugin's `pack` config sets `deps: { onlyBundle: [] }`, so its build fails when it would inline a package from `node_modules`, such as a peer it doesn't declare. Nothing compares the plugin's range with the peer range here. In this repo both take theirs from the workspace catalog (`catalog:`).
+In this repo the package resolves to its TypeScript source in `source/`. The published package has the build in `dist/`: one ESM module and one type declaration per source file. `publishConfig.exports` points the exports there when it is packed.
 
 A command extends `CommerceCommand` with its own class as the type argument:
 
 ```ts
-import { CommerceCommand } from "@aio-cli-plugin-commerce/core/command";
+import { CommerceCommand } from "@adobe/aio-cli-lib-commerce/command";
 
 export default class Hello extends CommerceCommand<typeof Hello> {
   static override enableJsonFlag = true;

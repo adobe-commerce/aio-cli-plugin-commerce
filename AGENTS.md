@@ -7,25 +7,32 @@
 - `pnpm install`: pnpm is the only package manager. Don't add npm, yarn or bun files.
 - The root scripts run across the workspace: `pnpm check` (format check, lint and type check of the whole repo, then every package's tests), `pnpm test` and `pnpm build`. `pnpm check` must exit 0 before every commit. Check the exit code, not the test count.
 - `pnpm exec vp fmt <files>` formats; `pnpm exec vp test run <path>` in a package runs some of its tests.
-- `pnpm build` writes each package's commands to its `dist/`. `./plugins/aio-cli-plugin-commerce/bin/dev.js commerce ...` runs the CLI from those builds.
-- Validate local installation through packed tarballs with `pnpm run local:install`. Never use `aio plugins link`.
-- Packing needs a hoisted `node_modules` (see "Packages"). `pnpm run local:install` switches to one, packs and switches back.
+- `pnpm build` writes each package's build to its `dist/`. `./plugins/aio-cli-plugin-commerce/bin/dev.js commerce ...` runs the CLI from those builds, with core from its source and the app plugin from `node_modules`.
+- `pnpm run pack` writes the tarballs of the four public packages to `.local-testing/`. Each plugin's prepack writes its oclif manifest, and its postpack removes it.
+- `aio plugins install` can't install the facade's tarball on its own: npm takes the packages it depends on from the registry, so they must be published there first. Never use `aio plugins link`.
 
 ## Packages
 
-`plugins/aio-cli-plugin-commerce` is the facade, the only package that is released. The workspace root is private and holds only the tooling: the workspace scripts, format, lint, knip and changesets. Each command family is a private oclif plugin in `plugins/`, next to the facade, or in `plugins/legacy/` for the code from before 1.0, with its own code, tests and dependencies, listed in the facade's `dependencies`, `bundledDependencies` and `oclif.plugins`. The tarball carries them; they are never published on their own. `scripts/` is a private package whose bins the packages run: before a pack they write the oclif manifest of every bundled plugin and give the bundled plugins the published form of their package.json. `tooling/` is a private package with the lint plugins the root `vite.config.ts` loads, and `configs/` holds the shared configuration packages.
+Four packages are published to npm, each with its own version and changelog:
 
-- `core/` (`@aio-cli-plugin-commerce/core`) holds what every plugin uses: the base command and the rest of the code behind `core/CONVENTIONS.md`. Code only some plugins use stays in those plugins. Its [README](core/README.md#use-it-in-a-plugin) says how a plugin uses it, including the peers of core the plugin declares and the build setting that fails when one is missing.
-- A dependency that more than one package uses takes its range from the catalog in `pnpm-workspace.yaml` (`catalog:`), the legacy package included; any other keeps its range in the one package that uses it. Packages depend on each other with `workspace:*`.
+| Folder | Package |
+| --- | --- |
+| `plugins/aio-cli-plugin-commerce` | `@adobe/aio-cli-plugin-commerce`, the facade users install. It has no commands. It lists the plugins below and the SDK's `@adobe/aio-cli-plugin-commerce-app` in `dependencies` and `oclif.plugins`. |
+| `plugins/aio-cli-plugin-commerce-instance` | `@adobe/aio-cli-plugin-commerce-instance`, the `aio commerce instance` commands. |
+| `plugins/legacy/aio-cli-plugin-commerce-extensibility` | `@adobe/aio-cli-plugin-commerce-extensibility`, the `aio commerce extensibility` commands from 0.9. |
+| `core` | `@adobe/aio-cli-lib-commerce`, the code every plugin shares. |
+
+Each command family is an oclif plugin in `plugins/`, next to the facade, or in `plugins/legacy/` for the code from before 1.0, with its own code, tests and dependencies. When aio installs the facade, npm takes each plugin and core from the registry. The workspace root is private and holds only the tooling: the workspace scripts, format, lint, knip and changesets. `scripts/` is a private package whose bins the plugins run when they are packed: prepack writes the plugin's oclif manifest and postpack removes it. `tooling/` is a private package with the lint plugins the root `vite.config.ts` loads, and `configs/` holds the shared configuration packages. Private packages use the scope `@aio-cli-plugin-commerce`.
+
+- `core/` holds what every plugin uses: the base command and the rest of the code behind `core/CONVENTIONS.md`. Code only some plugins use stays in those plugins. Its [README](core/README.md#use-it-in-a-plugin) says how a plugin uses it.
+- A dependency that more than one package uses takes its range from the catalog in `pnpm-workspace.yaml` (`catalog:`), the legacy package included; any other keeps its range in the one package that uses it. A public package depends on another public package with `workspace:^`, which pnpm publishes as `^<version>`. Private packages are only devDependencies, with `workspace:*`.
 - Every `tsconfig.json` extends the shared base in `configs/typescript`. Format and lint run once over the whole repo from the root `vite.config.ts`; a package's own `vite.config.ts` holds only its build and tests.
 - `plugins/legacy/` holds code kept as it was, such as the extensibility commands from 0.9. The lint, format and test rules here don't apply to it. Don't extend a legacy package. New code goes into a new package directly in `plugins/` that follows `core/CONVENTIONS.md` and this repo's lint, format and test setup.
 - A command is a folder under `source/commands/` whose `index.ts` is the command, next to the files only that command uses. `source/lib/` holds only code shared by more than one command.
 
-pnpm packs bundled dependencies only from a hoisted `node_modules`, and the repo keeps pnpm's isolated one. Any job that packs or publishes, such as a changesets release, sets `pnpm_config_node_linker=hoisted` for the whole job, so both `pnpm install` and `pnpm publish` see it. Without it, `pnpm pack` and `pnpm publish` fail with `ERR_PNPM_BUNDLED_DEPENDENCIES_WITHOUT_HOISTED`. `hoistingLimits: workspaces` in `pnpm-workspace.yaml` keeps each package's dependencies in its own `node_modules` when hoisted, so the tarball holds what its bundled plugins resolve and nothing from the root.
-
 ## Changesets
 
-A pull request that affects users needs a changeset, as [CONTRIBUTING.md](CONTRIBUTING.md#changesets) describes. Releases follow [MAINTAINING.md](MAINTAINING.md).
+A pull request that affects users needs a changeset that names each public package it changes, as [CONTRIBUTING.md](CONTRIBUTING.md#changesets) describes. Releases follow [MAINTAINING.md](MAINTAINING.md).
 
 ## Rules the linter won't catch
 

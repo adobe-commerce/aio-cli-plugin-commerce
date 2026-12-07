@@ -8,5 +8,5 @@
   ],
   "commit": false,
   "format": false,
-  "privatePackages": { "version": true, "tag": false }
+  "privatePackages": { "version": false, "tag": false }
 }
