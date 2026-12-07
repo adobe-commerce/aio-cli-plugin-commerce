@@ -15,11 +15,7 @@ import { CommandError, commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import { productWord } from "#lib/commerce-cloud-manager/words";
-import {
-  InstanceCommand,
-  instanceArgs,
-  instanceFlag,
-} from "#lib/instance/command";
+import { InstanceCommand, instanceArgs } from "#lib/instance/command";
 import { SOURCES, resolveTenant } from "#lib/instance/context/resolve";
 import { readSavedInstance } from "#lib/instance/context/store";
 import { tenantBaseUrl } from "#lib/instance/context/url";
@@ -42,7 +38,6 @@ export default class Delete extends InstanceCommand<typeof Delete> {
   ];
   static override args = instanceArgs;
   static override flags = {
-    ...instanceFlag,
     ...commerceFlags.dryRun,
     ...commerceFlags.follow,
     ...commerceFlags.yes,
@@ -50,7 +45,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
 
   override async run() {
     const { flags, input, output } = this;
-    const selector = this.args.instance ?? flags.instance;
+    const selector = this.args.instance;
 
     // Without a terminal to show it in, a saved instance never decides what gets deleted.
     input.require({ instance: selector });

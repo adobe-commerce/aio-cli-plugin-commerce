@@ -10,12 +10,14 @@
  * governing permissions and limitations under the License.
  */
 
+import { formatCommand } from "@adobe/aio-cli-lib-commerce/output";
+
 /**
  * A next step for a message on stderr: what to do, then the command on its own line, which core
  * shows as a command.
  *
  * @param label - What the command does, as a sentence.
- * @param command - The words after `aio`. They are ids, base URLs and flags, which need no quoting.
+ * @param command - The words after `aio`.
  */
 export const nextStep = (label: string, command: readonly string[]) =>
-  `${label}\n\`aio ${command.join(" ")}\``;
+  `${label}\n\`${formatCommand(["aio", ...command])}\``;

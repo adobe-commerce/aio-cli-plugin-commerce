@@ -18,9 +18,9 @@ import { tenant } from "#test/fixtures/commerce-cloud-manager.fixture";
 
 const listing = "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org";
 
-const target = ["--instance", tenant.serviceURLs.rest];
+const target = [tenant.serviceURLs.rest];
 
-const targetArgs = ["--instance", tenant.serviceURLs.rest];
+const targetArgs = [tenant.serviceURLs.rest];
 
 const scenarios: Scenario[] = [
   {

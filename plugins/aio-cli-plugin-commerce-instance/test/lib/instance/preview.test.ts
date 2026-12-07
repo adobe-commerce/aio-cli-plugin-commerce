@@ -14,7 +14,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { runCli } from "#test/fixtures/cli.test-utils";
 
-const target = ["--instance", "https://shop.example.com"];
+const target = ["https://shop.example.com"];
 
 describe("instance previews", () => {
   it("names the exact global config file in a local context preview", () => {

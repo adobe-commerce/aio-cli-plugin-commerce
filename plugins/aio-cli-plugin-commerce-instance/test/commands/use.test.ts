@@ -21,9 +21,7 @@ const scenarios: Scenario[] = [
   {
     name: "selection saves globally inside an app project bound to another instance",
     local: true,
-    steps: [
-      { command: "use", args: ["--instance", "https://shop.example.com/"] },
-    ],
+    steps: [{ command: "use", args: ["https://shop.example.com/"] }],
     expected: {
       code: 0,
       output: {
@@ -76,7 +74,7 @@ const scenarios: Scenario[] = [
     steps: [
       {
         command: "use",
-        args: ["--instance", "https://shop.example.com", "--dry-run"],
+        args: ["https://shop.example.com", "--dry-run"],
       },
     ],
     expected: {
@@ -116,7 +114,7 @@ const scenarios: Scenario[] = [
     steps: [
       {
         command: "use",
-        args: ["--instance", "https://shop.example.com/tenant/graphql"],
+        args: ["https://shop.example.com/tenant/graphql"],
       },
     ],
     expected: {
@@ -131,10 +129,7 @@ const scenarios: Scenario[] = [
     steps: [
       {
         command: "use",
-        args: [
-          "--instance",
-          "https://shop.example.com/tenant/rest/default/V1/products",
-        ],
+        args: ["https://shop.example.com/tenant/rest/default/V1/products"],
       },
     ],
     expected: {
@@ -192,13 +187,13 @@ describe("saved instance", () => {
   });
 
   it("refuses a SaaS URL without a tenant id before any request or write", () => {
-    expect(
-      runCli("use", ["--instance", "https://na1.api.commerce.adobe.com"])
-    ).toMatchObject({
-      code: 2,
-      output: { error: { code: "invalid-saas-tenant" } },
-      requests: "",
-      configChanged: false,
-    });
+    expect(runCli("use", ["https://na1.api.commerce.adobe.com"])).toMatchObject(
+      {
+        code: 2,
+        output: { error: { code: "invalid-saas-tenant" } },
+        requests: "",
+        configChanged: false,
+      }
+    );
   });
 });

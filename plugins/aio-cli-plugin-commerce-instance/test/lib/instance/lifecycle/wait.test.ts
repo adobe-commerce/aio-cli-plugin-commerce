@@ -16,7 +16,7 @@ import { runCli } from "#test/fixtures/cli.test-utils";
 import { tenant } from "#test/fixtures/commerce-cloud-manager.fixture";
 import type { FixtureRoute } from "#test/fixtures/http.fixture";
 
-const target = ["--instance", tenant.serviceURLs.rest];
+const target = [tenant.serviceURLs.rest];
 
 const create = ["--name", "new", "--type", "sandbox", "--region", "NA"];
 

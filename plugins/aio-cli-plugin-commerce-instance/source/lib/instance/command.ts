@@ -11,7 +11,7 @@
  */
 
 import { CommerceCommand } from "@adobe/aio-cli-lib-commerce";
-import { Args, Flags } from "@oclif/core";
+import { Args } from "@oclif/core";
 import type { Command } from "@oclif/core";
 
 import { createSession } from "#lib/auth/session";
@@ -24,11 +24,6 @@ export const instanceArgs = {
     description:
       "The instance's name, tenant id, instance id or base URL. A PaaS instance takes its base URL.",
   }),
-};
-
-/** `--instance`, the hidden older spelling of `<instance>`, which `missing-input` names. */
-export const instanceFlag = {
-  instance: Flags.string({ hidden: true }),
 };
 
 /** The base of every `aio commerce instance` command. */

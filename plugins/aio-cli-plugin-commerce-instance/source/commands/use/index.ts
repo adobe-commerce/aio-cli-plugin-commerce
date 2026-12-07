@@ -12,11 +12,7 @@
 
 import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 
-import {
-  InstanceCommand,
-  instanceArgs,
-  instanceFlag,
-} from "#lib/instance/command";
+import { InstanceCommand, instanceArgs } from "#lib/instance/command";
 import { askInstance, selectInstance } from "#lib/instance/context/resolve";
 import { setInstance } from "#lib/instance/context/store";
 import { nextStep } from "#lib/instance/next";
@@ -36,13 +32,12 @@ export default class Use extends InstanceCommand<typeof Use> {
   ];
   static override args = instanceArgs;
   static override flags = {
-    ...instanceFlag,
     ...commerceFlags.dryRun,
   };
 
   override async run() {
     const { flags, input, output } = this;
-    const selector = this.args.instance ?? flags.instance;
+    const selector = this.args.instance;
 
     const target =
       selector === undefined

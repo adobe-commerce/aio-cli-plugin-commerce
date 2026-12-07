@@ -14,11 +14,7 @@ import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
-import {
-  InstanceCommand,
-  instanceArgs,
-  instanceFlag,
-} from "#lib/instance/command";
+import { InstanceCommand, instanceArgs } from "#lib/instance/command";
 import { resolveTenant } from "#lib/instance/context/resolve";
 import { tenantBaseUrl } from "#lib/instance/context/url";
 import { followTenant } from "#lib/instance/lifecycle/wait";
@@ -37,21 +33,17 @@ export default class Get extends InstanceCommand<typeof Get> {
   ];
   static override args = instanceArgs;
   static override flags = {
-    ...instanceFlag,
     ...commerceFlags.follow,
   };
 
   override async run() {
     const { flags, input, output } = this;
 
-    const { tenant: selected } = await resolveTenant(
-      this.args.instance ?? flags.instance,
-      {
-        session: this.session,
-        input,
-        output,
-      }
-    );
+    const { tenant: selected } = await resolveTenant(this.args.instance, {
+      session: this.session,
+      input,
+      output,
+    });
 
     const client = createCommerceCloudManagerClient({ auth: this.session });
 

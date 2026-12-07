@@ -13,11 +13,7 @@
 import { Flags } from "@oclif/core";
 
 import { parseChecks, runDoctor } from "#commands/doctor/checks";
-import {
-  InstanceCommand,
-  instanceArgs,
-  instanceFlag,
-} from "#lib/instance/command";
+import { InstanceCommand, instanceArgs } from "#lib/instance/command";
 import { resolveInstance } from "#lib/instance/context/resolve";
 
 /** Report bounded, read-only capability checks without repairs or side effects. */
@@ -32,7 +28,6 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
   ];
   static override args = instanceArgs;
   static override flags = {
-    ...instanceFlag,
     checks: Flags.string({
       description:
         "The checks to run, separated by commas, from graphql, rest and admin. All of them by default.",
@@ -43,7 +38,7 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
     const { flags, input, output } = this;
     const checks = parseChecks(flags.checks);
 
-    const target = await resolveInstance(this.args.instance ?? flags.instance, {
+    const target = await resolveInstance(this.args.instance, {
       session: this.session,
       input,
       output,

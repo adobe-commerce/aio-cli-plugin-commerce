@@ -14,11 +14,7 @@ import { Flags } from "@oclif/core";
 import open from "open";
 
 import { adminDestination } from "#commands/open/navigation";
-import {
-  InstanceCommand,
-  instanceArgs,
-  instanceFlag,
-} from "#lib/instance/command";
+import { InstanceCommand, instanceArgs } from "#lib/instance/command";
 import { resolveTenant } from "#lib/instance/context/resolve";
 
 /** Open supported Admin navigation, or print its URL. */
@@ -33,7 +29,6 @@ export default class Open extends InstanceCommand<typeof Open> {
   ];
   static override args = instanceArgs;
   static override flags = {
-    ...instanceFlag,
     open: Flags.boolean({
       description:
         "Open the URL in the browser. With --no-open, only print it.",
@@ -45,14 +40,11 @@ export default class Open extends InstanceCommand<typeof Open> {
   override async run() {
     const { flags, input, output } = this;
 
-    const { tenant } = await resolveTenant(
-      this.args.instance ?? flags.instance,
-      {
-        session: this.session,
-        input,
-        output,
-      }
-    );
+    const { tenant } = await resolveTenant(this.args.instance, {
+      session: this.session,
+      input,
+      output,
+    });
 
     const url = adminDestination(tenant);
 

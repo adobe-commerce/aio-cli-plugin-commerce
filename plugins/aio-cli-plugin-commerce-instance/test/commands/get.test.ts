@@ -16,9 +16,9 @@ import { runCli, runScenario } from "#test/fixtures/cli.test-utils";
 import type { Scenario } from "#test/fixtures/cli.test-utils";
 import { tenant } from "#test/fixtures/commerce-cloud-manager.fixture";
 
-const target = ["--instance", tenant.serviceURLs.rest];
+const target = [tenant.serviceURLs.rest];
 
-const targetArgs = ["--instance", tenant.serviceURLs.rest];
+const targetArgs = [tenant.serviceURLs.rest];
 
 const scenarios: Scenario[] = [
   {
