@@ -18,7 +18,7 @@ import { productWord } from "#lib/commerce-cloud-manager/words";
 import { InstanceCommand, instanceArgs } from "#lib/instance/command";
 import { SOURCES, resolveTenant } from "#lib/instance/context/resolve";
 import { clearInstance, readSavedInstance } from "#lib/instance/context/store";
-import { tenantBaseUrl } from "#lib/instance/context/url";
+import { instanceUrls } from "#lib/instance/context/url";
 import { followTenant, readDeletedTenant } from "#lib/instance/lifecycle/wait";
 import { followStep, nextStep } from "#lib/instance/next";
 import { REMOTE_NOTE, previewTarget } from "#lib/instance/preview";
@@ -72,7 +72,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
       });
     }
 
-    const baseUrl = tenantBaseUrl(instance);
+    const { baseUrl } = instanceUrls(instance);
 
     if (flags["dry-run"]) {
       return this.preview({
@@ -96,7 +96,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
 
     output.context([
       ["Instance", instance.name],
-      ["Base URL", baseUrl ?? "none yet"],
+      ["Base URL", baseUrl],
       ["Environment", instance.type.toLowerCase()],
       ["Instance ID", instance.tenantId],
       ["Product", productWord(instance.product)],
@@ -106,7 +106,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
 
     await this.confirm({
       action: "delete",
-      target: `${instance.name} (${baseUrl ?? instance.tenantId})`,
+      target: `${instance.name} (${baseUrl})`,
       effects: ["Deletes the instance and all of its data."],
       irreversible: true,
       typeToConfirm: instance.name,

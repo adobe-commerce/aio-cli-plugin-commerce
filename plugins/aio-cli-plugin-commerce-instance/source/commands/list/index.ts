@@ -25,7 +25,7 @@ import {
 import { InstanceCommand } from "#lib/instance/command";
 import { readAliases } from "#lib/instance/context/aliases";
 import { readSavedInstance } from "#lib/instance/context/store";
-import { tenantBaseUrl } from "#lib/instance/context/url";
+import { instanceUrls } from "#lib/instance/context/url";
 import { nextStep } from "#lib/instance/next";
 
 // A state in the color of what it means: ready, failed, gone, or on its way.
@@ -102,7 +102,7 @@ export default class List extends InstanceCommand<typeof List> {
           (flags.state?.includes(stateWord(tenant.state)) ?? true)
       )
       .map((tenant) => {
-        const baseUrl = tenantBaseUrl(tenant) ?? null;
+        const { baseUrl } = instanceUrls(tenant);
 
         return {
           ...tenant,
@@ -121,7 +121,7 @@ export default class List extends InstanceCommand<typeof List> {
         instance.name,
         stateCell(instance.state),
         productWord(instance.product),
-        instance.baseUrl ?? "",
+        instance.baseUrl,
         instance.aliases.join(","),
         instance.selected ? { text: "yes", token: "success" } : "no",
       ])

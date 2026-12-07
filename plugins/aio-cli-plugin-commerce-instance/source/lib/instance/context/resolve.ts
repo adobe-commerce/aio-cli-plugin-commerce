@@ -21,7 +21,7 @@ import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/ap
 import type { CommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import { selectorUrl } from "#lib/instance/context/aliases";
 import { getInstance } from "#lib/instance/context/store";
-import { parseInstanceUrl, tenantBaseUrl } from "#lib/instance/context/url";
+import { instanceUrls, parseInstanceUrl } from "#lib/instance/context/url";
 
 /** What resolving an instance needs from the command. */
 interface Resolver {
@@ -49,7 +49,7 @@ const findTenant = async (
   const { tenants } = await client.listTenants({ ownerId: orgId });
 
   const tenant = tenants.find(
-    (candidate) => tenantBaseUrl(candidate) === baseUrl
+    (candidate) => instanceUrls(candidate).baseUrl === baseUrl
   );
 
   if (tenant === undefined || tenant.state === "DEPROVISIONED") {
@@ -72,26 +72,24 @@ const findTenant = async (
   return tenant;
 };
 
-// Asks which instance to use, among the accessible ones that have a base URL.
+// Asks which instance to use, among the accessible ones.
 const pickTenant = async (client: CommerceCloudManagerClient, input: Input) => {
   input.require({ instance: undefined });
 
-  const { tenants } = await client.listTenants({ ownerId: getOrgId() });
+  const orgId = getOrgId();
+  const { tenants } = await client.listTenants({ ownerId: orgId });
 
-  const choices = tenants.flatMap((tenant) => {
-    const baseUrl = tenantBaseUrl(tenant);
-
-    return tenant.state !== "DEPROVISIONED" &&
-      tenant.userCanAccess !== false &&
-      baseUrl !== undefined
-      ? [{ tenant, baseUrl }]
-      : [];
-  });
+  const choices = tenants
+    .filter(
+      (tenant) =>
+        tenant.state !== "DEPROVISIONED" && tenant.userCanAccess !== false
+    )
+    .map((tenant) => ({ tenant, baseUrl: instanceUrls(tenant).baseUrl }));
 
   if (choices.length === 0) {
     throw new CommandError({
       code: "no-selectable-instance",
-      message: "No instance you can use has a base URL yet.",
+      message: `Couldn't find an instance you can use in ${orgId}.`,
       next: [{ label: "List the instances", command: listCommand }],
       exit: "not-found",
     });

@@ -15,6 +15,7 @@ import { HttpResponse, http } from "msw";
 export const tenant = {
   tenantId: "11111111-1111-4111-8111-111111111111",
   code: "tenant-code",
+  cellCode: "na1",
   ownerId: "org@AdobeOrg",
   name: "test-instance",
   product: "COMMERCE_AS_A_CLOUD_SERVICE" as const,

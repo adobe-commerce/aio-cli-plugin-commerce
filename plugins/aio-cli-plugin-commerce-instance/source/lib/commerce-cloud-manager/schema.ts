@@ -17,7 +17,6 @@ import {
   nullish,
   optional,
   picklist,
-  record,
   string,
 } from "valibot";
 
@@ -27,6 +26,7 @@ export const tenantSchema = looseObject({
   ownerId: string(),
   name: string(),
   code: string(),
+  cellCode: string(),
   state: string(),
   product: picklist([
     "COMMERCE_AS_A_CLOUD_SERVICE",
@@ -36,13 +36,12 @@ export const tenantSchema = looseObject({
   // SANDBOX or PRODUCTION. Any other value is kept, so an environment CCM adds later still reads.
   type: string(),
   region: string(),
-  serviceURLs: nullish(record(string(), string()), {}),
   userCanAccess: optional(boolean()),
   userCanAdminister: optional(boolean()),
   projectCode: nullish(string()),
 });
 
-/** Validate the owner-scoped collection, including pending resources without URLs. */
+/** Validate the owner-scoped collection, including pending instances. */
 export const listingSchema = looseObject({ tenants: array(tenantSchema) });
 
 const availabilitySchema = looseObject({

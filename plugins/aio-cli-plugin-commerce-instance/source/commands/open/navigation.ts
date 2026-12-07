@@ -15,23 +15,17 @@ import { getCliEnv } from "@adobe/aio-lib-env";
 
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
 import { stateWord } from "#lib/commerce-cloud-manager/words";
-import { normalizeBaseUrl } from "#lib/instance/context/url";
 import { followStep } from "#lib/instance/next";
 
-/** Construct supported Experience Cloud Admin navigation from advertised capability. */
+/** The Experience Cloud URL of a ready instance's Commerce Admin. */
 export const adminDestination = (tenant: Tenant) => {
-  if (
-    tenant.product !== "COMMERCE_AS_A_CLOUD_SERVICE" ||
-    tenant.serviceURLs.admin === undefined
-  ) {
+  if (tenant.product !== "COMMERCE_AS_A_CLOUD_SERVICE") {
     throw new CommandError({
       code: "admin-unsupported",
-      message: `${tenant.name} doesn't advertise a Commerce Admin.`,
-      hint: "Commerce Optimizer instances have none.",
+      message: `${tenant.name} has no Commerce Admin.`,
+      hint: "Only Adobe Commerce as a Cloud Service instances have one.",
     });
   }
-
-  normalizeBaseUrl(tenant.serviceURLs.admin);
 
   if (tenant.state !== "READY") {
     const { label, command } = followStep(tenant, "ready");

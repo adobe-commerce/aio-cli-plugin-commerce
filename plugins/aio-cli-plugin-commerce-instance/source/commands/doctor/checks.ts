@@ -18,7 +18,8 @@ import * as v from "valibot";
 
 import type { Session } from "#lib/auth/session";
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
-import { normalizeBaseUrl, parseInstanceUrl } from "#lib/instance/context/url";
+import { stateWord } from "#lib/commerce-cloud-manager/words";
+import { instanceUrls, parseInstanceUrl } from "#lib/instance/context/url";
 
 /** The checks `doctor` runs, all of them by default. */
 export const CHECKS = ["graphql", "rest", "admin"] as const;
@@ -35,34 +36,22 @@ interface Target {
 const unsupported = (name: CheckName, reason: string) =>
   ({ name, status: "skipped", message: reason }) satisfies Check;
 
-const capability = (name: CheckName, target: Target) => {
-  const { tenant } = target;
+const capability = (name: CheckName, { tenant }: Target) => {
+  if (tenant === undefined) {
+    return name === "admin"
+      ? unsupported(name, "A PaaS instance has no Admin URL to check.")
+      : null;
+  }
 
-  if (name === "admin" && (tenant?.serviceURLs.admin ?? "") === "") {
-    return unsupported(name, "No admin endpoint is advertised.");
+  if (tenant.state !== "READY") {
+    return unsupported(name, `The instance is ${stateWord(tenant.state)}.`);
   }
 
   if (
-    tenant?.product === "COMMERCE_OPTIMIZER" &&
-    (name === "rest" || name === "admin")
+    (tenant.product === "COMMERCE_OPTIMIZER" && name === "rest") ||
+    (name === "admin" && instanceUrls(tenant).adminUrl === null)
   ) {
     return unsupported(name, "This product does not expose this capability.");
-  }
-
-  if (
-    tenant !== undefined &&
-    name === "rest" &&
-    (tenant.serviceURLs.rest ?? "") === ""
-  ) {
-    return unsupported(name, "No REST endpoint is advertised.");
-  }
-
-  if (
-    tenant !== undefined &&
-    name === "graphql" &&
-    tenant.serviceURLs.graphQL !== `${target.baseUrl}/graphql`
-  ) {
-    return unsupported(name, "A matching GraphQL endpoint is not advertised.");
   }
 
   return null;
@@ -77,8 +66,8 @@ const probeOptions = {
 } as const;
 
 // The Admin redirects to its login, which counts as reachable, so the redirect is not followed.
-const probeAdmin = async (target: Target) => {
-  await ky.head(normalizeBaseUrl(target.tenant?.serviceURLs.admin ?? ""), {
+const probeAdmin = async (adminUrl: string) => {
+  await ky.head(adminUrl, {
     ...probeOptions,
     redirect: "manual",
     throwHttpErrors: (status) => status >= 400,
@@ -219,7 +208,7 @@ const scopeFor = (name: CheckName, target: Target) => {
     return "REST store configuration";
   }
 
-  return "Advertised admin reachability";
+  return "Admin reachability";
 };
 
 const probe = async (name: CheckName, target: Target) => {
@@ -231,15 +220,18 @@ const probe = async (name: CheckName, target: Target) => {
 
   const scope = scopeFor(name, target);
 
+  const adminUrl =
+    target.tenant === undefined ? null : instanceUrls(target.tenant).adminUrl;
+
   let failure: Failure | undefined;
 
   try {
-    if (name === "admin") {
-      await probeAdmin(target);
-    } else if (name === "rest") {
+    if (name === "rest") {
       await commerceClient(target).get("store/storeConfigs");
-    } else {
+    } else if (name === "graphql") {
       failure = await probeGraphQl(target);
+    } else if (adminUrl !== null) {
+      await probeAdmin(adminUrl);
     }
   } catch (error) {
     const parsed = v.safeParse(probeErrorSchema, error);

@@ -20,20 +20,18 @@ import { InstanceCommand, instanceArgs } from "#lib/instance/command";
 import { readAliases } from "#lib/instance/context/aliases";
 import { SOURCES, resolveTenant } from "#lib/instance/context/resolve";
 import { readSavedInstance } from "#lib/instance/context/store";
-import { tenantBaseUrl } from "#lib/instance/context/url";
+import { instanceUrls } from "#lib/instance/context/url";
 import { followTenant } from "#lib/instance/lifecycle/wait";
 import { followStep, nextStep } from "#lib/instance/next";
 
 // Every fact about the instance: Commerce Cloud Manager's record, and how this computer names and
 // selects it.
 const factsOf = (tenant: Tenant) => {
-  const baseUrl = tenantBaseUrl(tenant) ?? null;
+  const { baseUrl, adminUrl, graphqlUrl, restUrl } = instanceUrls(tenant);
   const saved = readSavedInstance(process.cwd());
 
   const selection =
-    baseUrl !== null &&
-    saved?.orgId === tenant.ownerId &&
-    saved.baseUrl === baseUrl
+    saved?.orgId === tenant.ownerId && saved.baseUrl === baseUrl
       ? saved.source
       : null;
 
@@ -45,9 +43,9 @@ const factsOf = (tenant: Tenant) => {
     environment: tenant.type,
     region: tenant.region,
     baseUrl,
-    adminUrl: tenant.serviceURLs.admin ?? null,
-    graphqlUrl: tenant.serviceURLs.graphQL ?? null,
-    restUrl: tenant.serviceURLs.rest ?? null,
+    adminUrl,
+    graphqlUrl,
+    restUrl,
     aliases: [...readAliases()].flatMap(([name, aliased]) =>
       aliased === baseUrl ? [name] : []
     ),
@@ -111,10 +109,10 @@ export default class Info extends InstanceCommand<typeof Info> {
       ["Product", productWord(instance.product)],
       ["Environment", instance.environment.toLowerCase()],
       ["Region", instance.region.toLowerCase()],
-      ["Base URL", instance.baseUrl ?? "not advertised yet"],
+      ["Base URL", instance.baseUrl],
       ["Admin URL", instance.adminUrl ?? "none"],
-      ["GraphQL URL", instance.graphqlUrl ?? "none"],
-      ["REST URL", instance.restUrl ?? "none"],
+      ["GraphQL URL", instance.graphqlUrl],
+      ["REST URL", instance.restUrl],
       [
         "Aliases",
         instance.aliases.length === 0 ? "none" : instance.aliases.join(", "),
@@ -128,7 +126,7 @@ export default class Info extends InstanceCommand<typeof Info> {
     ]);
 
     if (!flags.follow) {
-      if (instance.baseUrl === null) {
+      if (["NOT_READY", "IN_PROGRESS"].includes(instance.state)) {
         const { label, command } = followStep(followed.state, "ready");
 
         output.log.info(nextStep(`${label}.`, command));

@@ -19,7 +19,7 @@ import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import { productWord } from "#lib/commerce-cloud-manager/words";
 import { InstanceCommand } from "#lib/instance/command";
-import { tenantBaseUrl } from "#lib/instance/context/url";
+import { instanceUrls } from "#lib/instance/context/url";
 import { followTenant } from "#lib/instance/lifecycle/wait";
 import { followStep, nextStep } from "#lib/instance/next";
 import { REMOTE_NOTE, previewTarget } from "#lib/instance/preview";
@@ -159,15 +159,13 @@ export default class Create extends InstanceCommand<typeof Create> {
       output.log.info(again);
     }
 
-    const baseUrl = tenantBaseUrl(followed.state);
-
-    if (!followed.timedOut && baseUrl !== undefined) {
+    if (!followed.timedOut) {
       output.log.info(
         nextStep("Select it for the commands that follow.", [
           "commerce",
           "instance",
           "use",
-          baseUrl,
+          instanceUrls(followed.state).baseUrl,
         ])
       );
     }

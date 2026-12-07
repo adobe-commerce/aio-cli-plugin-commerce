@@ -8,7 +8,7 @@ Every `aio commerce` plugin follows the [CLI conventions](../../../core/CONVENTI
 - The global selection is `commerce.instance` in aio's global config. Only `use` writes it, and `delete` clears it when it deletes that instance. An app project's binding is the same entry in the project's `.aio`, which `aio commerce app associate` writes. The entry and how it is read are defined in `source/lib/instance/context/store.ts`.
 - The base URL decides everything else in the entry, as `source/lib/instance/context/url.ts` reads it, so no flag sets the other fields. An entry saved before a field existed is invalid until the instance is selected again.
 - An alias names an instance's base URL on this computer. Aliases live in aio's global config, never in a project's `.aio`, and are defined in `source/lib/instance/context/aliases.ts`. A command turns an alias into its base URL before it reads anything else.
-- An instance without a base URL yet can't be named. A next step that would name it lists the instances instead, which shows its state.
+- An instance's base, Admin, GraphQL and REST URLs are built from its Commerce Cloud Manager record, as `source/lib/instance/context/url.ts` builds them. An instance has them from its creation, so a pending instance can be named, selected and aliased.
 
 ## Lifecycle
 

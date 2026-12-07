@@ -107,7 +107,7 @@ describe("list command", () => {
     });
   });
 
-  it("uses public owner-scoped listing and preserves pending tenants without URLs", () => {
+  it("uses public owner-scoped listing and gives pending instances the base URL of their cell", () => {
     const result = runCli("list", [], {
       routes: [
         {
@@ -121,7 +121,15 @@ describe("list command", () => {
             {
               status: 200,
               text: JSON.stringify({
-                tenants: [{ ...tenant, state: "IN_PROGRESS", serviceURLs: {} }],
+                tenants: [
+                  {
+                    ...tenant,
+                    code: "pending-code",
+                    cellCode: "eu1-sandbox",
+                    state: "IN_PROGRESS",
+                    serviceURLs: {},
+                  },
+                ],
               }),
             },
           ],
@@ -136,8 +144,7 @@ describe("list command", () => {
           {
             tenantId: tenant.tenantId,
             state: "IN_PROGRESS",
-            serviceURLs: {},
-            baseUrl: null,
+            baseUrl: "https://eu1-sandbox.api.commerce.adobe.com/pending-code",
           },
         ],
       },

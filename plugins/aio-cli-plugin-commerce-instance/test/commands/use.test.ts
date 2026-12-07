@@ -184,6 +184,48 @@ describe("saved instance", () => {
     expect(config.get("commerce.instance", "global")).toStrictEqual(instance);
   });
 
+  it("selects a pending instance by the base URL of its cell", () => {
+    const { code, output } = runCli(
+      "use",
+      ["https://eu1-sandbox.api.commerce.adobe.com/pending-code"],
+      {
+        routes: [
+          {
+            method: "get",
+            url: "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org",
+            responses: [
+              {
+                status: 200,
+                text: JSON.stringify({
+                  tenants: [
+                    {
+                      ...tenant,
+                      code: "pending-code",
+                      cellCode: "eu1-sandbox",
+                      state: "NOT_READY",
+                      serviceURLs: {},
+                    },
+                  ],
+                }),
+              },
+            ],
+          },
+        ],
+      }
+    );
+
+    expect({ code, output }).toMatchObject({
+      code: 0,
+      output: {
+        outcome: "selected",
+        instance: {
+          baseUrl: "https://eu1-sandbox.api.commerce.adobe.com/pending-code",
+          tenantId: "pending-code",
+        },
+      },
+    });
+  });
+
   it("refuses a SaaS URL without a tenant id before any request or write", () => {
     expect(runCli("use", ["https://na1.api.commerce.adobe.com"])).toMatchObject(
       {

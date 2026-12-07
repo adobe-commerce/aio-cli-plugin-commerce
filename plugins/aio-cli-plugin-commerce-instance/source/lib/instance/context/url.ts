@@ -136,11 +136,23 @@ export const deriveEndpoints = (baseUrl: string) => ({
   graphQL: `${baseUrl}/graphql`,
 });
 
-/** Read a service-advertised root without deriving canonical tenant identity. */
-export const tenantBaseUrl = (tenant: Tenant) => {
-  const base =
-    tenant.serviceURLs.rest ??
-    tenant.serviceURLs.graphQL?.replace(/\/graphql\/?$/u, "");
+/**
+ * The URLs of an instance, built from its cell code and code as Commerce Cloud Manager builds
+ * them, so an instance has them from its creation, before it is ready. Only Adobe Commerce as a
+ * Cloud Service has an Admin.
+ *
+ * @param tenant - The instance's Commerce Cloud Manager record.
+ */
+export const instanceUrls = (tenant: Tenant) => {
+  const baseUrl = `https://${tenant.cellCode}.${saasDomain}/${tenant.code}`;
+  const accs = tenant.product === "COMMERCE_AS_A_CLOUD_SERVICE";
 
-  return base === undefined ? undefined : normalizeBaseUrl(base);
+  return {
+    baseUrl,
+    adminUrl: accs
+      ? `https://${tenant.cellCode}.admin.commerce.adobe.com/${tenant.code}`
+      : null,
+    graphqlUrl: `${baseUrl}/graphql`,
+    restUrl: accs ? baseUrl : `${baseUrl}/v1/catalog`,
+  };
 };
