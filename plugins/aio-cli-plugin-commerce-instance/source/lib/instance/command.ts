@@ -16,6 +16,7 @@ import type { Command } from "@oclif/core";
 
 import { createSession } from "#lib/auth/session";
 import type { Session } from "#lib/auth/session";
+import { mapKyError } from "#lib/commerce-cloud-manager/errors";
 
 /** `--instance`, the base URL of the instance a command acts on. */
 export const instanceFlag = {
@@ -29,6 +30,8 @@ export abstract class InstanceCommand<
   T extends typeof Command,
 > extends CommerceCommand<T> {
   #session?: Session;
+
+  protected override mapError = mapKyError;
 
   /** The command's aio session, which reads the org and a token for each request. */
   protected get session() {

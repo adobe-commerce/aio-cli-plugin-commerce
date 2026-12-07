@@ -13,6 +13,7 @@
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import {
   isHTTPError,
+  isKyError,
   NetworkError,
   SchemaValidationError,
   TimeoutError,
@@ -117,3 +118,13 @@ export const toCommerceCloudManagerError = (error: Error) => {
     { cause: error }
   );
 };
+
+/**
+ * Maps an error of ky that the CCM client has not mapped yet, such as the one a follow shows when
+ * ky retries a read, so it names CCM and the HTTP status instead of the request's URL. It passes
+ * on any other error.
+ *
+ * @param error - What ky or the command threw.
+ */
+export const mapKyError = (error: Error) =>
+  isKyError(error) ? toCommerceCloudManagerError(error) : undefined;

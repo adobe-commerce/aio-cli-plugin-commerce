@@ -195,19 +195,24 @@ describe("lifecycle observation", () => {
   it.each<FixtureRoute["responses"][number]>([
     { status: 429, headers: { "retry-after": "0" } },
     { status: 200, networkError: true },
-  ])("retries a read that can pass later and shows the retry", (failure) => {
-    const result = runCli("get", [...target, "--follow"], {
-      clock: true,
-      json: false,
-      routes: [
-        { method: "get", url: detail, responses: [pending, failure, ready] },
-      ],
-    });
+  ])(
+    "retries a read that can pass later and shows the retry without the request's URL",
+    (failure) => {
+      const result = runCli("get", [...target, "--follow"], {
+        clock: true,
+        json: false,
+        routes: [
+          { method: "get", url: detail, responses: [pending, failure, ready] },
+        ],
+      });
 
-    expect(result.code).toBe(0);
+      expect(result.code).toBe(0);
 
-    expect(result.stderr).toContain("(1 of 8)");
-  });
+      expect(result.stderr).toContain("(1 of 8)");
+
+      expect(result.stderr).not.toContain("ccm.api.commerce.adobe.com");
+    }
+  );
 
   it("can follow accepted deletion of an instance that was already in ERROR", () => {
     expect(
