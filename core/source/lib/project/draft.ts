@@ -13,6 +13,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, rm } from "node:fs/promises";
 import nodePath from "node:path";
+import { isDeepStrictEqual } from "node:util";
 
 import {
   CommerceSdkValidationError,
@@ -31,11 +32,19 @@ import {
   writeFileAtomic,
 } from "#lib/project/files";
 
-/** A file whose content differs from the disk. `undefined` means the file doesn't exist. */
-interface FileChange {
+/** A file read so far. `undefined` content means the file doesn't exist. */
+interface StagedFile {
   path: string;
   before: string | undefined;
   after: string | undefined;
+}
+
+/** package.json as `@npmcli/package-json` holds it. */
+interface StagedPackageJson {
+  /** The file, or `undefined` while the project has none. */
+  file: NpmPackageJson | undefined;
+  /** How an edit changed it since it was loaded or committed. */
+  change: "created" | "updated" | undefined;
 }
 
 const packagesSchema = v.optional(v.record(v.string(), v.string()));
@@ -56,21 +65,37 @@ const packageJsonSchema = v.pipe(
   })
 );
 
+const hasPackageJson = (folder: string) =>
+  existsSync(nodePath.join(folder, "package.json"));
+
+const errorCodeSchema = v.object({ code: v.string() });
+
 /**
- * Parses package.json as npm does, keeping the file's indent and line ending.
+ * Loads the package.json in `root` with `@npmcli/package-json`, or none when the file doesn't exist.
  *
  * @throws {CommandError} `invalid-project-file` if it isn't JSON or a checked field has the wrong type.
  */
-const parsePackageJson = (content: string) => {
-  let pkg: NpmPackageJson;
+const loadPackageJson = async (root: string) => {
+  let file: NpmPackageJson;
 
   try {
-    pkg = new NpmPackageJson().fromJSON(content);
+    file = await NpmPackageJson.load(root);
   } catch (error) {
-    throw invalidProjectFile("package.json", stringifyError(error), error);
+    const failed = v.safeParse(errorCodeSchema, error);
+    const code = failed.success ? failed.output.code : undefined;
+
+    if (code === "ENOENT") {
+      return { file: undefined, change: undefined };
+    }
+
+    if (code === "EJSONPARSE") {
+      throw invalidProjectFile("package.json", stringifyError(error), error);
+    }
+
+    throw error;
   }
 
-  const checked = v.safeParse(packageJsonSchema, pkg.content);
+  const checked = v.safeParse(packageJsonSchema, file.content);
 
   if (!checked.success) {
     const error = new CommerceSdkValidationError(
@@ -81,38 +106,22 @@ const parsePackageJson = (content: string) => {
     throw invalidProjectFile("package.json", stringifyError(error), error);
   }
 
-  return pkg;
-};
-
-/** package.json as npm writes it, with the indent and line ending `content` carries. */
-const formatPackageJson = (content: PackageJson) => {
-  // @npmcli/package-json keeps the file's indent and line ending as symbols on its content.
-  const indent = v.parse(
-    v.optional(v.string(), "  "),
-    // oxlint-disable-next-line anti-slop/no-reflect-get -- The symbols aren't in its types; the value is parsed here.
-    Reflect.get(content, Symbol.for("indent"))
-  );
-
-  const newline = v.parse(
-    v.optional(v.string(), "\n"),
-    // oxlint-disable-next-line anti-slop/no-reflect-get -- As above.
-    Reflect.get(content, Symbol.for("newline"))
-  );
-
-  return `${JSON.stringify(content, null, indent)}\n`.replaceAll("\n", newline);
+  return { file, change: undefined };
 };
 
 /**
  * A project's files as one unit of work. Each file is read from disk once, on first use, and every
  * read and edit after that sees the staged content. Nothing touches the disk before
  * {@link ProjectDraft.commit}. Paths are relative to the root; an absolute path inside the root is
- * accepted too.
+ * accepted too. package.json goes through {@link ProjectDraft.readPackageJson} and
+ * {@link ProjectDraft.editPackageJson} only, which `@npmcli/package-json` reads and saves.
  */
 export class ProjectDraft {
   /** The project's folder, absolute. */
   readonly root: string;
   /** Each file read so far, by its path relative to the root. */
-  readonly #files = new Map<string, FileChange>();
+  readonly #files = new Map<string, StagedFile>();
+  #packageJson?: StagedPackageJson;
 
   constructor(root: string) {
     this.root = nodePath.resolve(root);
@@ -125,23 +134,13 @@ export class ProjectDraft {
    * @param from - Where to start, the working directory by default.
    */
   static findRoot(from = process.cwd()) {
-    const folders: string[] = [];
+    let folder = nodePath.resolve(from);
 
-    for (
-      let folder = nodePath.resolve(from);
-      ;
-      folder = nodePath.dirname(folder)
-    ) {
-      folders.push(folder);
-
-      if (folder === nodePath.dirname(folder)) {
-        break;
-      }
+    while (!hasPackageJson(folder) && nodePath.dirname(folder) !== folder) {
+      folder = nodePath.dirname(folder);
     }
 
-    return folders.find((folder) =>
-      existsSync(nodePath.join(folder, "package.json"))
-    );
+    return hasPackageJson(folder) ? folder : undefined;
   }
 
   /**
@@ -211,27 +210,31 @@ export class ProjectDraft {
     file.after = undefined;
   }
 
+  async #loadPackageJson() {
+    this.#packageJson ??= await loadPackageJson(this.root);
+
+    return this.#packageJson;
+  }
+
   /**
-   * The staged package.json, parsed, or `undefined` when there is none. It checks that the file is
-   * a JSON object, that `name`, `version` and `type` are strings, and that `dependencies`,
+   * The staged package.json, or `undefined` when there is none. It checks that the file is a JSON
+   * object, that `name`, `version` and `type` are strings, and that `dependencies`,
    * `devDependencies`, `peerDependencies`, `optionalDependencies` and `scripts` map names to
    * strings. Other fields are not checked.
    *
    * @throws {CommandError} `invalid-project-file` if it isn't JSON or a checked field has the wrong type.
    */
   async readPackageJson() {
-    const content = await this.read("package.json");
+    const { file } = await this.#loadPackageJson();
+    const content: PackageJson | undefined = file?.content;
 
-    const pkg = content === undefined ? undefined : parsePackageJson(content);
-    const fields: PackageJson | undefined = pkg?.content;
-
-    return fields;
+    return content;
   }
 
   /**
-   * Edits package.json, which starts as `{}` when there is none. The changed fields go through
-   * `@npmcli/package-json`, which sorts the dependency maps as npm does. The order of the other
-   * fields, the indent and the line ending stay. The file is staged only when its value changed.
+   * Edits package.json, which starts as `{}` when there is none. When a value changed,
+   * `@npmcli/package-json` sorts the dependency maps as npm does; the order of the other fields,
+   * the indent and the line ending stay.
    *
    * @param edit - Changes the fields of its argument in place.
    *
@@ -239,44 +242,21 @@ export class ProjectDraft {
    * wrong type.
    */
   async editPackageJson(edit: (pkg: PackageJson) => void) {
-    const content = await this.read("package.json");
+    const staged = await this.#loadPackageJson();
+    const file = staged.file ?? (await NpmPackageJson.create(this.root));
+    const before = structuredClone(file.content);
 
-    const pkg =
-      content === undefined
-        ? new NpmPackageJson().create(this.root)
-        : parsePackageJson(content);
+    edit(file.content);
 
-    const edited = structuredClone(pkg.content);
-
-    edit(edited);
-
-    const original = pkg.content;
-    const keys = new Set([...Object.keys(original), ...Object.keys(edited)]);
-
-    const changed = [...keys].filter(
-      (key) => JSON.stringify(original[key]) !== JSON.stringify(edited[key])
-    );
-
-    if (changed.length === 0) {
+    if (isDeepStrictEqual(before, structuredClone(file.content))) {
       return;
     }
 
-    pkg.update(
-      Object.fromEntries(
-        changed.flatMap((key) => {
-          const value = edited[key];
+    // update() sorts the dependency maps, as npm does when it writes them.
+    file.update(file.content);
 
-          return value === undefined ? [] : [[key, value]];
-        })
-      )
-    );
-
-    // update() keeps a field that the edit removed.
-    for (const key of changed.filter((name) => !Object.hasOwn(edited, name))) {
-      Reflect.deleteProperty(pkg.content, key);
-    }
-
-    await this.write("package.json", formatPackageJson(pkg.content));
+    staged.change ??= staged.file === undefined ? "created" : "updated";
+    staged.file = file;
   }
 
   /**
@@ -330,43 +310,66 @@ export class ProjectDraft {
   }
 
   /**
-   * The files whose staged content differs from the disk, in the order they were first read.
-   * `before: undefined` is a creation and `after: undefined` a deletion.
+   * The files whose staged content differs from the disk: the other files in the order they were
+   * first read, then package.json.
    */
   changes() {
-    return [...this.#files.values()].flatMap((file) =>
-      file.before === file.after ? [] : [{ ...file }]
-    );
+    const changes: { path: string; kind: "created" | "updated" | "deleted" }[] =
+      [];
+
+    for (const { path, before, after } of this.#files.values()) {
+      if (before === undefined && after !== undefined) {
+        changes.push({ path, kind: "created" });
+      } else if (before !== undefined && after === undefined) {
+        changes.push({ path, kind: "deleted" });
+      } else if (before !== after) {
+        changes.push({ path, kind: "updated" });
+      }
+    }
+
+    if (this.#packageJson?.change !== undefined) {
+      changes.push({ path: "package.json", kind: this.#packageJson.change });
+    }
+
+    return changes;
   }
 
   /**
    * Writes the staged changes and returns them; {@link ProjectDraft.changes} is empty after it. It
    * creates missing folders and writes each file through a temp file and a rename, so no reader
-   * sees half a file, and an existing file keeps its mode. It is not a transaction: when one file
-   * fails, the others may be written.
+   * sees half a file, and an existing file keeps its mode. package.json is saved by
+   * `@npmcli/package-json`. It is not a transaction: when one file fails, the others may be written.
    */
   async commit() {
     const changes = this.changes();
 
     await Promise.all(
-      changes.map(async ({ path, after }) => {
-        const target = nodePath.join(this.root, path);
+      [...this.#files.values()].map(async (file) => {
+        if (file.before === file.after) {
+          return;
+        }
 
-        if (after === undefined) {
+        const target = nodePath.join(this.root, file.path);
+
+        if (file.after === undefined) {
           await rm(target, { force: true });
         } else {
           await mkdir(nodePath.dirname(target), { recursive: true });
 
-          await writeFileAtomic(target, after);
+          await writeFileAtomic(target, file.after);
         }
 
-        const file = this.#files.get(path);
-
-        if (file !== undefined) {
-          file.before = after;
-        }
+        file.before = file.after;
       })
     );
+
+    const staged = this.#packageJson;
+
+    if (staged?.change !== undefined) {
+      await staged.file?.save();
+
+      staged.change = undefined;
+    }
 
     return changes;
   }

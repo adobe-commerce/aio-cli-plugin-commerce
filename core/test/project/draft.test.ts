@@ -23,7 +23,7 @@ import { YAMLMap, YAMLSeq } from "yaml";
 import { makeProject, modeOf } from "#test/project/project.test-utils";
 
 describe("ProjectDraft package.json", () => {
-  it("keeps the indent, line ending and field order, and sorts only the dependency maps it changes", async () => {
+  it("keeps the indent, line ending and field order, and sorts the dependency maps", async () => {
     const original = [
       "{",
       '\t"name": "app",',
@@ -58,8 +58,8 @@ describe("ProjectDraft package.json", () => {
       '\t\t"zod": "^3.0.0"',
       "\t},",
       '\t"devDependencies": {',
-      '\t\t"vitest": "^2.0.0",',
-      '\t\t"typescript": "^5.0.0"',
+      '\t\t"typescript": "^5.0.0",',
+      '\t\t"vitest": "^2.0.0"',
       "\t},",
       '\t"type": "module"',
       "}",
@@ -67,7 +67,7 @@ describe("ProjectDraft package.json", () => {
     ].join("\r\n");
 
     expect(draft.changes()).toStrictEqual([
-      { path: "package.json", before: original, after: edited },
+      { path: "package.json", kind: "updated" },
     ]);
 
     await expect(
@@ -84,19 +84,22 @@ describe("ProjectDraft package.json", () => {
   });
 
   it("creates package.json when there is none", async () => {
-    const draft = new ProjectDraft(await makeProject());
+    const root = await makeProject();
+    const draft = new ProjectDraft(root);
 
     await draft.editPackageJson((pkg) => {
       pkg.name = "app";
     });
 
     expect(draft.changes()).toStrictEqual([
-      {
-        path: "package.json",
-        before: undefined,
-        after: '{\n  "name": "app"\n}\n',
-      },
+      { path: "package.json", kind: "created" },
     ]);
+
+    await draft.commit();
+
+    await expect(
+      readFile(path.join(root, "package.json"), "utf-8")
+    ).resolves.toBe('{\n  "name": "app"\n}\n');
   });
 
   it("stages nothing when the edit changes no value", async () => {
@@ -178,9 +181,9 @@ describe("ProjectDraft files", () => {
     await draft.delete("old.txt");
 
     await expect(draft.commit()).resolves.toStrictEqual([
-      { path: "run.sh", before: "echo 1\n", after: "echo 2\n" },
-      { path: "deep/new.txt", before: undefined, after: "new\n" },
-      { path: "old.txt", before: "old\n", after: undefined },
+      { path: "run.sh", kind: "updated" },
+      { path: "deep/new.txt", kind: "created" },
+      { path: "old.txt", kind: "deleted" },
     ]);
 
     await expect(readFile(path.join(root, "run.sh"), "utf-8")).resolves.toBe(
