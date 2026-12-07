@@ -22,7 +22,7 @@ import type { Session } from "#lib/auth/session";
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
 
 /** The checks `doctor` runs, all of them by default. */
-export const CHECKS = ["graphql", "rest", "admin"] as const;
+export const CHECKS = ["graphql", "api", "admin"] as const;
 
 type CheckName = (typeof CHECKS)[number];
 
@@ -118,18 +118,18 @@ const graphQlFailure = (
     : undefined;
 };
 
-const probeGraphQl = async (target: Target) => {
-  const { baseUrl, type } = parseInstanceUrl(target.baseUrl);
+// A PaaS instance has no GraphQL URL from Commerce Cloud Manager, so its client builds it.
+const probeGraphQl = async (target: Target, graphqlUrl: string | undefined) => {
   const json = { query: storefrontQuery(target) };
 
   // The SaaS storefront rejects IMS tokens, so its public API is called anonymously.
   const body: unknown =
-    type === "saas"
-      ? await ky.post(`${baseUrl}/graphql`, { ...probeOptions, json }).json()
-      : await commerceClient(target)
-          .extend({ prefixUrl: baseUrl })
+    graphqlUrl === undefined
+      ? await commerceClient(target)
+          .extend({ prefixUrl: target.baseUrl })
           .post("graphql", { json })
-          .json();
+          .json()
+      : await ky.post(graphqlUrl, { ...probeOptions, json }).json();
 
   return graphQlFailure(v.safeParse(graphQlResultSchema, body));
 };
@@ -178,7 +178,7 @@ const failureOf = ({
       };
 };
 
-// Runs a probe and reports it as the check `name`: passed, or failed with the reason.
+// Runs a probe and reports it as the check `name`, passed or failed with the reason.
 const checked = async (
   name: CheckName,
   scope: string,
@@ -210,10 +210,17 @@ const probe = async (name: CheckName, target: Target) => {
   const { tenant } = target;
 
   if (name === "graphql") {
+    const graphqlUrl =
+      tenant === undefined ? undefined : instanceUrls(tenant).graphqlUrl;
+
+    if (graphqlUrl === null) {
+      return unsupported(name, "The instance has no GraphQL URL to check.");
+    }
+
     return await checked(
       name,
       `GraphQL ${storefrontQuery(target)}`,
-      async () => await probeGraphQl(target)
+      async () => await probeGraphQl(target, graphqlUrl)
     );
   }
 
@@ -227,7 +234,7 @@ const probe = async (name: CheckName, target: Target) => {
     );
   }
 
-  if (name === "rest") {
+  if (name === "api") {
     return await checked(name, "REST store configuration", async () => {
       await commerceClient(target).get("store/storeConfigs");
     });

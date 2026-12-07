@@ -62,7 +62,7 @@ Every instance command documented here accepts `--json`. Existing-instance comma
 | `instance open` | Open the Commerce Admin, or the Optimizer Studio of Adobe Commerce Optimizer, in Experience Cloud; `--json` returns its destination without opening a browser. |
 | `instance create` | Create one standalone SaaS instance; options below. |
 | `instance delete` | Delete one authorized standalone CCM instance; `--yes` / `-y`, `--follow`, `--timeout`, `--dry-run`. |
-| `instance doctor` | Read-only diagnostics; `--checks graphql,rest,admin`. |
+| `instance doctor` | Read-only diagnostics; `--checks graphql,api,admin`. |
 
 Prefix commands above with `aio commerce`. Use `--help` for complete flag usage.
 

@@ -26,7 +26,7 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
     "Without <instance>, it checks the saved instance. A SaaS instance must be ready. A check the instance doesn't support is skipped. A failed check exits 1.";
   static override examples = [
     "<%= config.bin %> <%= command.id %>",
-    "<%= config.bin %> <%= command.id %> <INSTANCE> --checks graphql,rest",
+    "<%= config.bin %> <%= command.id %> <INSTANCE> --checks graphql,api",
   ];
   static override usage =
     "<%= command.id %> [INSTANCE] [--checks <value>...] [--json]";

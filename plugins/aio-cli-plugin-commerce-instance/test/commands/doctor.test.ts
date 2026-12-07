@@ -29,7 +29,7 @@ const scenarios: Scenario[] = [
     steps: [
       {
         command: "doctor",
-        args: ["--checks", "graphql,rest", "https://shop.example.com"],
+        args: ["--checks", "graphql,api", "https://shop.example.com"],
       },
     ],
     expected: {
@@ -37,7 +37,7 @@ const scenarios: Scenario[] = [
       output: {
         checks: [
           { name: "graphql", status: "passed" },
-          { name: "rest", status: "passed" },
+          { name: "api", status: "passed" },
         ],
       },
     },
@@ -74,7 +74,7 @@ describe("doctor command", () => {
       output: {
         checks: [
           { name: "graphql", status: "passed" },
-          { name: "rest", status: "passed" },
+          { name: "api", status: "passed" },
           { name: "admin", status: "skipped" },
         ],
       },
@@ -135,7 +135,7 @@ describe("doctor command", () => {
       output: {
         checks: [
           { name: "graphql", status: "failed" },
-          { name: "rest", status: "skipped" },
+          { name: "api", status: "skipped" },
           { name: "admin", status: "skipped" },
         ],
       },
@@ -185,7 +185,7 @@ describe("doctor command", () => {
   });
 
   it("names the status a failed probe got", () => {
-    const result = runCli("doctor", [...paas, "--checks", "rest"], {
+    const result = runCli("doctor", [...paas, "--checks", "api"], {
       routes: [
         {
           method: "get",
@@ -197,7 +197,7 @@ describe("doctor command", () => {
 
     expect(result).toMatchObject({
       code: 1,
-      output: { checks: [{ name: "rest", status: "failed" }] },
+      output: { checks: [{ name: "api", status: "failed" }] },
     });
 
     expect(result.stdout).toContain("HTTP 404");
