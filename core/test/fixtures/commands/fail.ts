@@ -36,6 +36,6 @@ export class Fail extends CommerceCommand<typeof Fail> {
   });
 
   override async run() {
-    return await Promise.reject(this.failure);
+    throw this.failure;
   }
 }

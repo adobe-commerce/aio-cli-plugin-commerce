@@ -18,8 +18,6 @@ export class Stop extends CommerceCommand<typeof Stop> {
   static override enableJsonFlag = true;
 
   override async run() {
-    await Promise.resolve();
-
     this.exit(4);
   }
 }

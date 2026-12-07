@@ -50,12 +50,12 @@ export default class Where extends InstanceCommand<typeof Where> {
           ] as const)),
     ]);
 
-    return await Promise.resolve({
+    return {
       orgId,
       instance,
       status,
       endpoints,
       endpointsVerified: false,
-    });
+    };
   }
 }

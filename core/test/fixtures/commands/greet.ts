@@ -27,9 +27,9 @@ export class Greet extends CommerceCommand<typeof Greet> {
 
     this.output.log.info(`Hello ${this.flags.name}`);
 
-    return await Promise.resolve({
+    return {
       greeting: this.flags.name,
       timeoutMs: this.flags.timeout ?? null,
-    });
+    };
   }
 }

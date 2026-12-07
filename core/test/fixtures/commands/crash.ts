@@ -19,20 +19,19 @@ import { CommerceCommand } from "@adobe/aio-cli-lib-commerce";
 export class Crash extends CommerceCommand<typeof Crash> {
   static override id = "crash";
   static override enableJsonFlag = true;
-  protected readonly failure = Object.defineProperty(
-    new Error("Request with Bearer crash-token failed"),
-    "request",
-    {
-      enumerable: true,
-      get: () => {
-        this.output.log.warn("request-read");
-
-        return { method: "GET" };
-      },
-    }
-  );
 
   override async run() {
-    return await Promise.reject(this.failure);
+    throw Object.defineProperty(
+      new Error("Request with Bearer crash-token failed"),
+      "request",
+      {
+        enumerable: true,
+        get: () => {
+          this.output.log.warn("request-read");
+
+          return { method: "GET" };
+        },
+      }
+    );
   }
 }

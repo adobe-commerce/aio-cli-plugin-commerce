@@ -53,8 +53,6 @@ export class CallService extends CommerceCommand<typeof CallService> {
         })
       : undefined;
 
-    return await Promise.reject(
-      new ServiceError("The service is down.", { cause })
-    );
+    throw new ServiceError("The service is down.", { cause });
   }
 }

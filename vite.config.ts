@@ -79,6 +79,8 @@ export default defineConfig({
       "landmines/strict-msw": "error",
       "landmines/test-dir-only-cross-functional": "off",
       "landmines/test-file-names": "error",
+      // oclif wants a promise from `run` and from flag parsers, which often have nothing to await.
+      "require-await": "off",
       "source-header/source-header": "error",
     },
     options: { typeAware: true, typeCheck: true },

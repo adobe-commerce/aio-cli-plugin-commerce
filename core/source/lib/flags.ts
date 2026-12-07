@@ -38,7 +38,7 @@ const parseDuration = async (input: string) => {
     );
   }
 
-  return await Promise.resolve(ms);
+  return ms;
 };
 
 const timeout = (dependsOn: string[]) =>

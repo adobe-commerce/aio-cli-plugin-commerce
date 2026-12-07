@@ -120,6 +120,6 @@ export class Report extends CommerceCommand<typeof Report> {
       }
     }
 
-    return await Promise.resolve({ view: this.flags.view });
+    return { view: this.flags.view };
   }
 }

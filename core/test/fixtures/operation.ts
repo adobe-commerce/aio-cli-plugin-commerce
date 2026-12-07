@@ -57,9 +57,7 @@ export const operation = (
         });
       }
 
-      return await Promise.resolve(
-        state ?? (flags.end === "hang" ? "running" : "done")
-      );
+      return state ?? (flags.end === "hang" ? "running" : "done");
     },
     isDone: (state) => state === "done",
   };
