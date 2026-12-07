@@ -67,6 +67,7 @@ const RESUME = "aio op get op-1 --follow";
 describe("following an operation", () => {
   beforeEach(() => {
     vi.useFakeTimers({
+      fakeNodeBuiltins: true,
       toFake: [
         "setTimeout",
         "clearTimeout",

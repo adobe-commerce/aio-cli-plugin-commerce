@@ -15,6 +15,24 @@ import { Flags } from "@oclif/core";
 
 import { ServiceError } from "#test/fixtures/commands/service-error";
 
+/** Turns the example service's error into a command error. */
+const mapServiceError = (error: Error) =>
+  error instanceof ServiceError
+    ? new CommandError({
+        code: "service-unavailable",
+        message: error.message,
+        retryable: true,
+        retryAfterMs: 2000,
+        details: {
+          service: {
+            name: "Example service",
+            code: "BUSY",
+            message: "Try later.",
+          },
+        },
+      })
+    : undefined;
+
 /**
  * Fails with a service error that the command's mapper turns into a command error. With
  * `--logged-out`, the service error wraps the command error of a failed token read, as a client
@@ -25,23 +43,7 @@ export class CallService extends CommerceCommand<typeof CallService> {
   static override enableJsonFlag = true;
   static override flags = { "logged-out": Flags.boolean() };
 
-  // oxlint-disable-next-line class-methods-use-this -- It overrides the base's mapper.
-  protected override mapError = (error: Error) =>
-    error instanceof ServiceError
-      ? new CommandError({
-          code: "service-unavailable",
-          message: error.message,
-          retryable: true,
-          retryAfterMs: 2000,
-          details: {
-            service: {
-              name: "Example service",
-              code: "BUSY",
-              message: "Try later.",
-            },
-          },
-        })
-      : undefined;
+  protected override mapError = mapServiceError;
 
   override async run() {
     const cause = this.flags["logged-out"]

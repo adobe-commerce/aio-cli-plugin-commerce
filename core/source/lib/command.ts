@@ -183,13 +183,11 @@ export abstract class CommerceCommand<
   }
 
   /**
-   * Turns a service's error into the {@link CommandError} the command reports. Core calls it for
-   * the thrown error and each of its causes, outermost first, when none is a {@link CommandError}.
-   *
-   * It takes the error or one of its causes.
+   * Turns a service's error into the {@link CommandError} the command reports, or passes with
+   * `undefined`. Core calls it for the thrown error and each of its causes, outermost first, when
+   * none is a {@link CommandError}.
    */
-  // oxlint-disable-next-line class-methods-use-this, unicorn/no-useless-undefined -- The base maps nothing.
-  protected mapError: ErrorMap = () => undefined;
+  protected mapError?: ErrorMap;
 
   /**
    * Reads the user's access token from aio's login: the current IMS context, else `cli`. With no
@@ -343,7 +341,7 @@ export abstract class CommerceCommand<
       json: this.jsonEnabled(),
       live: stderr.isTTY === true && (process.env.CI ?? "") === "",
       timeoutMs: declared ? (timeout ?? DEFAULT_FOLLOW_TIMEOUT_MS) : undefined,
-      classify: (error) => classifyError(error, this.mapError),
+      mapError: this.mapError,
     });
 
     if (followed.timedOut) {

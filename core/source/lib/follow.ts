@@ -11,10 +11,9 @@
  */
 
 import { clearScreenDown, moveCursor } from "node:readline";
+import timers from "node:timers/promises";
 
-import * as v from "valibot";
-
-import { CommandError } from "#lib/errors";
+import { CommandError, classifyError } from "#lib/errors";
 import type { OutputStream } from "#lib/output";
 import { formatCommand, widthOf } from "#lib/style";
 import type { Paint } from "#lib/style";
@@ -34,9 +33,12 @@ interface Retry {
   limit: number;
 }
 
+/** The progress lines of a state: a sentence that sums it up, then its steps. */
+type Description = readonly [summary: string, ...steps: FollowStep[]];
+
 /** How a follow shows its progress. Under `--json` it shows none. */
 interface Progress {
-  show: (lines: readonly (string | FollowStep)[]) => void;
+  show: (description: Description) => void;
   retry: (retry: Retry) => void;
   /** Says the follow is still going after a quiet while, off a terminal. */
   beat?: () => void;
@@ -50,8 +52,8 @@ export interface FollowOperation<S> {
   initial: S;
   /** What the operation does, such as "creating test-instance", for "Still creating test-instance." */
   activity: string;
-  /** The progress lines of a state: the first sums it up, the rest are its steps. */
-  describe: (state: S) => readonly (string | FollowStep)[];
+  /** The progress lines of a state: a sentence that sums it up, then its steps. */
+  describe: (state: S) => Description;
   /** The command that continues following, shown when following stops before the end. */
   resume: readonly string[];
   /** The log of a background process that keeps following, named when following stops. */
@@ -77,9 +79,8 @@ interface FollowContext {
   /** Whether someone watches stderr: a terminal, outside CI. */
   live: boolean;
   timeoutMs: number | undefined;
-  /** The error the command would report for what a read threw, if one applies. */
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- It takes whatever a read threw.
-  classify: (error: unknown) => CommandError | undefined;
+  /** The command's mapper of service errors, which tells whether a failed read may be retried. */
+  mapError?: (error: Error) => CommandError | undefined;
 }
 
 const GLYPHS: Record<
@@ -96,24 +97,6 @@ const GLYPHS: Record<
 const HEARTBEAT_MS = 30_000;
 const RETRY_LIMIT = 3;
 const MAX_RETRY_DELAY_MS = 30_000;
-
-/** Waits on the global timers, which tests fake, until `ms` pass or `signal` aborts. */
-const sleep = async (ms: number, signal: AbortSignal) => {
-  // oxlint-disable-next-line promise/avoid-new -- node:timers/promises ignores the faked global timers.
-  await new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(resolve, ms);
-
-    signal.addEventListener(
-      "abort",
-      () => {
-        clearTimeout(timer);
-
-        reject(new Error("The follow stopped."));
-      },
-      { once: true }
-    );
-  });
-};
 
 const clock = () => new Date().toTimeString().slice(0, 8);
 
@@ -137,15 +120,14 @@ const createProgress = (context: FollowContext, activity: string) => {
   let drawn: string[] = [];
   let printedAt = Date.now();
 
-  const render = (line: string | FollowStep) => {
-    if (v.is(v.string(), line)) {
-      return line;
-    }
+  const render = ([summary, ...steps]: Description) => [
+    summary,
+    ...steps.map(({ label, status, depth = 0 }) => {
+      const [glyph, token] = GLYPHS[status];
 
-    const [glyph, token] = GLYPHS[line.status];
-
-    return `${"  ".repeat(line.depth ?? 0)}${paint(token, glyph)} ${line.label}`;
-  };
+      return `${"  ".repeat(depth)}${paint(token, glyph)} ${label}`;
+    }),
+  ];
 
   const write = (lines: readonly string[]) => {
     stderr.write(`${lines.join("\n")}\n`);
@@ -171,8 +153,8 @@ const createProgress = (context: FollowContext, activity: string) => {
     let current: string[] = [];
 
     return {
-      show: (lines: readonly (string | FollowStep)[]) => {
-        current = lines.map(render);
+      show: (description: Description) => {
+        current = render(description);
 
         redraw(current, `Last checked at ${clock()}.`);
       },
@@ -183,8 +165,8 @@ const createProgress = (context: FollowContext, activity: string) => {
   }
 
   return {
-    show: (lines: readonly (string | FollowStep)[]) => {
-      const next = lines.map(render);
+    show: (description: Description) => {
+      const next = render(description);
       const fresh = next.filter((line) => !drawn.includes(line));
 
       drawn = next;
@@ -202,6 +184,36 @@ const createProgress = (context: FollowContext, activity: string) => {
       }
     },
   };
+};
+
+/** Says that following stopped while the operation keeps going, and where its watcher logs. */
+const stoppedFollowing = <S>(operation: FollowOperation<S>, after = "") =>
+  [
+    `Stopped following ${operation.id}${after}. It keeps going.`,
+    ...(operation.watcherLog === undefined
+      ? []
+      : [
+          `A background process keeps following it. Its log is ${operation.watcherLog}.`,
+        ]),
+  ].join(" ");
+
+/** Says on stderr that following stopped at the timeout, and how to continue. */
+const printTimeout = <S>(
+  operation: FollowOperation<S>,
+  { stderr, paint }: FollowContext,
+  timeoutMs = 0
+) => {
+  stderr.write(
+    [
+      paint(
+        "warning",
+        stoppedFollowing(operation, ` after ${formatDuration(timeoutMs)}`)
+      ),
+      "Continue with",
+      paint("command", formatCommand(operation.resume)),
+      "",
+    ].join("\n")
+  );
 };
 
 /**
@@ -252,52 +264,46 @@ export const followOperation = async <S>(
 
   progress?.show(operation.describe(latest));
 
-  const stoppedAfter = (time: string) =>
-    [
-      `Stopped following ${operation.id}${time}. It keeps going.`,
-      ...(operation.watcherLog === undefined
-        ? []
-        : [
-            `A background process keeps following it. Its log is ${operation.watcherLog}.`,
-          ]),
-    ].join(" ");
-
-  const read: (attempt: number) => Promise<S> = async (attempt) => {
-    try {
-      return await operation.read(controller.signal);
-    } catch (error) {
-      const reported = context.classify(error);
-
-      if (
-        controller.signal.aborted ||
-        reported?.retryable !== true ||
-        attempt >= RETRY_LIMIT
-      ) {
-        throw error;
-      }
-
-      progress?.retry({
-        reason: reported.message.replace(/\.$/u, ""),
-        attempt: attempt + 1,
-        limit: RETRY_LIMIT,
-      });
-
-      await sleep(
-        Math.min(
-          reported.retryAfterMs ?? 1000 * 2 ** attempt,
-          MAX_RETRY_DELAY_MS
-        ),
-        controller.signal
-      );
-
-      return await read(attempt + 1);
-    }
-  };
+  let failures = 0;
 
   try {
     for (;;) {
-      // oxlint-disable-next-line no-await-in-loop -- Each read waits for the one before it.
-      latest = await read(0);
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- Each read waits for the one before it.
+        latest = await operation.read(controller.signal);
+      } catch (error) {
+        const reported = classifyError(error, context.mapError);
+
+        if (
+          controller.signal.aborted ||
+          reported?.retryable !== true ||
+          failures === RETRY_LIMIT
+        ) {
+          throw error;
+        }
+
+        failures += 1;
+
+        progress?.retry({
+          reason: reported.message.replace(/\.$/u, ""),
+          attempt: failures,
+          limit: RETRY_LIMIT,
+        });
+
+        // oxlint-disable-next-line no-await-in-loop -- A retry waits before the next read.
+        await timers.setTimeout(
+          Math.min(
+            reported.retryAfterMs ?? 1000 * 2 ** (failures - 1),
+            MAX_RETRY_DELAY_MS
+          ),
+          undefined,
+          { signal: controller.signal }
+        );
+
+        continue;
+      }
+
+      failures = 0;
 
       progress?.show(operation.describe(latest));
 
@@ -306,7 +312,9 @@ export const followOperation = async <S>(
       }
 
       // oxlint-disable-next-line no-await-in-loop -- Each read waits for the one before it.
-      await sleep(operation.intervalMs, controller.signal);
+      await timers.setTimeout(operation.intervalMs, undefined, {
+        signal: controller.signal,
+      });
     }
   } catch (error) {
     // What a read or a wait throws after the abort is how it stopped, not a failure of the operation.
@@ -325,25 +333,13 @@ export const followOperation = async <S>(
     throw new CommandError({
       exit: "interrupted",
       code: "cancelled",
-      message: stoppedAfter(""),
+      message: stoppedFollowing(operation),
       next: [{ label: "Continue with", command: operation.resume }],
     });
   }
 
   if (stopped === "timeout" && !context.json) {
-    const { stderr, paint } = context;
-
-    stderr.write(
-      [
-        paint(
-          "warning",
-          stoppedAfter(` after ${formatDuration(timeoutMs ?? 0)}`)
-        ),
-        "Continue with",
-        paint("command", formatCommand(operation.resume)),
-        "",
-      ].join("\n")
-    );
+    printTimeout(operation, context, timeoutMs);
   }
 
   return { state: latest, timedOut: stopped === "timeout" };
