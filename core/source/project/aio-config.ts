@@ -90,3 +90,18 @@ export const writeAioConfig = async (
     config.set(key, value, true);
   });
 };
+
+/**
+ * Removes a key from the project's `.aio` file. A `.aio` without the key, or that aio can't parse,
+ * is left as it is.
+ *
+ * @param root - The project's folder.
+ * @param key - The dotted key, such as `console.project.id`.
+ */
+export const deleteAioConfig = (root: string, key: string) => {
+  inProject(root, () => {
+    if (config.get(key, "local") !== undefined) {
+      config.delete(key, true);
+    }
+  });
+};

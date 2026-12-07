@@ -14,6 +14,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import {
+  deleteAioConfig,
   readAioConfig,
   writeAioConfig,
 } from "@adobe/aio-cli-lib-commerce/project";
@@ -113,6 +114,25 @@ describe("aio config of a project", () => {
     await expect(readFile(path.join(root, ".aio"), "utf-8")).resolves.toBe(
       "{ not json"
     );
+  });
+
+  it("removes a key from the project's .aio, keeping its other values and the global config", async () => {
+    const root = await makeProject({
+      ".aio": [
+        "app:",
+        "  name: from-project",
+        "  owner: from-project",
+        "",
+      ].join("\n"),
+    });
+
+    deleteAioConfig(root, "app.name");
+
+    await expect(readFile(path.join(root, ".aio"), "utf-8")).resolves.toBe(
+      ["app:", "  owner: from-project", ""].join("\n")
+    );
+
+    await expect(readFile(globalFile, "utf-8")).resolves.toBe(GLOBAL);
   });
 
   it("keeps the other values of the project's .aio", async () => {

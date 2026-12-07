@@ -10,7 +10,11 @@
  * governing permissions and limitations under the License.
  */
 
-export { readAioConfig, writeAioConfig } from "#project/aio-config";
+export {
+  deleteAioConfig,
+  readAioConfig,
+  writeAioConfig,
+} from "#project/aio-config";
 
 export { readDotEnv, writeDotEnv } from "#project/dotenv";
 

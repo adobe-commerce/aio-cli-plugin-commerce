@@ -14,6 +14,7 @@ import path from "node:path";
 
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import {
+  deleteAioConfig,
   readAioConfig,
   writeAioConfig,
 } from "@adobe/aio-cli-lib-commerce/project";
@@ -203,8 +204,6 @@ export const bindInstance = async (root: string, selected: Selected) => {
  *
  * @param root - The folder whose `.aio` to write.
  */
-export const unbindInstance = async (root: string) => {
-  if (readAioConfig(root, INSTANCE_KEY)?.source === "local") {
-    await writeAioConfig(root, INSTANCE_KEY, null);
-  }
+export const unbindInstance = (root: string) => {
+  deleteAioConfig(root, INSTANCE_KEY);
 };

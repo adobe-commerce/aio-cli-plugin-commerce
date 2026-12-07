@@ -47,7 +47,7 @@ export interface InstanceBindOptions {
  */
 export default async function bind({ root, baseUrl }: InstanceBindOptions) {
   if (baseUrl === null) {
-    await unbindInstance(root);
+    unbindInstance(root);
 
     return null;
   }

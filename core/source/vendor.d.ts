@@ -27,6 +27,8 @@ declare module "@adobe/aio-lib-core-config" {
       value: import("type-fest").JsonValue,
       local?: boolean
     ) => void;
+    /** Removes a value from the current folder's `.aio` when `local` is true, else from the user's config. */
+    delete: (key: string, local?: boolean) => void;
   };
 
   export default config;

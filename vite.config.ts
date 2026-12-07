@@ -70,7 +70,7 @@ export default defineConfig({
         {
           allow: {
             "core/source/index.ts": 10,
-            "core/source/project/index.ts": 10,
+            "core/source/project/index.ts": 11,
           },
         },
       ],
