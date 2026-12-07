@@ -56,3 +56,17 @@ declare module "@adobe/aio-lib-ims" {
 
   export default ims;
 }
+
+declare module "@dotenvx/primitives" {
+  /** The part of @dotenvx/primitives core uses. It ships no types, and its named exports don't load in ESM. */
+  const primitives: {
+    /** Reads the assignments without expanding them. `scanned` holds each name's values in file order. */
+    scan: (source: string) => { scanned: Record<string, string[]> };
+    /** Removes every line that sets `key`, keeping the other lines and their line endings. */
+    remove: (source: string, key: string) => string;
+    /** Replaces every line that sets `key`, or appends `key="value"`, quoted so it reads back as `value`. */
+    upsert: (source: string, key: string, value: string) => string;
+  };
+
+  export default primitives;
+}

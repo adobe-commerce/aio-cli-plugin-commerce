@@ -42,7 +42,7 @@ describe(readDotEnv, () => {
 });
 
 describe(writeDotEnv, () => {
-  it("sets each line of a name in place, appends new names, keeps CRLF, and leaves the file to its user", async () => {
+  it("moves each changed name to one line at the end, keeps the other lines, and leaves the file to its user", async () => {
     const root = await makeProject({
       [FILE]: ["# keep", "A=1", "export B=old", "C=x", "B=older", ""].join(
         "\r\n"
@@ -61,15 +61,9 @@ describe(writeDotEnv, () => {
 
     await expect(readFile(path.join(root, FILE), "utf-8")).resolves.toBe(
       [
-        "# keep",
-        "A=1",
-        "B='two words'",
-        "C=x",
-        "B='two words'",
-        `D="it's"`,
-        "E='#hash'",
-        "",
-      ].join("\r\n")
+        ["# keep", "A=1", "C=x", ""].join("\r\n"),
+        ['B="two words"', `D="it's"`, 'E="#hash"', ""].join("\n"),
+      ].join("")
     );
 
     await expect(readDotEnv(root)).resolves.toStrictEqual({
@@ -83,14 +77,19 @@ describe(writeDotEnv, () => {
     await expect(modeOf(path.join(root, FILE))).resolves.toBe("600");
   });
 
-  it("writes nothing when no value changes", async () => {
-    const root = await makeProject({ [FILE]: "A=1\n" });
+  it("leaves the file byte for byte as it was when no value changes", async () => {
+    const content = ["export A='1' # note", "B=2", ""].join("\r\n");
+    const root = await makeProject({ [FILE]: content });
 
     await chmod(path.join(root, FILE), 0o644);
 
     await expect(
-      writeDotEnv(root, { A: "1", B: undefined })
+      writeDotEnv(root, { A: "1", B: "2", C: undefined })
     ).resolves.toStrictEqual([]);
+
+    await expect(readFile(path.join(root, FILE), "utf-8")).resolves.toBe(
+      content
+    );
 
     await expect(modeOf(path.join(root, FILE))).resolves.toBe("644");
   });
@@ -101,7 +100,7 @@ describe(writeDotEnv, () => {
     await expect(writeDotEnv(root, { A: "1" })).resolves.toStrictEqual(["A"]);
 
     await expect(readFile(path.join(root, FILE), "utf-8")).resolves.toBe(
-      "A=1\n"
+      'A="1"\n'
     );
   });
 });
