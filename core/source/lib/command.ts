@@ -16,11 +16,13 @@ import { stringifyError } from "@adobe/aio-commerce-lib-core/error";
 import { confirm as clackConfirm, isCancel, text } from "@clack/prompts";
 import { Command, Errors, Flags, ux } from "@oclif/core";
 import type { Config, Interfaces } from "@oclif/core";
+import type { Jsonifiable } from "type-fest";
 import * as v from "valibot";
 
 import { readToken } from "#lib/auth";
 import { createDiagnostics } from "#lib/diagnostics";
 import { CommandError, EXIT_CODES, classifyError } from "#lib/errors";
+import type { NextCommand } from "#lib/errors";
 import { reportFailure, unexpectedFailure } from "#lib/failure";
 import { DEFAULT_FOLLOW_TIMEOUT_MS } from "#lib/flags";
 import { followOperation } from "#lib/follow";
@@ -54,6 +56,13 @@ interface DestructiveStep {
   irreversible?: boolean;
   /** A name the user types to confirm, for a step too severe for a yes. */
   typeToConfirm?: string;
+  /** Data for scripts in the `confirmation-required` error, such as the id of the plan to approve. */
+  details?: { [key: string]: Jsonifiable | undefined };
+  /**
+   * Commands that go ahead without a terminal, such as one that starts a reviewed plan. They come
+   * before core's `--dry-run` and `--yes`.
+   */
+  next?: readonly NextCommand[];
 }
 
 /** An exit that oclif and aio's launcher end the process with, printing nothing. */
@@ -207,7 +216,8 @@ export abstract class CommerceCommand<
    * returns at once. Otherwise it asks on the terminal, No by default; a No ends the command like
    * Ctrl-C, exit 130, with nothing changed and no JSON document.
    *
-   * @param step - The step, its target and its effects.
+   * @param step - The step, its target and its effects, and the details and commands the refusal
+   * without a terminal carries.
    *
    * @throws {CommandError} `confirmation-required`, exit 2, when no prompt can run.
    * @throws {Error} When the command doesn't declare `commerceFlags.yes`.
@@ -242,6 +252,7 @@ export abstract class CommerceCommand<
         message: `Confirm before you ${step.action} ${step.target}.`,
         hint: [...effects, "There is no terminal to ask in."].join(" "),
         next: [
+          ...(step.next ?? []),
           ...(dryRun
             ? [
                 {
@@ -253,6 +264,7 @@ export abstract class CommerceCommand<
           { label: "Confirm it", command: [...words, "--yes"] },
         ],
         details: {
+          ...step.details,
           action: step.action,
           target: step.target,
           effects: step.effects ?? [],

@@ -53,6 +53,13 @@ export class Remove extends CommerceCommand<typeof Remove> {
       effects: ["Its data goes too."],
       irreversible: true,
       typeToConfirm: this.flags.severe ? "alpha" : undefined,
+      details: { planId: "plan-3" },
+      next: [
+        {
+          label: "Start the reviewed plan",
+          command: ["aio", "remove", "--plan", "plan-3"],
+        },
+      ],
     });
 
     return { removed: true };

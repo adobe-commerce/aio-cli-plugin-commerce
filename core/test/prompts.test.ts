@@ -34,7 +34,7 @@ describe("prompts", () => {
       ["no terminal", [], {}],
       ["--json", ["--json"], { terminal: true }],
     ])(
-      "asks for --yes or --dry-run with exit 2 with %s",
+      "offers the command's own next commands, then --dry-run and --yes, with exit 2 with %s",
       async (_case, argv: string[], options) => {
         const run = await runCommand(Remove, ["--json", ...argv], options);
 
@@ -44,10 +44,11 @@ describe("prompts", () => {
           error: {
             code: "confirmation-required",
             next: [
+              { argv: ["aio", "remove", "--plan", "plan-3"] },
               { argv: ["aio", "remove", "--dry-run"] },
               { argv: ["aio", "remove", "--yes"] },
             ],
-            details: { action: "delete", target: "alpha" },
+            details: { planId: "plan-3", action: "delete", target: "alpha" },
           },
         });
       }

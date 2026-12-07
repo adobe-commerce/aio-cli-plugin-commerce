@@ -40,7 +40,7 @@ When a rule changes, change it here, not in a copy. This package implements the 
 - A confirmation names the action, its target and its effects, and adds `This cannot be undone.` when the step is irreversible. It defaults to No. A severe step may ask the user to type the target's name instead.
 - No and Ctrl-C end the same way: exit 130, `Canceled. Nothing was changed.` on stderr, no JSON document.
 - No terminal and a missing input: exit 2, `missing-input`, naming every missing flag in one error (`details.missing`), before any write or install. The `next` command shows the flags to add.
-- No terminal and no `-y` on a destructive step: exit 2, `confirmation-required`. The error names the action and the target, its `next` commands (`--dry-run` where the command has it, then `--yes`) go on their own lines, and the JSON `details` carry `action`, `target` and `effects`.
+- No terminal and no `-y` on a destructive step: exit 2, `confirmation-required`. The error names the action and the target, its `next` commands go on their own lines (a command that approves what was reviewed, such as `--plan <id>`, first, then `--dry-run` where the command has it, then `--yes`), and the JSON `details` carry `action`, `target`, `effects` and the command's own data, such as the `planId`.
 - A destructive command with no terminal needs its target in argv. It never acts on a saved default.
 - Prompts use `@clack/prompts`: `autocomplete` for selectors (it filters as you type), `confirm` for confirmations, `text` for typed input.
 
