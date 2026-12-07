@@ -14,7 +14,7 @@ import { chmod, readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { readDotEnv, writeDotEnv } from "@adobe/aio-cli-lib-commerce/project";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 
 import { makeProject, modeOf } from "#test/project/project.test-utils";
 
@@ -40,13 +40,15 @@ describe(readDotEnv, () => {
     await expect(readDotEnv(await makeProject())).resolves.toStrictEqual({});
   });
 
-  it("refuses a file it can't read as an invalid project file", async () => {
+  it("refuses a file it can't read as an invalid project file, with the system's code", async () => {
     const root = await makeProject({ [path.join(FILE, "nested")]: "" });
 
     await expect(readDotEnv(root)).rejects.toMatchObject({
       code: "invalid-project-file",
       details: { path: FILE },
     });
+
+    await expect(readDotEnv(root)).rejects.toThrow("EISDIR");
   });
 });
 
@@ -101,6 +103,25 @@ describe(writeDotEnv, () => {
     );
 
     await expect(modeOf(path.join(root, FILE))).resolves.toBe("644");
+  });
+
+  it("refuses a file it can't write as an invalid project file, with the system's code and without the path", async () => {
+    const root = await makeProject();
+
+    await chmod(root, 0o500);
+
+    onTestFinished(async () => {
+      await chmod(root, 0o700);
+    });
+
+    await expect(writeDotEnv(root, { A: "1" })).rejects.toMatchObject({
+      code: "invalid-project-file",
+      details: { path: FILE },
+    });
+
+    await expect(writeDotEnv(root, { A: "1" })).rejects.toThrow("EACCES");
+
+    await expect(writeDotEnv(root, { A: "1" })).rejects.not.toThrow(root);
   });
 
   it("creates the file", async () => {

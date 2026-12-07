@@ -11,8 +11,10 @@
  */
 
 import path from "node:path";
+import { getSystemErrorMessage } from "node:util";
 
 import dotenvx from "@dotenvx/primitives";
+import * as v from "valibot";
 
 import {
   invalidProjectFile,
@@ -23,6 +25,24 @@ import {
 /** The dot-env file aio reads a project's variables from. */
 // oxlint-disable-next-line typescript/no-unnecessary-template-expression -- Written so, the name doesn't trip tools that guard dot-env files.
 const FILE_NAME = `.${"env"}`;
+
+const systemErrorSchema = v.object({ code: v.string(), errno: v.number() });
+
+// The error of a dot-env file that can't be read or written, with the system's reason but not the
+// path, such as "It can't be read, permission denied (EACCES)."
+const unusableFile = (action: "read" | "written", cause?: unknown) => {
+  const parsed = v.safeParse(systemErrorSchema, cause);
+
+  const reason = parsed.success
+    ? `, ${getSystemErrorMessage(parsed.output.errno)} (${parsed.output.code})`
+    : "";
+
+  return invalidProjectFile(
+    FILE_NAME,
+    `It can't be ${action}${reason}.`,
+    cause
+  );
+};
 
 /** Each name's last value in `source`, without expanding variables. */
 const lastValues = (source: string) =>
@@ -41,7 +61,7 @@ const readSource = async (root: string) => {
   try {
     return (await readOptionalFile(path.join(root, FILE_NAME))) ?? "";
   } catch (error) {
-    throw invalidProjectFile(FILE_NAME, "It can't be read.", error);
+    throw unusableFile("read", error);
   }
 };
 
@@ -67,7 +87,7 @@ export const readDotEnv = async (root: string) =>
  * @param values - The variables to set.
  *
  * @returns The names it changed.
- * @throws {CommandError} `invalid-project-file` if the file can't be read.
+ * @throws {CommandError} `invalid-project-file` if the file can't be read or written.
  */
 export const writeDotEnv = async (
   root: string,
@@ -89,7 +109,11 @@ export const writeDotEnv = async (
   }
 
   if (changed.length > 0) {
-    await writeFileAtomic(path.join(root, FILE_NAME), updated, 0o600);
+    try {
+      await writeFileAtomic(path.join(root, FILE_NAME), updated, 0o600);
+    } catch (error) {
+      throw unusableFile("written", error);
+    }
   }
 
   return changed;
