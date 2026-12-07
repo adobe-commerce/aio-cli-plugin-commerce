@@ -67,9 +67,13 @@ const scenarios: Scenario[] = [
     },
   },
   {
-    name: "selection rejects IDs and names",
-    steps: [{ command: "use", args: ["--instance", "tenant-id"] }],
-    expected: { code: 2, output: { error: { code: "invalid-instance-url" } } },
+    name: "selection by a name no instance has fails as not found",
+    steps: [{ command: "use", args: ["missing-instance"] }],
+    expected: {
+      code: 3,
+      output: { error: { code: "instance-not-found" } },
+      configChanged: false,
+    },
   },
   {
     name: "selection rejects a GraphQL endpoint without writes",
@@ -123,30 +127,33 @@ describe("saved instance", () => {
   };
 
   it.each([
-    { url: "https://na1.api.commerce.adobe.com/tenant-code/", instance: saas },
     {
-      url: "https://shop.example.com/store",
+      selector: "https://na1.api.commerce.adobe.com/tenant-code/",
+      instance: saas,
+    },
+    { selector: "test-instance", instance: saas },
+    { selector: "tenant-code", instance: saas },
+    { selector: "11111111-1111-4111-8111-111111111111", instance: saas },
+    {
+      selector: "https://shop.example.com/store",
       instance: {
         orgId: "org@AdobeOrg",
         baseUrl: "https://shop.example.com/store",
         type: "paas",
       },
     },
-  ])(
-    "saves and prints what $url says about the instance",
-    ({ url, instance }) => {
-      const { code, output } = runCli("use", ["--instance", url]);
+  ])("saves the instance $selector names", ({ selector, instance }) => {
+    const { code, output } = runCli("use", [selector]);
 
-      expect({ code, output }).toStrictEqual({
-        code: 0,
-        output: { instance, dryRun: false },
-      });
+    expect({ code, output }).toStrictEqual({
+      code: 0,
+      output: { instance, dryRun: false },
+    });
 
-      config.reload();
+    config.reload();
 
-      expect(config.get("commerce.instance", "global")).toStrictEqual(instance);
-    }
-  );
+    expect(config.get("commerce.instance", "global")).toStrictEqual(instance);
+  });
 
   it("refuses a SaaS URL without a tenant id before any request or write", () => {
     expect(

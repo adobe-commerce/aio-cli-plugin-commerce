@@ -24,7 +24,26 @@ const scenarios: Scenario[] = [
     steps: [{ command: "list", args: [] }],
     expected: {
       code: 0,
-      output: { instances: [{ tenantId: tenant.tenantId }] },
+      output: {
+        instances: [
+          {
+            tenantId: tenant.tenantId,
+            baseUrl: tenant.serviceURLs.rest,
+            selected: false,
+          },
+        ],
+      },
+    },
+  },
+  {
+    name: "listing marks the saved instance",
+    steps: [
+      { command: "use", args: [tenant.serviceURLs.rest] },
+      { command: "list", args: [] },
+    ],
+    expected: {
+      code: 0,
+      output: { instances: [{ tenantId: tenant.tenantId, selected: true }] },
     },
   },
 ];
@@ -56,7 +75,12 @@ describe("list command", () => {
       code: 0,
       output: {
         instances: [
-          { tenantId: tenant.tenantId, state: "IN_PROGRESS", serviceURLs: {} },
+          {
+            tenantId: tenant.tenantId,
+            state: "IN_PROGRESS",
+            serviceURLs: {},
+            baseUrl: null,
+          },
         ],
       },
     });

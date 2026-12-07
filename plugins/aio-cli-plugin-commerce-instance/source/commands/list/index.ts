@@ -14,8 +14,9 @@ import { Flags } from "@oclif/core";
 
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
-import { InstanceCommand, instanceFlag } from "#lib/instance/command";
-import { normalizeBaseUrl, tenantBaseUrl } from "#lib/instance/context/url";
+import { InstanceCommand } from "#lib/instance/command";
+import { readSavedInstance } from "#lib/instance/context/store";
+import { tenantBaseUrl } from "#lib/instance/context/url";
 
 /** Discover current-org instances without resolving or changing a default. */
 export default class List extends InstanceCommand<typeof List> {
@@ -24,7 +25,6 @@ export default class List extends InstanceCommand<typeof List> {
     "List Commerce instances in the current organization";
   static override aliases = ["commerce:instance:ls"];
   static override flags = {
-    ...instanceFlag,
     product: Flags.string({
       options: ["COMMERCE_AS_A_CLOUD_SERVICE", "COMMERCE_OPTIMIZER"],
       description: "Filter by product",
@@ -45,32 +45,37 @@ export default class List extends InstanceCommand<typeof List> {
 
   override async run() {
     const { flags, output } = this;
-
-    const filter =
-      flags.instance === undefined
-        ? undefined
-        : normalizeBaseUrl(flags.instance);
+    const orgId = getOrgId();
+    const saved = readSavedInstance(process.cwd());
 
     const { tenants } = await createCommerceCloudManagerClient({
       auth: this.session,
     }).listTenants({
-      ownerId: getOrgId(),
+      ownerId: orgId,
       product: flags.product,
       state: flags.state,
     });
 
-    const instances =
-      filter === undefined
-        ? tenants
-        : tenants.filter((tenant) => tenantBaseUrl(tenant) === filter);
+    const instances = tenants
+      .map((tenant) => {
+        const baseUrl = tenantBaseUrl(tenant) ?? null;
+
+        return {
+          ...tenant,
+          baseUrl,
+          selected: saved?.orgId === orgId && saved.baseUrl === baseUrl,
+        };
+      })
+      .toSorted((a, b) => a.name.localeCompare(b.name));
 
     output.table(
-      ["NAME", "STATE", "PRODUCT", "BASE URL"],
-      instances.map((tenant) => [
-        tenant.name,
-        tenant.state,
-        tenant.product,
-        tenantBaseUrl(tenant) ?? "",
+      ["NAME", "STATE", "PRODUCT", "BASE URL", "SELECTED"],
+      instances.map((instance) => [
+        instance.name,
+        instance.state,
+        instance.product,
+        instance.baseUrl ?? "",
+        instance.selected ? "yes" : "no",
       ])
     );
 

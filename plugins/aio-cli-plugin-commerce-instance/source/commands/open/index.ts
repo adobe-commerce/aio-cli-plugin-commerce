@@ -13,22 +13,28 @@
 import open from "open";
 
 import { adminDestination } from "#commands/open/navigation";
-import { InstanceCommand, instanceFlag } from "#lib/instance/command";
-import { requireTenant, resolveInstance } from "#lib/instance/context/resolve";
+import {
+  InstanceCommand,
+  instanceArgs,
+  instanceFlag,
+} from "#lib/instance/command";
+import { resolveTenant } from "#lib/instance/context/resolve";
 
 /** Open supported Admin navigation, or return its URL under JSON. */
 export default class Open extends InstanceCommand<typeof Open> {
   static override enableJsonFlag = true;
   static override description = "Open Commerce Admin in Adobe Experience Cloud";
+  static override args = instanceArgs;
   static override flags = { ...instanceFlag };
 
   override async run() {
     const { flags, input, output } = this;
 
-    const tenant = await requireTenant(
-      await resolveInstance(flags.instance, this.session, input),
-      this.session
-    );
+    const tenant = await resolveTenant(this.args.instance ?? flags.instance, {
+      session: this.session,
+      input,
+      output,
+    });
 
     const url = adminDestination(tenant);
 

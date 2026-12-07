@@ -28,6 +28,7 @@ describe("shared command runtime", () => {
           tenant.state,
           tenant.product,
           tenant.serviceURLs.rest,
+          "no",
         ].join("\t"),
         "",
       ].join("\n")

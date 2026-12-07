@@ -16,7 +16,6 @@ import { HTTPError } from "ky";
 
 import type { CommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
-import { tenantBaseUrl } from "#lib/instance/context/url";
 
 /** What the command waits for: a creation, a deletion, or any end state. */
 type Operation = "create" | "delete" | "status";
@@ -70,16 +69,13 @@ const isGone = (error: CommandError) =>
  *
  * @param client - The CCM client.
  * @param initial - The instance as the command last read it.
- * @param options - What the command waits for, and the base URL it was given.
+ * @param options - What the command waits for.
  */
 export const followTenant = (
   client: CommerceCloudManagerClient,
   initial: Tenant,
-  options: { operation: Operation; baseUrl?: string }
+  { operation }: { operation: Operation }
 ) => {
-  const { operation } = options;
-  const baseUrl = options.baseUrl ?? tenantBaseUrl(initial);
-
   const operationFollow: FollowOperation<Tenant> = {
     id: initial.tenantId,
     initial,
@@ -87,18 +83,14 @@ export const followTenant = (
     describe: (tenant) => [
       `${tenant.name} (${tenant.tenantId}) is ${tenant.state}.`,
     ],
-    resume:
-      baseUrl === undefined
-        ? ["aio", "commerce", "instance", "list"]
-        : [
-            "aio",
-            "commerce",
-            "instance",
-            "get",
-            "--instance",
-            baseUrl,
-            "--follow",
-          ],
+    resume: [
+      "aio",
+      "commerce",
+      "instance",
+      "get",
+      initial.tenantId,
+      "--follow",
+    ],
     intervalMs: POLL_INTERVAL_MS,
     read: async (readOptions) => {
       try {

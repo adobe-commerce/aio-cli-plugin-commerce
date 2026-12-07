@@ -14,8 +14,13 @@ import { CommandError, commerceFlags } from "@adobe/aio-cli-lib-commerce";
 
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
-import { InstanceCommand, instanceFlag } from "#lib/instance/command";
-import { requireTenant, resolveInstance } from "#lib/instance/context/resolve";
+import {
+  InstanceCommand,
+  instanceArgs,
+  instanceFlag,
+} from "#lib/instance/command";
+import { resolveTenant } from "#lib/instance/context/resolve";
+import { tenantBaseUrl } from "#lib/instance/context/url";
 import { followTenant, isComplete } from "#lib/instance/lifecycle/wait";
 import { REMOTE_NOTE, previewTarget } from "#lib/instance/preview";
 import { instanceRows } from "#lib/instance/rows";
@@ -24,6 +29,7 @@ import { instanceRows } from "#lib/instance/rows";
 export default class Delete extends InstanceCommand<typeof Delete> {
   static override enableJsonFlag = true;
   static override description = "Delete one authorized SaaS Commerce instance";
+  static override args = instanceArgs;
   static override flags = {
     ...instanceFlag,
     ...commerceFlags.dryRun,
@@ -34,9 +40,11 @@ export default class Delete extends InstanceCommand<typeof Delete> {
   override async run() {
     const { flags, input, output } = this;
 
-    const target = await resolveInstance(flags.instance, this.session, input);
-
-    const selected = await requireTenant(target, this.session);
+    const selected = await resolveTenant(this.args.instance ?? flags.instance, {
+      session: this.session,
+      input,
+      output,
+    });
 
     const client = createCommerceCloudManagerClient({ auth: this.session });
 
@@ -56,7 +64,11 @@ export default class Delete extends InstanceCommand<typeof Delete> {
 
     if (flags["dry-run"]) {
       return this.preview({
-        target: previewTarget({ ...target, tenant: instance }),
+        target: previewTarget({
+          orgId: getOrgId(),
+          baseUrl: tenantBaseUrl(instance),
+          tenant: instance,
+        }),
         changes: [
           {
             action: "delete",
@@ -72,7 +84,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
 
     await this.confirm({
       action: "delete",
-      target: `${instance.name} (${target.baseUrl})`,
+      target: `${instance.name} (${tenantBaseUrl(instance) ?? instance.tenantId})`,
       irreversible: true,
     });
 
@@ -82,7 +94,6 @@ export default class Delete extends InstanceCommand<typeof Delete> {
       ? await this.follow(
           followTenant(client, instance, {
             operation: "delete",
-            baseUrl: target.baseUrl,
           })
         )
       : { state: instance, timedOut: false };

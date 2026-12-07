@@ -12,6 +12,7 @@
 
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import type { Input } from "@adobe/aio-cli-lib-commerce";
+import type { Output } from "@adobe/aio-cli-lib-commerce/output";
 import { autocomplete } from "@clack/prompts";
 
 import { getOrgId } from "#lib/auth/session";
@@ -20,132 +21,264 @@ import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/ap
 import type { CommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
 import { getInstance } from "#lib/instance/context/store";
-import { parseInstanceUrl, tenantBaseUrl } from "#lib/instance/context/url";
+import {
+  normalizeBaseUrl,
+  parseInstanceUrl,
+  tenantBaseUrl,
+} from "#lib/instance/context/url";
 
+/** What resolving an instance needs from the command. */
+interface Resolver {
+  session: Session;
+  input: Input;
+  output: Output;
+}
+
+const SOURCES = { local: "bound in .aio", global: "saved default" } as const;
+
+const isBaseUrl = (selector: string) => selector.includes("://");
+
+const listCommand = ["aio", "commerce", "instance", "list"];
+
+// The one accessible instance of the organization that `selector` names: by base URL, else by
+// name, tenant id or instance id.
 const findTenant = async (
   client: CommerceCloudManagerClient,
-  baseUrl: string
+  selector: string
 ) => {
-  const { tenants } = await client.listTenants({ ownerId: getOrgId() });
+  const orgId = getOrgId();
+  const { tenants } = await client.listTenants({ ownerId: orgId });
+  const baseUrl = isBaseUrl(selector) ? normalizeBaseUrl(selector) : undefined;
 
-  const matches = tenants.filter((tenant) => tenantBaseUrl(tenant) === baseUrl);
+  const [tenant, ...others] = tenants.filter((candidate) =>
+    baseUrl === undefined
+      ? [candidate.name, candidate.code, candidate.tenantId].includes(selector)
+      : tenantBaseUrl(candidate) === baseUrl
+  );
 
-  const [tenant] = matches;
-
-  if (matches.length !== 1 || !tenant) {
+  if (tenant === undefined || tenant.state === "DEPROVISIONED") {
     throw new CommandError({
-      code: matches.length ? "ambiguous-instance" : "instance-not-found",
-      message:
-        "The base URL does not identify exactly one current-org CCM instance.",
-      hint: "Use instance list to find an authorized SaaS base URL. CCM does not manage PaaS instances.",
-      exit: matches.length > 0 ? "failed" : "not-found",
+      code: "instance-not-found",
+      message: `Couldn't find instance ${selector} in ${orgId}.`,
+      next: [{ label: "List the instances you can use", command: listCommand }],
+      exit: "not-found",
+    });
+  }
+
+  if (others.length > 0) {
+    throw new CommandError({
+      code: "ambiguous-instance",
+      message: `Several instances in ${orgId} match ${selector}.`,
+      hint: "Name the instance by its instance id instead.",
+      rows: [tenant, ...others].map((match) => [match.name, match.tenantId]),
     });
   }
 
   if (tenant.userCanAccess === false) {
     throw new CommandError({
       code: "instance-forbidden",
-      message: "You do not have access to the selected instance.",
-      hint: "Ask an organization administrator to assign access.",
-    });
-  }
-
-  if (tenant.state === "DEPROVISIONED") {
-    throw new CommandError({
-      code: "instance-not-found",
-      message: "The selected instance has been deprovisioned.",
-      hint: "Select an existing instance with aio commerce instance use.",
-      exit: "not-found",
+      message: `You don't have access to ${tenant.name}.`,
+      hint: "Ask an organization administrator to give you access.",
     });
   }
 
   return tenant;
 };
 
-/** Select an accessible managed instance without ever reusing the saved default. */
-export const selectInstance = async (session: Session, input: Input) => {
-  const orgId = getOrgId();
-
+// Asks which instance to use, among the accessible ones that have a base URL.
+const pickTenant = async (client: CommerceCloudManagerClient, input: Input) => {
   input.require({ instance: undefined });
 
-  const client = createCommerceCloudManagerClient({ auth: session });
+  const { tenants } = await client.listTenants({ ownerId: getOrgId() });
 
-  const { tenants } = await client.listTenants({ ownerId: orgId });
+  const choices = tenants.filter(
+    (tenant) =>
+      tenant.state !== "DEPROVISIONED" &&
+      tenant.userCanAccess !== false &&
+      tenantBaseUrl(tenant) !== undefined
+  );
 
-  const choices = tenants
-    .filter(
-      (tenant) =>
-        tenant.state !== "DEPROVISIONED" &&
-        tenant.userCanAccess !== false &&
-        tenantBaseUrl(tenant) !== undefined
-    )
-    .map((tenant) => ({
-      label: `${tenant.name} (${tenant.code})`,
-      value: tenantBaseUrl(tenant) ?? "",
-    }));
-
-  if (!choices.length) {
+  if (choices.length === 0) {
     throw new CommandError({
       code: "no-selectable-instance",
-      message: "No accessible CCM instances have a base URL yet.",
-      hint: "Use instance list or pass a PaaS base URL explicitly.",
+      message: "No instance you can use has a base URL yet.",
+      next: [{ label: "List the instances", command: listCommand }],
       exit: "not-found",
     });
   }
 
-  const baseUrl = await input.ask(
+  return await input.ask(
     "instance",
     async (io) =>
       await autocomplete({
         ...io,
         message: "Select a Commerce instance",
-        options: choices,
+        options: choices.map((tenant) => ({
+          label: `${tenant.name} (${tenant.code})`,
+          value: tenant,
+        })),
       })
   );
-
-  return {
-    orgId,
-    baseUrl,
-    tenant: await findTenant(client, baseUrl),
-  };
 };
 
-/** Resolve only explicit, global or interactive context, never falling back after a failure. */
-export const resolveInstance = async (
-  explicit: string | undefined,
-  session: Session,
-  input: Input
+// The instance of a Commerce Cloud Manager record, which needs a base URL to be used by one.
+const instanceOf = (tenant: Tenant) => {
+  const baseUrl = tenantBaseUrl(tenant);
+
+  if (baseUrl === undefined) {
+    throw new CommandError({
+      code: "instance-not-ready",
+      message: `${tenant.name} has no base URL yet.`,
+      next: [
+        {
+          label: "Follow it until it is ready",
+          command: [
+            "aio",
+            "commerce",
+            "instance",
+            "get",
+            tenant.tenantId,
+            "--follow",
+          ],
+        },
+      ],
+    });
+  }
+
+  return { orgId: getOrgId(), ...parseInstanceUrl(baseUrl), tenant };
+};
+
+// The saved instance, named on stderr, since the user didn't name it.
+const readSaved = (output: Output) => {
+  const saved = getInstance(process.cwd());
+
+  if (saved !== null) {
+    output.context([
+      ["Instance", `${saved.baseUrl} (${SOURCES[saved.source]})`],
+    ]);
+  }
+
+  return saved;
+};
+
+// An instance with its Commerce Cloud Manager record, which only a SaaS instance has.
+const withTenant = async <I extends { baseUrl: string; type: "saas" | "paas" }>(
+  client: CommerceCloudManagerClient,
+  instance: I
+) => ({
+  ...instance,
+  tenant:
+    instance.type === "saas"
+      ? await findTenant(client, instance.baseUrl)
+      : undefined,
+});
+
+/**
+ * The instance `selector` names: by its base URL, which may be a PaaS instance, else by the name,
+ * tenant id or instance id of a SaaS instance of the organization.
+ *
+ * @param selector - What the user passed as `<instance>`.
+ * @param resolver - The command's session.
+ *
+ * @returns The instance as `use` saves it, with its Commerce Cloud Manager record for SaaS.
+ */
+export const selectInstance = async (
+  selector: string,
+  { session }: Pick<Resolver, "session">
 ) => {
-  const orgId = getOrgId();
+  const client = createCommerceCloudManagerClient({ auth: session });
 
-  const selected =
-    explicit === undefined
-      ? getInstance(process.cwd())
-      : { orgId, ...parseInstanceUrl(explicit) };
-
-  if (selected === null) {
-    return await selectInstance(session, input);
-  }
-
-  let tenant: Tenant | undefined;
-
-  if (selected.type === "saas") {
-    tenant = await findTenant(
-      createCommerceCloudManagerClient({ auth: session }),
-      selected.baseUrl
-    );
-  }
-
-  return { ...selected, tenant };
+  return isBaseUrl(selector)
+    ? await withTenant(client, {
+        orgId: getOrgId(),
+        ...parseInstanceUrl(selector),
+      })
+    : instanceOf(await findTenant(client, selector));
 };
 
-/** Resolve canonical managed identity for commands that require CCM ownership. */
-export const requireTenant = async (
-  target: Awaited<ReturnType<typeof resolveInstance>>,
-  session: Session
-) =>
-  target.tenant ??
-  (await findTenant(
-    createCommerceCloudManagerClient({ auth: session }),
-    target.baseUrl
-  ));
+/**
+ * Asks which instance of the organization to use, on a terminal.
+ *
+ * @param resolver - The command's session and input.
+ *
+ * @throws {CommandError} `missing-input` when no prompt can run.
+ */
+export const askInstance = async ({
+  session,
+  input,
+}: Pick<Resolver, "session" | "input">) =>
+  instanceOf(
+    await pickTenant(createCommerceCloudManagerClient({ auth: session }), input)
+  );
+
+/**
+ * The instance a command acts on: the one `selector` names, else the saved one, which it names on
+ * stderr, else the one the user picks on a terminal.
+ *
+ * @param selector - What the user passed as `<instance>`, if anything.
+ * @param resolver - The command's session, input and output.
+ *
+ * @throws {CommandError} `org-mismatch` if the saved instance belongs to another organization.
+ */
+export const resolveInstance = async (
+  selector: string | undefined,
+  resolver: Resolver
+) => {
+  if (selector !== undefined) {
+    return await selectInstance(selector, resolver);
+  }
+
+  const saved = readSaved(resolver.output);
+
+  return saved === null
+    ? await askInstance(resolver)
+    : await withTenant(
+        createCommerceCloudManagerClient({ auth: resolver.session }),
+        saved
+      );
+};
+
+/**
+ * The Commerce Cloud Manager record of the instance a command acts on, resolved as
+ * {@link resolveInstance} does. A pending instance has no base URL yet, so only its name, tenant
+ * id or instance id names it.
+ *
+ * @param selector - What the user passed as `<instance>`, if anything.
+ * @param resolver - The command's session, input and output.
+ *
+ * @throws {CommandError} `paas-unsupported` for a PaaS instance, before any request.
+ */
+export const resolveTenant = async (
+  selector: string | undefined,
+  resolver: Resolver
+) => {
+  const client = createCommerceCloudManagerClient({ auth: resolver.session });
+
+  if (selector !== undefined && !isBaseUrl(selector)) {
+    return await findTenant(client, selector);
+  }
+
+  const instance =
+    selector === undefined
+      ? readSaved(resolver.output)
+      : parseInstanceUrl(selector);
+
+  if (instance === null) {
+    return await pickTenant(client, resolver.input);
+  }
+
+  if (instance.type === "paas") {
+    throw new CommandError({
+      code: "paas-unsupported",
+      message: `${instance.baseUrl} is a PaaS instance, which Commerce Cloud Manager doesn't manage.`,
+      next: [
+        {
+          label: "Check it",
+          command: ["aio", "commerce", "instance", "doctor", instance.baseUrl],
+        },
+      ],
+    });
+  }
+
+  return await findTenant(client, instance.baseUrl);
+};

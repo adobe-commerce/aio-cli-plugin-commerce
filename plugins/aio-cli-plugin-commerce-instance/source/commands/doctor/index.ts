@@ -13,7 +13,11 @@
 import { Flags } from "@oclif/core";
 
 import { parseChecks, runDoctor } from "#commands/doctor/checks";
-import { InstanceCommand, instanceFlag } from "#lib/instance/command";
+import {
+  InstanceCommand,
+  instanceArgs,
+  instanceFlag,
+} from "#lib/instance/command";
 import { resolveInstance } from "#lib/instance/context/resolve";
 
 /** Report bounded, read-only capability checks without repairs or side effects. */
@@ -21,6 +25,7 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
   static override enableJsonFlag = true;
   static override description =
     "Run read-only checks against supported instance capabilities.";
+  static override args = instanceArgs;
   static override flags = {
     ...instanceFlag,
     checks: Flags.string({
@@ -32,7 +37,11 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
     const { flags, input, output } = this;
     const checks = parseChecks(flags.checks);
 
-    const target = await resolveInstance(flags.instance, this.session, input);
+    const target = await resolveInstance(this.args.instance ?? flags.instance, {
+      session: this.session,
+      input,
+      output,
+    });
 
     const result = await runDoctor(
       { ...target, session: this.session },

@@ -11,18 +11,24 @@
  */
 
 import { CommerceCommand } from "@adobe/aio-cli-lib-commerce";
-import { Flags } from "@oclif/core";
+import { Args, Flags } from "@oclif/core";
 import type { Command } from "@oclif/core";
 
 import { createSession } from "#lib/auth/session";
 import type { Session } from "#lib/auth/session";
 import { mapKyError } from "#lib/commerce-cloud-manager/errors";
 
-/** `--instance`, the base URL of the instance a command acts on. */
-export const instanceFlag = {
-  instance: Flags.string({
-    description: "Instance base URL (not an ID or name)",
+/** `<instance>`, the instance a command acts on. */
+export const instanceArgs = {
+  instance: Args.string({
+    description:
+      "The instance's name, tenant id, instance id or base URL. A PaaS instance takes its base URL.",
   }),
+};
+
+/** `--instance`, the hidden older spelling of `<instance>`, which `missing-input` names. */
+export const instanceFlag = {
+  instance: Flags.string({ hidden: true }),
 };
 
 /** The base of every `aio commerce instance` command. */

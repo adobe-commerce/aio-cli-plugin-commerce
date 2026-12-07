@@ -12,8 +12,12 @@
 
 import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 
-import { InstanceCommand, instanceFlag } from "#lib/instance/command";
-import { resolveInstance, selectInstance } from "#lib/instance/context/resolve";
+import {
+  InstanceCommand,
+  instanceArgs,
+  instanceFlag,
+} from "#lib/instance/command";
+import { askInstance, selectInstance } from "#lib/instance/context/resolve";
 import { setInstance } from "#lib/instance/context/store";
 import { previewTarget } from "#lib/instance/preview";
 
@@ -21,6 +25,7 @@ import { previewTarget } from "#lib/instance/preview";
 export default class Use extends InstanceCommand<typeof Use> {
   static override enableJsonFlag = true;
   static override description = "Select the global Commerce instance base URL";
+  static override args = instanceArgs;
   static override flags = {
     ...instanceFlag,
     ...commerceFlags.dryRun,
@@ -28,11 +33,12 @@ export default class Use extends InstanceCommand<typeof Use> {
 
   override async run() {
     const { flags, input, output } = this;
+    const selector = this.args.instance ?? flags.instance;
 
     const target =
-      flags.instance === undefined
-        ? await selectInstance(this.session, input)
-        : await resolveInstance(flags.instance, this.session, input);
+      selector === undefined
+        ? await askInstance({ session: this.session, input })
+        : await selectInstance(selector, { session: this.session });
 
     if (flags["dry-run"]) {
       return this.preview({

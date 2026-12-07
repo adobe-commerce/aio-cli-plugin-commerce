@@ -14,8 +14,12 @@ import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
-import { InstanceCommand, instanceFlag } from "#lib/instance/command";
-import { requireTenant, resolveInstance } from "#lib/instance/context/resolve";
+import {
+  InstanceCommand,
+  instanceArgs,
+  instanceFlag,
+} from "#lib/instance/command";
+import { resolveTenant } from "#lib/instance/context/resolve";
 import { followTenant, isComplete } from "#lib/instance/lifecycle/wait";
 import { instanceRows } from "#lib/instance/rows";
 
@@ -23,6 +27,7 @@ import { instanceRows } from "#lib/instance/rows";
 export default class Get extends InstanceCommand<typeof Get> {
   static override enableJsonFlag = true;
   static override description = "Get the selected authorized CCM instance";
+  static override args = instanceArgs;
   static override flags = {
     ...instanceFlag,
     ...commerceFlags.follow,
@@ -31,9 +36,11 @@ export default class Get extends InstanceCommand<typeof Get> {
   override async run() {
     const { flags, input, output } = this;
 
-    const target = await resolveInstance(flags.instance, this.session, input);
-
-    const selected = await requireTenant(target, this.session);
+    const selected = await resolveTenant(this.args.instance ?? flags.instance, {
+      session: this.session,
+      input,
+      output,
+    });
 
     const client = createCommerceCloudManagerClient({ auth: this.session });
 
@@ -51,7 +58,6 @@ export default class Get extends InstanceCommand<typeof Get> {
     const followed = await this.follow(
       followTenant(client, instance, {
         operation: "status",
-        baseUrl: target.baseUrl,
       })
     );
 

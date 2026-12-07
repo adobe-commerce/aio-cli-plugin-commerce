@@ -67,12 +67,11 @@ const scenarios: Scenario[] = [
 ];
 
 describe("instance resolution", () => {
-  it("does not manufacture canonical identity from an unmanaged URL", () => {
-    expect(
-      runCli("get", ["--instance", "https://unmanaged.example.com"])
-    ).toMatchObject({
-      code: 3,
-      output: { error: { code: "instance-not-found" } },
+  it("refuses a PaaS instance before any request", () => {
+    expect(runCli("get", ["https://unmanaged.example.com"])).toMatchObject({
+      code: 1,
+      output: { error: { code: "paas-unsupported" } },
+      requests: "",
     });
   });
 
