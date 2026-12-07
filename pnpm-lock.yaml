@@ -149,11 +149,11 @@ importers:
         specifier: workspace:^
         version: link:../../core
       '@adobe/aio-commerce-lib-api':
-        specifier: 1.5.2-alpha-20261204152333
-        version: 1.5.2-alpha-20261204152333(typescript@7.0.2)
+        specifier: ^1.5.2-alpha-20261204160819
+        version: 1.5.2-alpha-20261204160819(typescript@7.0.2)
       '@adobe/aio-commerce-lib-auth':
-        specifier: 1.3.2-alpha-20261204152333
-        version: 1.3.2-alpha-20261204152333(typescript@7.0.2)
+        specifier: ^1.3.2-alpha-20261204160819
+        version: 1.3.2-alpha-20261204160819(typescript@7.0.2)
       '@adobe/aio-lib-core-config':
         specifier: 'catalog:'
         version: 5.0.1
@@ -283,21 +283,17 @@ packages:
     resolution: {integrity: sha512-ImvzNv+66+cIuTdS2Kv5uimHjrOuRMqcHbmhqjZu/97n1dHNV9jOzL5UIwO7ZKlnag5ms/KrjIHlNAlLTESoUQ==, tarball: https://artifactory.corp.adobe.com/artifactory/api/npm/npm-adobe-release/@adobe/aio-cli-plugin-commerce-app/-/@adobe/aio-cli-plugin-commerce-app-0.1.0-alpha-20261207125505.tgz}
     engines: {node: '>=22 <=26'}
 
-  '@adobe/aio-commerce-lib-api@1.5.2-alpha-20261204152333':
-    resolution: {integrity: sha512-vdthVboyW1lEjK1s6/Ip5KYkvfQ5pK41g/CImtBL0HhzBGLWYlSJ0m77ifp9roala48e4EqB1WDGcgqP106nnw==}
+  '@adobe/aio-commerce-lib-api@1.5.2-alpha-20261204160819':
+    resolution: {integrity: sha512-U2be5jVuLX8iSrChrmI7BmDmVRKZAhN3uNFfMyTmD/3FoFrrNj6nIIgYA7Ps1pwV5bA+S6apW85m4SpknYNzlw==}
     engines: {node: '>=22 <=26'}
 
-  '@adobe/aio-commerce-lib-auth@1.3.2-alpha-20261204152333':
-    resolution: {integrity: sha512-srXyx1Ti1Ca6VVkkPsL5QJ36jyXPER8mievF44WMc4tXfaXUPXniBCcl/No022ujOwOnurTzgB/YakT8NWmO6w==}
+  '@adobe/aio-commerce-lib-auth@1.3.2-alpha-20261204160819':
+    resolution: {integrity: sha512-lyD2riZNdQhMC5DWALt6lHHgVjmQa00oHKgqZmJQhsPvqta7YycT0464SEQEo02SrxiAkf0xhBZ8lNpV0OrOXw==}
     engines: {node: '>=22 <=26'}
     hasBin: true
 
-  '@adobe/aio-commerce-lib-core@1.5.0-alpha-20261204152333':
-    resolution: {integrity: sha512-7H6GNlcLZ9yUdv8guGwigfHwgVjF8Rejy8gV4slmW+U8GtgFE9zP7/Fw3HeXDcnlh4ZOsbJ0CbgkSQtbmYmj6Q==, tarball: https://artifactory.corp.adobe.com/artifactory/api/npm/npm-adobe-release/@adobe/aio-commerce-lib-core/-/@adobe/aio-commerce-lib-core-1.5.0-alpha-20261204152333.tgz}
-    engines: {node: '>=22 <=26'}
-
   '@adobe/aio-commerce-lib-core@1.5.0-alpha-20261204160819':
-    resolution: {integrity: sha512-1hJLmtRWxeE3c3/baMRDBj5EVLyVGSkMC7U3vQNLS0RmUeTvh3YjFTlTpb1sjDqAXs4EZqDV1jLBGOCS+oMbzw==, tarball: https://artifactory.corp.adobe.com/artifactory/api/npm/npm-adobe-release/@adobe/aio-commerce-lib-core/-/@adobe/aio-commerce-lib-core-1.5.0-alpha-20261204160819.tgz}
+    resolution: {integrity: sha512-1hJLmtRWxeE3c3/baMRDBj5EVLyVGSkMC7U3vQNLS0RmUeTvh3YjFTlTpb1sjDqAXs4EZqDV1jLBGOCS+oMbzw==}
     engines: {node: '>=22 <=26'}
 
   '@adobe/aio-lib-console@5.8.0':
@@ -4236,10 +4232,10 @@ snapshots:
       - supports-color
       - typescript
 
-  '@adobe/aio-commerce-lib-api@1.5.2-alpha-20261204152333(typescript@7.0.2)':
+  '@adobe/aio-commerce-lib-api@1.5.2-alpha-20261204160819(typescript@7.0.2)':
     dependencies:
-      '@adobe/aio-commerce-lib-auth': 1.3.2-alpha-20261204152333(typescript@7.0.2)
-      '@adobe/aio-commerce-lib-core': 1.5.0-alpha-20261204152333(typescript@7.0.2)
+      '@adobe/aio-commerce-lib-auth': 1.3.2-alpha-20261204160819(typescript@7.0.2)
+      '@adobe/aio-commerce-lib-core': 1.5.0-alpha-20261204160819(typescript@7.0.2)
       ky: 1.14.3
       type-fest: 6.0.3
     transitivePeerDependencies:
@@ -4247,9 +4243,9 @@ snapshots:
       - supports-color
       - typescript
 
-  '@adobe/aio-commerce-lib-auth@1.3.2-alpha-20261204152333(typescript@7.0.2)':
+  '@adobe/aio-commerce-lib-auth@1.3.2-alpha-20261204160819(typescript@7.0.2)':
     dependencies:
-      '@adobe/aio-commerce-lib-core': 1.5.0-alpha-20261204152333(typescript@7.0.2)
+      '@adobe/aio-commerce-lib-core': 1.5.0-alpha-20261204160819(typescript@7.0.2)
       '@adobe/aio-lib-core-auth': 1.2.0
       '@adobe/aio-lib-core-config': 5.0.1
       '@adobe/aio-lib-ims': 8.1.2
@@ -4264,15 +4260,6 @@ snapshots:
     transitivePeerDependencies:
       - encoding
       - supports-color
-      - typescript
-
-  '@adobe/aio-commerce-lib-core@1.5.0-alpha-20261204152333(typescript@7.0.2)':
-    dependencies:
-      ansis: 4.5.0
-      camelcase: 10.0.0
-      type-fest: 6.0.3
-      valibot: 1.5.0(typescript@7.0.2)
-    transitivePeerDependencies:
       - typescript
 
   '@adobe/aio-commerce-lib-core@1.5.0-alpha-20261204160819(typescript@7.0.2)':
