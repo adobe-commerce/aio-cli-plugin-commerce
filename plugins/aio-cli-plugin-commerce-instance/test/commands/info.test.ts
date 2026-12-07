@@ -46,7 +46,7 @@ const scenarios: Scenario[] = [
           baseUrl: "https://na1.api.commerce.adobe.com/tenant-code",
           adminUrl: "https://na1.admin.commerce.adobe.com/tenant-code",
           graphqlUrl: "https://na1.api.commerce.adobe.com/tenant-code/graphql",
-          restUrl: "https://na1.api.commerce.adobe.com/tenant-code",
+          apiUrl: "https://na1.api.commerce.adobe.com/tenant-code",
           aliases: ["live"],
           selected: true,
           selection: "global",
@@ -57,6 +57,84 @@ const scenarios: Scenario[] = [
 ];
 
 describe("info command", () => {
+  it.each([
+    {
+      name: "the URLs Commerce Cloud Manager sends for a ready instance, over its cell code",
+      selector: "https://na1.api.commerce.adobe.com/tenant-code",
+      record: { ...tenant, cellCode: "na1-retired" },
+      urls: {
+        baseUrl: "https://na1.api.commerce.adobe.com/tenant-code",
+        adminUrl: "https://na1.admin.commerce.adobe.com/tenant-code",
+        graphqlUrl: "https://na1.api.commerce.adobe.com/tenant-code/graphql",
+        apiUrl: "https://na1.api.commerce.adobe.com/tenant-code",
+      },
+    },
+    {
+      name: "the Optimizer Studio and catalog URLs of a pending optimizer instance, built from its cell code",
+      selector: "https://na1-sandbox.api.commerce.adobe.com/optimizer-code",
+      record: {
+        ...tenant,
+        code: "optimizer-code",
+        cellCode: "na1-sandbox",
+        product: "COMMERCE_OPTIMIZER",
+        state: "IN_PROGRESS",
+        serviceURLs: {},
+      },
+      urls: {
+        baseUrl: "https://na1-sandbox.api.commerce.adobe.com/optimizer-code",
+        adminUrl:
+          "https://experience.adobe.com/#/@org%40AdobeOrg/in:optimizer-code/commerce-optimizer-studio",
+        graphqlUrl:
+          "https://na1-sandbox.api.commerce.adobe.com/optimizer-code/graphql",
+        apiUrl:
+          "https://na1-sandbox.api.commerce.adobe.com/optimizer-code/v1/catalog",
+      },
+    },
+    {
+      name: "the Optimizer Studio and catalog URLs Commerce Cloud Manager sends for a ready optimizer instance",
+      selector: "https://na1.api.commerce.adobe.com/optimizer-code",
+      record: {
+        ...tenant,
+        code: "optimizer-code",
+        cellCode: null,
+        product: "COMMERCE_OPTIMIZER",
+        serviceURLs: {
+          graphQL: "https://na1.api.commerce.adobe.com/optimizer-code/graphql",
+          catalog:
+            "https://na1.api.commerce.adobe.com/optimizer-code/v1/catalog",
+          commerceOptimizerStudio:
+            "https://experience.adobe.com/#/@org@AdobeOrg/in:optimizer-code/commerce-optimizer-studio",
+        },
+      },
+      urls: {
+        baseUrl: "https://na1.api.commerce.adobe.com/optimizer-code",
+        adminUrl:
+          "https://experience.adobe.com/#/@org@AdobeOrg/in:optimizer-code/commerce-optimizer-studio",
+        graphqlUrl: "https://na1.api.commerce.adobe.com/optimizer-code/graphql",
+        apiUrl: "https://na1.api.commerce.adobe.com/optimizer-code/v1/catalog",
+      },
+    },
+  ])("shows $name", ({ selector, record, urls }) => {
+    expect(
+      runCli("info", [selector], {
+        routes: [
+          {
+            method: "get",
+            url: "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org",
+            responses: [
+              { status: 200, text: JSON.stringify({ tenants: [record] }) },
+            ],
+          },
+          {
+            method: "get",
+            url: "https://ccm.api.commerce.adobe.com/api/v1/tenants/:id/owner/:org",
+            responses: [{ status: 200, text: JSON.stringify(record) }],
+          },
+        ],
+      })
+    ).toMatchObject({ code: 0, output: { instance: urls } });
+  });
+
   it("reads pending status once successfully without follow", () => {
     expect(runCli("info", target, { scenario: "pending" })).toMatchObject({
       code: 0,

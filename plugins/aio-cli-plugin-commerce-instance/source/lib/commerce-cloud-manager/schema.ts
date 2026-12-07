@@ -27,7 +27,8 @@ export const tenantSchema = looseObject({
   ownerId: string(),
   name: string(),
   code: string(),
-  cellCode: string(),
+  // CCM has no cell code for some old instances.
+  cellCode: nullish(string()),
   state: string(),
   product: picklist([
     "COMMERCE_AS_A_CLOUD_SERVICE",
@@ -41,6 +42,16 @@ export const tenantSchema = looseObject({
   userCanAccess: optional(boolean()),
   userCanAdminister: optional(boolean()),
   projectCode: nullish(string()),
+  // CCM sends no service URLs until the instance is ready.
+  serviceURLs: optional(
+    looseObject({
+      rest: optional(string()),
+      graphQL: optional(string()),
+      admin: optional(string()),
+      catalog: optional(string()),
+      commerceOptimizerStudio: optional(string()),
+    })
+  ),
 });
 
 const creditSchema = looseObject({

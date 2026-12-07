@@ -27,7 +27,7 @@ export const instanceRows = (tenant: Tenant) => {
     ["ID", tenant.tenantId],
     ["State", wordOf(tenant.state)],
     ["Product", productWord(tenant.product)],
-    ["Base URL", instanceUrls(tenant).baseUrl],
+    ["Base URL", instanceUrls(tenant).baseUrl ?? "none"],
   ];
 
   return rows;

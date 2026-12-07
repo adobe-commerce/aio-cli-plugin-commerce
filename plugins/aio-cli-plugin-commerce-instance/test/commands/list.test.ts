@@ -108,6 +108,37 @@ describe("list command", () => {
     });
   });
 
+  it("lists an instance that has neither a cell code nor URLs, without a base URL", () => {
+    expect(
+      runCli("list", [], {
+        routes: [
+          {
+            method: "get",
+            url: listing,
+            responses: [
+              {
+                status: 200,
+                text: JSON.stringify({
+                  tenants: [
+                    {
+                      ...tenant,
+                      cellCode: null,
+                      state: "ERROR",
+                      serviceURLs: {},
+                    },
+                  ],
+                }),
+              },
+            ],
+          },
+        ],
+      })
+    ).toMatchObject({
+      code: 0,
+      output: { instances: [{ tenantId: tenant.tenantId, baseUrl: null }] },
+    });
+  });
+
   it("uses public owner-scoped listing and gives pending instances the base URL of their cell", () => {
     const result = runCli("list", [], {
       routes: [

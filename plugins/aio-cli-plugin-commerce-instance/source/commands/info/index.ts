@@ -28,7 +28,7 @@ import type { Tenant } from "#lib/commerce-cloud-manager/types";
 // Every fact about the instance: Commerce Cloud Manager's record, and how this computer names and
 // selects it.
 const factsOf = (tenant: Tenant) => {
-  const { baseUrl, adminUrl, graphqlUrl, restUrl } = instanceUrls(tenant);
+  const { baseUrl, adminUrl, graphqlUrl, apiUrl } = instanceUrls(tenant);
   const saved = readSavedInstance(process.cwd());
 
   const selection =
@@ -46,7 +46,7 @@ const factsOf = (tenant: Tenant) => {
     baseUrl,
     adminUrl,
     graphqlUrl,
-    restUrl,
+    apiUrl,
     aliases: [...readAliases()].flatMap(([name, aliased]) =>
       aliased === baseUrl ? [name] : []
     ),
@@ -82,11 +82,14 @@ export default class Info extends InstanceCommand<typeof Info> {
   override async run() {
     const { flags, input, output } = this;
 
-    const { tenant: selected } = await resolveTenant(this.args.instance, {
-      session: this.session,
-      input,
-      output,
-    });
+    const { tenant: selected, baseUrl } = await resolveTenant(
+      this.args.instance,
+      {
+        session: this.session,
+        input,
+        output,
+      }
+    );
 
     const client = createCommerceCloudManagerClient({ auth: this.session });
 
@@ -110,10 +113,10 @@ export default class Info extends InstanceCommand<typeof Info> {
       ["Product", instance.product],
       ["Environment", instance.environment],
       ["Region", instance.region],
-      ["Base URL", instance.baseUrl],
+      ["Base URL", instance.baseUrl ?? "none"],
       ["Admin URL", instance.adminUrl ?? "none"],
-      ["GraphQL URL", instance.graphqlUrl],
-      ["REST URL", instance.restUrl],
+      ["GraphQL URL", instance.graphqlUrl ?? "none"],
+      ["API URL", instance.apiUrl ?? "none"],
       [
         "Aliases",
         instance.aliases.length === 0 ? "none" : instance.aliases.join(", "),
@@ -133,12 +136,7 @@ export default class Info extends InstanceCommand<typeof Info> {
         output.log.info(nextStep(`${label}.`, command));
       } else if (instance.state === "ready" && instance.product === "accs") {
         output.log.info(
-          nextStep("Open its Admin.", [
-            "commerce",
-            "instance",
-            "open",
-            instance.baseUrl,
-          ])
+          nextStep("Open its Admin.", ["commerce", "instance", "open", baseUrl])
         );
       }
     }

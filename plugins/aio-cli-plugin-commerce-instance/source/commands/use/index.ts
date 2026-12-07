@@ -77,7 +77,7 @@ export default class Use extends InstanceCommand<typeof Use> {
       });
     }
 
-    const { outcome, instance, previous } = setInstance(target.baseUrl);
+    const { outcome, instance, previous } = setInstance(target);
 
     if (flags.alias !== undefined) {
       saveAlias(flags.alias, instance.baseUrl);

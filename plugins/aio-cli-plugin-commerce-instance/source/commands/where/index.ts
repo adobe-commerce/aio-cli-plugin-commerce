@@ -16,7 +16,6 @@ import * as v from "valibot";
 
 import { InstanceCommand } from "#lib/instance/command";
 import { readSavedInstance } from "#lib/instance/context/store";
-import { deriveEndpoints } from "#lib/instance/context/url";
 import { nextStep } from "#lib/instance/next";
 
 /** Inspect global selection without authentication or network access. */
@@ -42,18 +41,11 @@ export default class Where extends InstanceCommand<typeof Where> {
       instance?.orgId === orgId ? "selected" : "org-mismatch";
 
     const status = instance === null ? "not-selected" : selectedStatus;
-    const endpoints = instance ? deriveEndpoints(instance.baseUrl) : null;
 
     this.output.rows([
       ["Organization", orgId ?? "none"],
       ["Instance", instance?.baseUrl ?? "none"],
       ["Status", status],
-      ...(endpoints === null
-        ? []
-        : ([
-            ["REST", endpoints.rest],
-            ["GraphQL", endpoints.graphQL],
-          ] as const)),
     ]);
 
     if (orgId === null) {
@@ -70,6 +62,6 @@ export default class Where extends InstanceCommand<typeof Where> {
       );
     }
 
-    return { orgId, instance, status, endpoints };
+    return { orgId, instance, status };
   }
 }

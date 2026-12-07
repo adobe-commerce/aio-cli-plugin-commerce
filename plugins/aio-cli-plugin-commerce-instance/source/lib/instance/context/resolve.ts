@@ -80,12 +80,16 @@ const pickTenant = async (client: CommerceCloudManagerClient, input: Input) => {
   const orgId = getOrgId();
   const { tenants } = await client.listTenants({ ownerId: orgId });
 
-  const choices = tenants
-    .filter(
-      (tenant) =>
-        tenant.state !== "DEPROVISIONED" && tenant.userCanAccess !== false
-    )
-    .map((tenant) => ({ tenant, baseUrl: instanceUrls(tenant).baseUrl }));
+  // An instance without a base URL can't be named, so it can't be picked either.
+  const choices = tenants.flatMap((tenant) => {
+    const { baseUrl } = instanceUrls(tenant);
+
+    return tenant.state === "DEPROVISIONED" ||
+      tenant.userCanAccess === false ||
+      baseUrl === null
+      ? []
+      : [{ tenant, baseUrl }];
+  });
 
   if (choices.length === 0) {
     throw new CommandError({
@@ -124,16 +128,13 @@ const readSaved = (output: Output) => {
 };
 
 // An instance with its Commerce Cloud Manager record, which only a SaaS instance has.
-const withTenant = async <I extends { baseUrl: string; type: "saas" | "paas" }>(
+const withTenant = async (
   client: CommerceCloudManagerClient,
-  instance: I
-) => ({
-  ...instance,
-  tenant:
-    instance.type === "saas"
-      ? await findTenant(client, instance.baseUrl)
-      : undefined,
-});
+  instance: { orgId: string } & ReturnType<typeof parseInstanceUrl>
+) =>
+  instance.type === "saas"
+    ? { ...instance, tenant: await findTenant(client, instance.baseUrl) }
+    : { ...instance, tenant: undefined };
 
 /**
  * The instance `selector` names by its base URL or its alias. A base URL may be a PaaS instance's.
@@ -205,7 +206,8 @@ export const resolveInstance = async (
  * @param selector - What the user passed as `<instance>`, if anything.
  * @param resolver - The command's session, input and output.
  *
- * @returns The record and the key in {@link SOURCES} of where it came from.
+ * @returns The record, the base URL it was found by and the key in {@link SOURCES} of where it
+ * came from.
  *
  * @throws {CommandError} `paas-unsupported` for a PaaS instance, before any request.
  */
@@ -224,9 +226,9 @@ export const resolveTenant = async (
         };
 
   if (instance === null) {
-    const { tenant } = await pickTenant(client, resolver.input);
+    const { tenant, baseUrl } = await pickTenant(client, resolver.input);
 
-    return { tenant, source: "prompt" as const };
+    return { tenant, baseUrl, source: "prompt" as const };
   }
 
   if (instance.type === "paas") {
@@ -244,6 +246,7 @@ export const resolveTenant = async (
 
   return {
     tenant: await findTenant(client, instance.baseUrl),
+    baseUrl: instance.baseUrl,
     source: instance.source,
   };
 };

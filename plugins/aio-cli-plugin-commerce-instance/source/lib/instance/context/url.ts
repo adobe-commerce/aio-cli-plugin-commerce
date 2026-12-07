@@ -11,19 +11,17 @@
  */
 
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
-import * as v from "valibot";
+import { getCliEnv } from "@adobe/aio-lib-env";
 
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
 
 const saasDomain = "api.commerce.adobe.com";
 
-// A region is two letters and a number, such as `na1`, so CCM's own `ccm` and `ccm-stage` hosts
-// don't match. Production has no suffix.
-const saasHost =
-  /^(?<region>[a-z]{2}\d+)(?:-(?<environment>qa|stage|sandbox))?\.api\.commerce\.adobe\.com$/u;
+// CCM names each host after a cell code, which is free text, such as `na1` or `eu1-production`.
+const saasHost = /^[\da-z-]+\.api\.commerce\.adobe\.com$/u;
 
 const tenantPath = /^\/(?<tenantId>[\dA-Za-z-]+)$/u;
-const saasUrlExample = "https://<region>.api.commerce.adobe.com/<tenant-id>";
+const saasUrlExample = "https://na1.api.commerce.adobe.com/<tenant-id>";
 const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /** Validate an instance root while preserving tenant prefixes and path case. */
@@ -76,18 +74,10 @@ export const normalizeBaseUrl = (value: string) => {
   return url.href.replace(/\/+$/u, "");
 };
 
-/** The environment of a SaaS instance, read from its host. */
-export const saasEnvironmentSchema = v.picklist([
-  "prod",
-  "qa",
-  "stage",
-  "sandbox",
-]);
-
 /**
  * Validate an instance base URL and read what it says about the instance. A host under
- * `api.commerce.adobe.com` is SaaS and must name a region and a tenant id; any other host is PaaS,
- * and a PaaS result has no tenant, region or environment.
+ * `api.commerce.adobe.com` is SaaS and must be a single name in front of it, with a tenant id as
+ * the path; any other host is PaaS, and a PaaS result has no tenant id.
  *
  * @param value - The base URL, as the user or the saved context gives it.
  */
@@ -99,13 +89,11 @@ export const parseInstanceUrl = (value: string) => {
     return { baseUrl, type: "paas" as const };
   }
 
-  const host = saasHost.exec(hostname)?.groups;
-
-  if (host?.region === undefined) {
+  if (!saasHost.test(hostname)) {
     throw new CommandError({
       code: "invalid-saas-host",
       message: `${hostname} is not a Commerce SaaS API host.`,
-      hint: `Use ${saasUrlExample}, or <region>-qa, <region>-stage or <region>-sandbox in place of <region> outside production.`,
+      hint: `Use the base URL aio commerce instance list shows, such as ${saasUrlExample}.`,
       exit: "usage",
     });
   }
@@ -121,38 +109,54 @@ export const parseInstanceUrl = (value: string) => {
     });
   }
 
-  return {
-    baseUrl,
-    type: "saas" as const,
-    tenantId,
-    region: host.region,
-    environment: v.parse(saasEnvironmentSchema, host.environment ?? "prod"),
-  };
+  return { baseUrl, type: "saas" as const, tenantId };
 };
 
-/** Derive conventional endpoints without claiming remote capability verification. */
-export const deriveEndpoints = (baseUrl: string) => ({
-  rest: `${baseUrl}${parseInstanceUrl(baseUrl).type === "saas" ? "/V1" : "/rest/all/V1"}`,
-  graphQL: `${baseUrl}/graphql`,
-});
+/** The Experience Cloud host of the aio CLI's environment. */
+export const experienceHost = () =>
+  getCliEnv() === "stage"
+    ? "experience-stage.adobe.com"
+    : "experience.adobe.com";
 
 /**
- * The URLs of an instance, built from its cell code and code as Commerce Cloud Manager builds
- * them, so an instance has them from its creation, before it is ready. Only Adobe Commerce as a
- * Cloud Service has an Admin.
+ * The URLs of an instance: the ones Commerce Cloud Manager sends once the instance is ready, else
+ * the ones it will send, built from the cell code as it builds them. A URL is `null` when the
+ * instance has neither. The Admin of an Adobe Commerce Optimizer or catalog instance is its
+ * Optimizer Studio, and its API URL is its catalog.
  *
  * @param tenant - The instance's Commerce Cloud Manager record.
  */
 export const instanceUrls = (tenant: Tenant) => {
-  const baseUrl = `https://${tenant.cellCode}.${saasDomain}/${tenant.code}`;
-  const accs = tenant.product === "COMMERCE_AS_A_CLOUD_SERVICE";
+  const sent = tenant.serviceURLs ?? {};
+  const { cellCode, code } = tenant;
+
+  const cellUrl = (host: string) =>
+    cellCode === null || cellCode === undefined
+      ? null
+      : `https://${cellCode}.${host}/${code}`;
+
+  // Every product has a GraphQL URL, which is the base URL followed by /graphql.
+  const baseUrl =
+    sent.graphQL?.replace(/\/graphql$/u, "") ?? cellUrl(saasDomain);
+
+  const graphqlUrl =
+    sent.graphQL ?? (baseUrl === null ? null : `${baseUrl}/graphql`);
+
+  if (tenant.product === "COMMERCE_AS_A_CLOUD_SERVICE") {
+    return {
+      baseUrl,
+      adminUrl: sent.admin ?? cellUrl("admin.commerce.adobe.com"),
+      graphqlUrl,
+      apiUrl: sent.rest ?? baseUrl,
+    };
+  }
 
   return {
     baseUrl,
-    adminUrl: accs
-      ? `https://${tenant.cellCode}.admin.commerce.adobe.com/${tenant.code}`
-      : null,
-    graphqlUrl: `${baseUrl}/graphql`,
-    restUrl: accs ? baseUrl : `${baseUrl}/v1/catalog`,
+    adminUrl:
+      sent.commerceOptimizerStudio ??
+      `https://${experienceHost()}/#/@${encodeURIComponent(tenant.ownerId)}/in:${encodeURIComponent(code)}/commerce-optimizer-studio`,
+    graphqlUrl,
+    apiUrl: sent.catalog ?? (baseUrl === null ? null : `${baseUrl}/v1/catalog`),
   };
 };

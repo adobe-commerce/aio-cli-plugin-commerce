@@ -27,11 +27,11 @@ import { runHook } from "#test/fixtures/hook.test-utils";
 
 const instance = {
   orgId: "org@AdobeOrg",
-  baseUrl: "https://na1-sandbox.api.commerce.adobe.com/bound",
+  baseUrl: "https://na1.api.commerce.adobe.com/tenant-code",
   type: "saas",
-  tenantId: "bound",
-  region: "na1",
-  environment: "sandbox",
+  tenantId: "tenant-code",
+  region: "na",
+  environment: "production",
 };
 
 describe("commerce:instance:bind", () => {
@@ -47,13 +47,13 @@ describe("commerce:instance:bind", () => {
     rmSync(root, { recursive: true });
   });
 
-  it("binds the instance in the root's .aio as use saves it, keeping the rest of the file", () => {
+  it("binds the instance in the root's .aio as use saves it, with its region and environment from Commerce Cloud Manager, keeping the rest of the file", () => {
     writeFileSync(file, JSON.stringify({ project: { name: "app" } }));
 
     expect(
       runHook("commerce:instance:bind", {
         root,
-        baseUrl: "https://na1-sandbox.api.commerce.adobe.com/bound/",
+        baseUrl: "https://na1.api.commerce.adobe.com/tenant-code/",
       })
     ).toStrictEqual({ results: [instance], errors: [] });
 

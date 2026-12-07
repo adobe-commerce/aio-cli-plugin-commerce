@@ -21,10 +21,10 @@ import config from "@adobe/aio-lib-core-config";
 import * as v from "valibot";
 
 import { getOrgId } from "#lib/auth/session";
-import {
-  parseInstanceUrl,
-  saasEnvironmentSchema,
-} from "#lib/instance/context/url";
+import { wordOf } from "#lib/commerce-cloud-manager/words";
+import { parseInstanceUrl } from "#lib/instance/context/url";
+
+import type { Tenant } from "#lib/commerce-cloud-manager/types";
 
 // The key of the saved instance in aio's config, global or in a project's `.aio`.
 const INSTANCE_KEY = "commerce.instance";
@@ -38,7 +38,7 @@ const savedSchema = v.variant("type", [
     type: v.literal("saas"),
     tenantId: v.string(),
     region: v.string(),
-    environment: saasEnvironmentSchema,
+    environment: v.string(),
   }),
   v.object({
     orgId: orgIdSchema,
@@ -46,6 +46,30 @@ const savedSchema = v.variant("type", [
     type: v.literal("paas"),
   }),
 ]);
+
+/** An instance `use` or the bind hook saves, with its Commerce Cloud Manager record when it is SaaS. */
+type Selected = { orgId: string; baseUrl: string } & (
+  | { type: "paas" }
+  | { type: "saas"; tenantId: string; tenant: Tenant }
+);
+
+// The entry aio's config holds for an instance. A SaaS instance's region and environment come from
+// its record.
+const entryOf = (selected: Selected) => {
+  const entry: v.InferOutput<typeof savedSchema> =
+    selected.type === "paas"
+      ? { orgId: selected.orgId, baseUrl: selected.baseUrl, type: "paas" }
+      : {
+          orgId: selected.orgId,
+          baseUrl: selected.baseUrl,
+          type: "saas",
+          tenantId: selected.tenantId,
+          region: wordOf(selected.tenant.region),
+          environment: wordOf(selected.tenant.type),
+        };
+
+  return entry;
+};
 
 /**
  * The instance saved for the app project at `root`: the one its `.aio` binds, else the global
@@ -87,12 +111,10 @@ export const readSavedInstance = (root: string) => {
     });
   }
 
-  // The URL decides the other fields, so they are read from it again rather than trusted.
-  return {
-    orgId: parsed.output.orgId,
-    ...parseInstanceUrl(parsed.output.baseUrl),
-    source: saved.source,
-  };
+  // A saved URL that is not an instance's fails as it would when the user types it.
+  parseInstanceUrl(parsed.output.baseUrl);
+
+  return { ...parsed.output, source: saved.source };
 };
 
 /**
@@ -123,15 +145,16 @@ export const getInstance = (root: string) => {
 };
 
 /**
- * Saves the instance at `baseUrl` as the global selection, with what its URL says about it. The
- * global selection that was there before is kept when it is the same instance.
+ * Saves an instance as the global selection. The global selection that was there before is kept
+ * when it is the same instance.
  *
- * @param baseUrl - The instance's base URL.
+ * @param selected - The instance, with its Commerce Cloud Manager record when it is SaaS.
  *
- * @returns Whether it changed, the instance and the global selection before, if it was valid.
+ * @returns Whether it changed, the instance as saved and the global selection before, if it was
+ * valid.
  */
-export const setInstance = (baseUrl: string) => {
-  const instance = { orgId: getOrgId(), ...parseInstanceUrl(baseUrl) };
+export const setInstance = (selected: Selected) => {
+  const instance = entryOf(selected);
   const saved = v.safeParse(savedSchema, config.get(INSTANCE_KEY, "global"));
   const previous = saved.success ? saved.output : null;
 
@@ -158,21 +181,17 @@ export const clearInstance = (source: "local" | "global") => {
 };
 
 /**
- * Binds the instance at `baseUrl` to the `.aio` at `root`, with the entry {@link setInstance} saves
- * globally.
+ * Binds an instance to the `.aio` at `root`, with the entry {@link setInstance} saves globally.
  *
  * @param root - The folder whose `.aio` to write.
- * @param baseUrl - The instance's base URL.
+ * @param selected - The instance, with its Commerce Cloud Manager record when it is SaaS.
  *
  * @returns The instance as bound.
  *
  * @throws {CommandError} `invalid-project-file` if the `.aio` has content aio can't parse.
  */
-export const bindInstance = async (root: string, baseUrl: string) => {
-  const instance: v.InferOutput<typeof savedSchema> = {
-    orgId: getOrgId(),
-    ...parseInstanceUrl(baseUrl),
-  };
+export const bindInstance = async (root: string, selected: Selected) => {
+  const instance = entryOf(selected);
 
   await writeAioConfig(root, INSTANCE_KEY, instance);
 

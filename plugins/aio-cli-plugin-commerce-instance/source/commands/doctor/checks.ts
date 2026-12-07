@@ -48,10 +48,7 @@ const capability = (name: CheckName, { tenant }: Target) => {
     return unsupported(name, `The instance is ${wordOf(tenant.state)}.`);
   }
 
-  if (
-    (tenant.product === "COMMERCE_OPTIMIZER" && name === "rest") ||
-    (name === "admin" && instanceUrls(tenant).adminUrl === null)
-  ) {
+  if (name !== "graphql" && tenant.product !== "COMMERCE_AS_A_CLOUD_SERVICE") {
     return unsupported(name, "This product does not expose this capability.");
   }
 

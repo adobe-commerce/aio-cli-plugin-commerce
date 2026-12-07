@@ -172,13 +172,15 @@ export default class Create extends InstanceCommand<typeof Create> {
       output.log.info(again);
     }
 
-    if (!followed.timedOut) {
+    const { baseUrl } = instanceUrls(followed.state);
+
+    if (!followed.timedOut && baseUrl !== null) {
       output.log.info(
         nextStep("Select it for the commands that follow.", [
           "commerce",
           "instance",
           "use",
-          instanceUrls(followed.state).baseUrl,
+          baseUrl,
         ])
       );
     }

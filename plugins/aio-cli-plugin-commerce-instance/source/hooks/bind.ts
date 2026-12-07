@@ -10,6 +10,10 @@
  * governing permissions and limitations under the License.
  */
 
+import { readToken } from "@adobe/aio-cli-lib-commerce";
+
+import { createSession } from "#lib/auth/session";
+import { selectInstance } from "#lib/instance/context/resolve";
 import { bindInstance, unbindInstance } from "#lib/instance/context/store";
 
 /** What a plugin passes to the `commerce:instance:bind` hook. */
@@ -23,8 +27,9 @@ export interface InstanceBindOptions {
 /**
  * The `commerce:instance:bind` hook, which other plugins run to bind an instance to the `.aio` at
  * `root`, as `aio commerce instance use` saves it in aio's global config, or to clear that binding.
- * The organization is the one aio is logged in to. Clearing leaves a `.aio` that binds nothing as
- * it is.
+ * The organization is the one aio is logged in to. A SaaS instance is looked up in Commerce Cloud
+ * Manager with aio's login, which the hook never starts, for its region and environment. Clearing
+ * leaves a `.aio` that binds nothing as it is.
  *
  * @param options - The root and the base URL.
  *
@@ -33,6 +38,10 @@ export interface InstanceBindOptions {
  * @throws {CommandError} `invalid-instance-url`, `invalid-saas-host` or `invalid-saas-tenant` if
  * the base URL is not an instance's.
  * @throws {CommandError} `org-required` if aio has no organization selected.
+ * @throws {CommandError} `not-logged-in` if aio has no usable login for a SaaS instance.
+ * @throws {CommandError} `instance-not-found` or `instance-forbidden` if the organization has no
+ * SaaS instance at the base URL that the user can access, or a `ccm-` code if Commerce Cloud
+ * Manager fails.
  * @throws {CommandError} `invalid-project-file` if the `.aio` at `root` has content aio can't
  * parse, which it would replace.
  */
@@ -43,5 +52,10 @@ export default async function bind({ root, baseUrl }: InstanceBindOptions) {
     return null;
   }
 
-  return await bindInstance(root, baseUrl);
+  const session = createSession({
+    readToken: async () =>
+      await readToken({ stderr: process.stderr, interactive: false }),
+  });
+
+  return await bindInstance(root, await selectInstance(baseUrl, { session }));
 }

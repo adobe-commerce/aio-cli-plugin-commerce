@@ -73,8 +73,6 @@ describe("commerce:instance:resolve", () => {
           baseUrl: "https://eu1-stage.api.commerce.adobe.com/picked",
           type: "saas",
           tenantId: "picked",
-          region: "eu1",
-          environment: "stage",
           source: "selector",
         },
       ],

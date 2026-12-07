@@ -155,8 +155,8 @@ describe("saved instance", () => {
     baseUrl: "https://na1.api.commerce.adobe.com/tenant-code",
     type: "saas",
     tenantId: "tenant-code",
-    region: "na1",
-    environment: "prod",
+    region: "na",
+    environment: "production",
   };
 
   it.each([

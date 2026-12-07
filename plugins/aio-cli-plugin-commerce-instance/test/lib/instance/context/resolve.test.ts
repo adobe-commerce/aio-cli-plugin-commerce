@@ -110,7 +110,11 @@ describe("instance resolution", () => {
   );
 
   it("does not fall back when a stored default belongs to another org", () => {
-    setInstance("https://store.example.com");
+    setInstance({
+      orgId: "org@AdobeOrg",
+      baseUrl: "https://store.example.com",
+      type: "paas",
+    });
 
     config.set("console.org.code", "another@AdobeOrg");
 

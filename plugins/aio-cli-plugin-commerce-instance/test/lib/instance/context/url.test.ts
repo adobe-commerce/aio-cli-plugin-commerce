@@ -41,38 +41,22 @@ describe("instance URL parsing", () => {
         baseUrl: "https://na1.api.commerce.adobe.com/AbC123",
         type: "saas",
         tenantId: "AbC123",
-        region: "na1",
-        environment: "prod",
       },
     },
     {
-      value: "https://na1-qa.api.commerce.adobe.com/tenant-1",
+      value: "https://eu1-production.api.commerce.adobe.com/tenant-1",
       expected: {
-        baseUrl: "https://na1-qa.api.commerce.adobe.com/tenant-1",
+        baseUrl: "https://eu1-production.api.commerce.adobe.com/tenant-1",
         type: "saas",
         tenantId: "tenant-1",
-        region: "na1",
-        environment: "qa",
       },
     },
     {
-      value: "https://eu1-stage.api.commerce.adobe.com/tenant-1",
+      value: "https://na2-azure-sandbox.api.commerce.adobe.com/tenant-1/",
       expected: {
-        baseUrl: "https://eu1-stage.api.commerce.adobe.com/tenant-1",
+        baseUrl: "https://na2-azure-sandbox.api.commerce.adobe.com/tenant-1",
         type: "saas",
         tenantId: "tenant-1",
-        region: "eu1",
-        environment: "stage",
-      },
-    },
-    {
-      value: "https://na1-sandbox.api.commerce.adobe.com/tenant-1/",
-      expected: {
-        baseUrl: "https://na1-sandbox.api.commerce.adobe.com/tenant-1",
-        type: "saas",
-        tenantId: "tenant-1",
-        region: "na1",
-        environment: "sandbox",
       },
     },
     {
@@ -95,9 +79,6 @@ describe("instance URL parsing", () => {
 
   it.each([
     ["https://api.commerce.adobe.com/tenant-1", "invalid-saas-host"],
-    ["https://ccm.api.commerce.adobe.com/tenant-1", "invalid-saas-host"],
-    ["https://ccm-stage.api.commerce.adobe.com/tenant-1", "invalid-saas-host"],
-    ["https://na1-dev.api.commerce.adobe.com/tenant-1", "invalid-saas-host"],
     ["https://shop.na1.api.commerce.adobe.com/tenant-1", "invalid-saas-host"],
     ["https://na1.api.commerce.adobe.com", "invalid-saas-tenant"],
     ["https://na1.api.commerce.adobe.com/", "invalid-saas-tenant"],

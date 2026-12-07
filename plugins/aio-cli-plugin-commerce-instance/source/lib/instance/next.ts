@@ -28,20 +28,23 @@ export const nextStep = (label: string, command: readonly string[]) =>
 
 /**
  * The next step that follows an instance until it is ready or gone: `info --follow` by its base
- * URL.
+ * URL, or `list` for an instance without one, which no command can name.
  *
  * @param tenant - The instance as CCM returned it.
  * @param until - The state the step waits for.
  *
  * @returns What the step does and its words after `aio`.
  */
-export const followStep = (tenant: Tenant, until: "ready" | "gone") => ({
-  label: `Follow it until it is ${until}`,
-  command: [
-    "commerce",
-    "instance",
-    "info",
-    instanceUrls(tenant).baseUrl,
-    "--follow",
-  ],
-});
+export const followStep = (tenant: Tenant, until: "ready" | "gone") => {
+  const { baseUrl } = instanceUrls(tenant);
+
+  return baseUrl === null
+    ? {
+        label: "See its state in the instance list",
+        command: ["commerce", "instance", "list"],
+      }
+    : {
+        label: `Follow it until it is ${until}`,
+        command: ["commerce", "instance", "info", baseUrl, "--follow"],
+      };
+};

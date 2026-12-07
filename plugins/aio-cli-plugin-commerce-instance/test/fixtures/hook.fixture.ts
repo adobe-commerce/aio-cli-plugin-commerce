@@ -14,11 +14,17 @@ import { fileURLToPath } from "node:url";
 
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import { Config } from "@oclif/core";
+import { setupServer } from "msw/node";
 import * as v from "valibot";
 
 import pjson from "#package.json" with { type: "json" };
+import { commerceCloudManagerHandlers } from "#test/fixtures/commerce-cloud-manager.fixture";
 
 const [hook = "", options = "{}"] = process.argv.slice(2);
+
+const server = setupServer(...commerceCloudManagerHandlers);
+
+server.listen({ onUnhandledRequest: "error" });
 
 // Runs the hooks from their source, which Node runs as it is.
 const config = await Config.load({
@@ -52,3 +58,5 @@ process.stdout.write(
     ),
   })
 );
+
+server.close();

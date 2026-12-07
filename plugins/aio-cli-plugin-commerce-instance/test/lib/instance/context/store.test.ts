@@ -23,8 +23,12 @@ import {
 } from "#lib/instance/context/store";
 
 describe("global instance context", () => {
-  it("persists a normalized base URL across config reloads without changing Console", () => {
-    setInstance("https://store.example.com/path/");
+  it("persists the instance across config reloads without changing Console", () => {
+    setInstance({
+      orgId: "org@AdobeOrg",
+      baseUrl: "https://store.example.com/path",
+      type: "paas",
+    });
 
     config.reload();
 

@@ -22,7 +22,6 @@ import {
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import { resolveTenant, SOURCES } from "#lib/instance/context/resolve";
 import { clearInstance, readSavedInstance } from "#lib/instance/context/store";
-import { instanceUrls } from "#lib/instance/context/url";
 import { followTenant, readDeletedTenant } from "#lib/instance/lifecycle/wait";
 import { followStep, nextStep } from "#lib/instance/next";
 import { previewTarget, REMOTE_NOTE } from "#lib/instance/preview";
@@ -54,7 +53,11 @@ export default class Delete extends InstanceCommand<typeof Delete> {
     // Without a terminal to show it in, a saved instance never decides what gets deleted.
     input.require({ instance: args.instance });
 
-    const { tenant: selected, source } = await resolveTenant(args.instance, {
+    const {
+      tenant: selected,
+      baseUrl,
+      source,
+    } = await resolveTenant(args.instance, {
       session: this.session,
       input,
       output,
@@ -75,8 +78,6 @@ export default class Delete extends InstanceCommand<typeof Delete> {
         rows: [["Project", instance.projectCode ?? ""]],
       });
     }
-
-    const { baseUrl } = instanceUrls(instance);
 
     if (flags["dry-run"]) {
       return this.preview({

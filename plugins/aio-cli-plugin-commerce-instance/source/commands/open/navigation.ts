@@ -11,9 +11,9 @@
  */
 
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
-import { getCliEnv } from "@adobe/aio-lib-env";
 
 import { wordOf } from "#lib/commerce-cloud-manager/words";
+import { experienceHost } from "#lib/instance/context/url";
 import { followStep } from "#lib/instance/next";
 
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
@@ -39,10 +39,5 @@ export const adminDestination = (tenant: Tenant) => {
     });
   }
 
-  const host =
-    getCliEnv() === "stage"
-      ? "experience-stage.adobe.com"
-      : "experience.adobe.com";
-
-  return `https://${host}/#/@${encodeURIComponent(tenant.ownerId)}/commerce/cloud-service/admin/${encodeURIComponent(tenant.code)}`;
+  return `https://${experienceHost()}/#/@${encodeURIComponent(tenant.ownerId)}/commerce/cloud-service/admin/${encodeURIComponent(tenant.code)}`;
 };

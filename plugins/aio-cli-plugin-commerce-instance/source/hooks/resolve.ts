@@ -31,7 +31,9 @@ export interface InstanceResolveOptions {
  * @param options - The root and the selector.
  *
  * @returns The instance as `aio commerce instance use` saves it, with `source` set to `selector`,
- * `local` or `global`, or `null` when no instance is selected.
+ * `local` or `global`, or `null` when no instance is selected. A saved SaaS instance has the region
+ * and environment of its Commerce Cloud Manager record; an instance the selector names has none,
+ * since the hook doesn't connect to Commerce Cloud Manager.
  *
  * @throws {CommandError} `invalid-instance` if the selector is neither a URL nor an alias, and
  * `invalid-instance-url`, `invalid-saas-host` or `invalid-saas-tenant` if its URL is not an
