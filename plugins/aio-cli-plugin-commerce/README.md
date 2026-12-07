@@ -15,7 +15,7 @@ aio commerce instance list
 
 | Command family | Reference |
 | --- | --- |
-| `aio commerce instance` | [Instance management](docs/commands/instance.md): select, inspect, create and delete Commerce instances, and call their REST and GraphQL APIs. |
+| `aio commerce instance` | [Instance management](docs/commands/instance.md): select, inspect, create and delete Commerce instances. |
 | `aio commerce extensibility` | [Extensibility](docs/commands/extensibility.md): set up a Commerce Extensibility app and the tools a coding agent uses in it. |
 
 To build or change the plugin, see the [repository README](https://github.com/adobe-commerce/aio-cli-plugin-commerce#readme).

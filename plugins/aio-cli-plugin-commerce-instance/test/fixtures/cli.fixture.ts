@@ -24,8 +24,6 @@ import Create from "#commands/create/index";
 import Delete from "#commands/delete/index";
 import Doctor from "#commands/doctor/index";
 import Get from "#commands/get/index";
-import Graphql from "#commands/graphql/index";
-import Http from "#commands/http/index";
 import List from "#commands/list/index";
 import Metadata from "#commands/metadata/index";
 import Open from "#commands/open/index";
@@ -135,20 +133,6 @@ if (
   );
 }
 
-if (process.env.TEST_EXPECT_TOKEN !== undefined) {
-  server.use(
-    http.get(
-      "https://shop.example.com/rest/all/V1/store/storeConfigs",
-      ({ request }) =>
-        HttpResponse.json({
-          authenticated:
-            request.headers.get("authorization") ===
-            `Bearer ${process.env.TEST_EXPECT_TOKEN}`,
-        })
-    )
-  );
-}
-
 server.use(...fixtureHandlers());
 
 const requestLog = process.env.TEST_REQUEST_LOG;
@@ -166,8 +150,6 @@ const commands = new Map<string, Command.Class>([
   ["delete", Delete],
   ["doctor", Doctor],
   ["get", Get],
-  ["graphql", Graphql],
-  ["http", Http],
   ["list", List],
   ["metadata", Metadata],
   ["open", Open],

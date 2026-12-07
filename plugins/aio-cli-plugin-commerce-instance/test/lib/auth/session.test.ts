@@ -20,9 +20,7 @@ import { runCli, runScenario } from "#test/fixtures/cli.test-utils";
 import type { Scenario } from "#test/fixtures/cli.test-utils";
 import { createTestSession } from "#test/fixtures/session.test-utils";
 
-const target = ["--instance", "https://shop.example.com"];
-
-const request = ["GET", "store/storeConfigs", ...target];
+const listing = "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org";
 
 const scenarios: Scenario[] = [
   {
@@ -52,16 +50,23 @@ describe("aio session", () => {
     });
 
     expect(
-      runCli("http", request, {
-        env: { TEST_EXPECT_TOKEN: "selected-context-token" },
+      runCli("list", [], {
+        routes: [
+          {
+            method: "get",
+            url: listing,
+            requestHeaders: { authorization: "Bearer selected-context-token" },
+            responses: [{ status: 200, text: '{"tenants":[]}' }],
+          },
+        ],
       })
-    ).toMatchObject({ code: 0, output: { body: { authenticated: true } } });
+    ).toMatchObject({ code: 0, output: { instances: [] } });
   });
 
   it("does not fall back after selecting a context with no usable login", () => {
     config.set("ims.config.current", "missing");
 
-    expect(runCli("http", request)).toMatchObject({
+    expect(runCli("list", [])).toMatchObject({
       code: 1,
       output: { error: { code: "not-logged-in" } },
       requests: "",

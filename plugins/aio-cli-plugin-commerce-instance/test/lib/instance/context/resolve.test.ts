@@ -40,7 +40,7 @@ const scenarios: Scenario[] = [
         type: "paas",
       });
     },
-    steps: [{ command: "http", args: ["GET", "products"] }],
+    steps: [{ command: "get", args: [] }],
     expected: {
       code: 2,
       output: { error: { code: "invalid-instance-url" } },
@@ -57,7 +57,7 @@ const scenarios: Scenario[] = [
         type: "paas",
       });
     },
-    steps: [{ command: "http", args: ["GET", "products"] }],
+    steps: [{ command: "get", args: [] }],
     expected: {
       code: 2,
       output: { error: { code: "invalid-instance-url" } },

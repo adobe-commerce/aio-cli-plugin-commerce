@@ -59,8 +59,6 @@ Every instance command documented here accepts `--json`. Existing-instance comma
 | `instance open` | Open supported Commerce Admin in Experience Cloud; `--json` returns its destination without opening a browser. |
 | `instance create` | Create one standalone SaaS instance; options below. |
 | `instance delete` | Delete one authorized standalone CCM instance; `--yes` / `-y`, `--follow`, `--timeout`, `--dry-run`. |
-| `instance http METHOD [PATH]` | Send a REST request; `--data`, `--store`, `--graphql`, `--admin`, `--dry-run`. |
-| `instance graphql QUERY` | Send a GraphQL query or mutation; `--admin`, `--dry-run`. |
 | `instance doctor` | Read-only diagnostics; `--checks graphql,rest,admin,assets`. |
 
 Prefix commands above with `aio commerce`. Use `--help` for complete flag usage.
@@ -87,29 +85,9 @@ Following redraws the current state and last-check time on a terminal. Without a
 
 Creation and deletion never change the saved default. Pending instances without a base URL can be observed through `list`; IDs are reported but are not selectors. After deleting a saved instance, replace its stale default with `use`.
 
-### REST and GraphQL
-
-```sh
-aio commerce instance http GET '/V1/store/storeConfigs' --json
-aio commerce instance http GET 'products?searchCriteria[pageSize]=5' --store default --json
-aio commerce instance http POST orders --data @order.json --dry-run --json
-aio commerce instance graphql 'query { __typename }' --json
-aio commerce instance graphql @query.graphql --json
-aio commerce instance graphql 'query { __typename }' --admin --json
-aio commerce instance http POST --graphql --data @query.graphql --json
-```
-
-REST paths are relative to the SDK's API prefix: `/V1` for SaaS or `/rest/<store>/V1` for PaaS. A leading `/V1/` is accepted without duplicating the prefix. Query parameters and tenant prefixes are preserved. `--store` selects the PaaS store path or SaaS Store header. Methods are GET, POST, PUT, PATCH, DELETE, and HEAD; GET/HEAD cannot carry a body.
-
-`--data` accepts literal content or `@file`. GraphQL accepts a document or a JSON object containing `query`; HTTP GraphQL mode requires POST, `--data`, and no REST path. GraphQL uses the base URL's `/graphql` endpoint, not a REST prefix. GraphQL errors fail even when HTTP status is 200.
-
-On SaaS, `/graphql` is the public storefront API, which rejects IMS tokens, so it is called without your login. `--store` sets its `Store` header; without it the instance default store applies. `--admin` sends the query to the SaaS `/admin/graphql` endpoint with your aio IMS login instead. On PaaS, GraphQL always sends the IMS token to `/graphql`, and `--admin` is rejected.
-
-Arbitrary API mutations are never retried. Absolute paths, traversal, encoded separators, and redirects are rejected rather than forwarding credentials to a different destination. Responses redact authentication tokens and sensitive keys.
-
 ### Products, PaaS, and diagnostics
 
-CCM discovery, creation, deletion, and resource details apply to managed SaaS instances; CCM does not enumerate or manage PaaS. An explicit PaaS URL can be saved with `use` and used for HTTP/GraphQL when the installation accepts the current aio IMS token. Integration/OAuth 1.0 authentication is not supported.
+CCM discovery, creation, deletion, and resource details apply to managed SaaS instances; CCM does not enumerate or manage PaaS. An explicit PaaS URL can be saved with `use`. Integration/OAuth 1.0 authentication is not supported.
 
 `open` supports ready Adobe Commerce as a Cloud Service instances advertising Commerce Admin. It does not substitute Optimizer Studio, Admin Console, or a guessed PaaS admin URL.
 
@@ -121,10 +99,6 @@ JSON success values are command-specific objects, for example:
 
 ```json
 { "instances": [] }
-```
-
-```json
-{ "status": 200, "body": { "data": { "__typename": "Query" } } }
 ```
 
 JSON errors have a stable envelope; optional `details` carry sanitized response or lifecycle diagnostics:
@@ -139,11 +113,11 @@ JSON errors have a stable envelope; optional `details` carry sanitized response 
 }
 ```
 
-Exit codes: `0` success, `1` operational/authentication/remote failure, `2` usage or missing required input, `3` not found, `4` follow timeout or not ready, `130` interruption. A single status read that is still pending exits 0. `where` reports missing selection with a successful `not-selected` result. An empty successful listing is distinct from an API error. HTTP results contain `status` and `body`; empty bodies are `null`, and non-JSON bodies remain strings.
+Exit codes: `0` success, `1` operational/authentication/remote failure, `2` usage or missing required input, `3` not found, `4` follow timeout or not ready, `130` interruption. A single status read that is still pending exits 0. `where` reports missing selection with a successful `not-selected` result. An empty successful listing is distinct from an API error.
 
 Native oclif JSON output contains one document on stdout. Human errors and sanitized details go only to stderr. `--verbose` or `DEBUG` enables masked tslog diagnostics on stderr. The interruption identity is a control record on stderr even without verbose diagnostics.
 
-`--dry-run` on `use`, `create`, `delete`, `http`, and `graphql` runs the real command's authentication, resolution and validation checks, then stops before mutation or context writes. HTTP/GraphQL previews require a usable login but never send the proposed API request. Previews are not guarantees of server acceptance or permissions. HTTP/GraphQL previews describe method, endpoint, path, and body presence without echoing request bodies or query-string values.
+`--dry-run` on `use`, `create` and `delete` runs the real command's authentication, resolution and validation checks, then stops before mutation or context writes. Previews are not guarantees of server acceptance or permissions.
 
 All previews return this shape; an unassigned or unmanaged ID/name is `null`. Local selection previews also identify the global config file in `target.file`. Human previews show the target or file before the changes.
 
@@ -158,7 +132,7 @@ All previews return this shape; an unassigned or unmanaged ID/name is `null`. Lo
       "baseUrl": "https://shop.example.com"
     }
   },
-  "changes": [{ "action": "request", "resource": "rest", "method": "POST" }]
+  "changes": [{ "action": "select", "resource": "commerce.instance" }]
 }
 ```
 
@@ -173,7 +147,7 @@ CLI-owned codes are kebab-case. Explicit service codes pass through unchanged; o
 | Discovery and navigation | `instance-not-found`, `ambiguous-instance`, `instance-forbidden`, `admin-unsupported`, `instance-not-ready` |
 | CCM transport | `ccm-unreachable`, `ccm-<status>`, `invalid-ccm-response`, `ccm-org-mismatch`, `ccm-target-mismatch` |
 | Lifecycle | `invalid-product`, `invalid-create-input`, `invalid-data-pack`, `no-available-values`, `project-owned-instance`, `operation-failed`, `follow-cancelled` |
-| API and diagnostics | `invalid-request`, `commerce-unreachable`, `commerce-http-error`, `invalid-graphql-response`, `graphql-error`, `invalid-checks`, `doctor-failed`, `unexpected-error` |
+| Diagnostics | `invalid-request`, `commerce-unreachable`, `commerce-http-error`, `invalid-graphql-response`, `graphql-error`, `invalid-checks`, `doctor-failed`, `unexpected-error` |
 
 ### Retained policy decisions
 

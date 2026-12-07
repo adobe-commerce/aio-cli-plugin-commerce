@@ -10,8 +10,6 @@
  * governing permissions and limitations under the License.
  */
 
-import { readFile } from "node:fs/promises";
-
 import { CommandError, EXIT_CODES } from "@adobe/aio-cli-lib-commerce/errors";
 import { AdobeCommerceHttpClient } from "@adobe/aio-commerce-lib-api";
 import { getForwardedImsAuthProvider } from "@adobe/aio-commerce-lib-auth";
@@ -19,10 +17,8 @@ import ky from "ky";
 import * as v from "valibot";
 
 import type { Session } from "#lib/auth/session";
-import type { Tenant } from "#lib/commerce-cloud-manager/types";
 import { parseResponse } from "#lib/http/response";
 import { parseInstanceUrl } from "#lib/instance/context/url";
-import { preview } from "#lib/instance/preview";
 
 interface RequestInput {
   baseUrl: string;
@@ -30,10 +26,6 @@ interface RequestInput {
   path?: string;
   data?: string;
   graphql?: boolean;
-  admin?: boolean;
-  store?: string;
-  dryRun?: boolean;
-  tenant?: Tenant;
   session: Session;
 }
 
@@ -59,23 +51,6 @@ const usage = (message: string) =>
     hint: "Check the command arguments with --help.",
     exitCode: EXIT_CODES.USAGE,
   });
-
-/** Read literal input or a caller-selected file without exposing file contents on failure. */
-export const readInput = async (value: string) => {
-  if (!value.startsWith("@")) {
-    return value;
-  }
-
-  if (value.length === 1) {
-    throw usage("A file path must follow @.");
-  }
-
-  try {
-    return await readFile(value.slice(1), "utf-8");
-  } catch {
-    throw usage("The input file could not be read.");
-  }
-};
 
 const hasControl = (value: string) =>
   Buffer.from(value).some((byte) => byte < 32);
@@ -141,24 +116,12 @@ const validate = (input: RequestInput) => {
     throw usage("GraphQL requires POST and a query in --data, without a path.");
   }
 
-  if (input.admin === true && input.graphql !== true) {
-    throw usage("--admin requires a GraphQL request.");
-  }
-
   if (input.graphql !== true && (input.path ?? "") === "") {
     throw usage("A REST request path is required.");
   }
 
   if (input.data !== undefined && (method === "get" || method === "head")) {
     throw usage("GET and HEAD requests cannot have a body.");
-  }
-
-  if (
-    input.store !== undefined &&
-    input.store !== "" &&
-    !/^[a-z\d_-]+$/iu.test(input.store)
-  ) {
-    throw usage("The store code contains invalid characters.");
   }
 
   return {
@@ -192,21 +155,20 @@ const buildClient = async (
     type === "saas"
       ? {
           ...clientOptions,
-          config: { flavor: "saas", baseUrl, storeViewCode: input.store },
+          config: { flavor: "saas", baseUrl },
         }
       : {
           ...clientOptions,
-          config: { flavor: "paas", baseUrl, storeViewCode: input.store },
+          config: { flavor: "paas", baseUrl },
         }
   );
 
-  return { client, session };
+  return client;
 };
 
-const storefront = (baseUrl: string, store?: string) =>
+const storefront = (baseUrl: string) =>
   ky.create({
     prefix: baseUrl,
-    headers: store === undefined || store === "" ? {} : { Store: store },
     redirect: "error",
     retry: 0,
     timeout: 15_000,
@@ -226,7 +188,7 @@ const requestBody = (input: RequestInput) => {
 };
 
 interface SendInput {
-  client: Awaited<ReturnType<typeof buildClient>>["client"];
+  client: Awaited<ReturnType<typeof buildClient>>;
   baseUrl: string;
   input: RequestInput;
   method: v.InferOutput<typeof methodSchema>;
@@ -252,10 +214,7 @@ const send = async ({
   try {
     // The SaaS storefront rejects IMS tokens, so its public API is called anonymously.
     if (anonymous) {
-      const response: Response = await storefront(baseUrl, input.store).post(
-        path,
-        options
-      );
+      const response: Response = await storefront(baseUrl).post(path, options);
 
       return response;
     }
@@ -273,44 +232,22 @@ const send = async ({
   }
 };
 
-/** Execute one SDK request or authenticate and return a mutation-free preview. */
+/** Sends one REST or GraphQL request to the instance. */
 export const executeRequest = async (input: RequestInput) => {
   const instance = parseInstanceUrl(input.baseUrl);
   const { baseUrl } = instance;
   const { method, path } = validate(input);
   const saas = instance.type === "saas";
-  const rest = saas ? "/V1" : `/rest/${input.store ?? "all"}/V1`;
-  const graphPath = input.admin === true ? "admin/graphql" : "graphql";
 
-  if (input.admin === true && !saas) {
-    throw usage("Admin GraphQL is only available on SaaS instances.");
-  }
-
-  const endpoint =
-    input.graphql === true ? `${baseUrl}/${graphPath}` : `${baseUrl}${rest}`;
-
-  const { client, session } = await buildClient(input, instance);
-
-  if (input.dryRun === true) {
-    return preview({ orgId: session.orgId, baseUrl, tenant: input.tenant }, [
-      {
-        action: "request",
-        resource: input.graphql === true ? graphPath.replace("/", "-") : "rest",
-        method: method.toUpperCase(),
-        endpoint,
-        path: path.split("?")[0],
-        hasBody: input.data !== undefined,
-      },
-    ]);
-  }
+  const client = await buildClient(input, instance);
 
   const response = await send({
     client,
     baseUrl,
     input,
     method,
-    path: input.graphql === true ? graphPath : path,
-    anonymous: saas && input.graphql === true && input.admin !== true,
+    path: input.graphql === true ? "graphql" : path,
+    anonymous: saas && input.graphql === true,
   });
 
   const parsed = parseResponse(await response.text());
