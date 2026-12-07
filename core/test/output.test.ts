@@ -60,6 +60,16 @@ describe("the output", () => {
     expect(run.stdout).toMatch(/skipped\s+assets/u);
   });
 
+  it("prints a check's message lines and next commands under its name", async () => {
+    const run = await runCommand(Report, ["--view=checks"]);
+
+    expect(run.stdout).toMatch(
+      /^ {10}HTTP 500\n {10}from the GraphQL endpoint$/mu
+    );
+
+    expect(run.stdout).toMatch(/^ {10}aio commerce instance doctor$/mu);
+  });
+
   it("hands the result of a failed run to --json with exit 1", async () => {
     const run = await runCommand(Report, ["--view=checks", "--json"]);
 
@@ -100,6 +110,12 @@ describe("the output", () => {
     expect(run.stderr).toContain("`--name`");
 
     expect(run.stderr).toMatch(/^\W*aio commerce instance list$/mu);
+  });
+
+  it("wraps prose without splitting a command in backticks", async () => {
+    const run = await runCommand(Report, ["--view=markup"]);
+
+    expect(run.stderr).toContain("`aio commerce instance get --follow`");
   });
 
   it("wraps a list item under its own indent", async () => {

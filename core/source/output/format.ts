@@ -19,6 +19,11 @@ import type { Paint } from "#output/style";
 
 const COMMAND_LINE = /^(?<indent>\s*)`(?<command>[^`]+)`\s*$/u;
 
+const INLINE_COMMAND = /`[^`\n]+`/gu;
+
+// Wrapping breaks only at spaces, so a command's spaces become no-break spaces while it wraps.
+const NO_BREAK = "\u00A0";
+
 // C0 and C1 controls other than tab and newline, and the bidi marks and overrides.
 const CONTROL =
   // oxlint-disable-next-line no-control-regex -- Matching control characters is the point.
@@ -41,7 +46,8 @@ export const widthOf = (stream: { columns?: number }) =>
  * Renders core's text markup and wraps the prose. A line that holds only a command in backticks
  * shows the command in the `command` color, without the backticks, and is never wrapped. Every
  * other backtick stays as written. Prose wraps between words and continues under the line's
- * indent; a word longer than the line, such as a URL or a path, stays whole.
+ * indent; a word longer than the line, such as a URL or a path, and a command in backticks stay
+ * whole.
  *
  * @param text - Lines of text with the markup.
  * @param paint - The painter of the stream the text goes to.
@@ -59,9 +65,14 @@ export const formatText = (text: string, paint: Paint, width: number) =>
 
       const indent = /^\s*/u.exec(line)?.[0] ?? "";
 
-      return wrapAnsi(line.slice(indent.length), width - indent.length, {
-        hard: false,
-      })
+      const prose = line
+        .slice(indent.length)
+        .replaceAll(INLINE_COMMAND, (command) =>
+          command.replaceAll(" ", NO_BREAK)
+        );
+
+      return wrapAnsi(prose, width - indent.length, { hard: false })
+        .replaceAll(NO_BREAK, " ")
         .split("\n")
         .map((part) => `${indent}${part}`)
         .join("\n");

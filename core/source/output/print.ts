@@ -163,7 +163,8 @@ export const createOutput = ({
     },
     /**
      * Prints checks as the command's result on stdout: a status word and the check's name per
-     * line, its message and remediation under it, then a line that counts each status.
+     * line, its message, remediation and next commands under it, then a line that counts each
+     * status.
      *
      * @param checks - The checks, in the order they ran.
      */

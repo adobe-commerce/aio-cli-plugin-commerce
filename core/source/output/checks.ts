@@ -10,7 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
-import { cleanText } from "#output/format";
+import type { NextCommand } from "#errors";
+import { cleanText, formatCommand } from "#output/format";
 import type { Paint } from "#output/style";
 
 /** One check of a diagnosis, as `doctor` commands report it. */
@@ -21,6 +22,8 @@ export interface Check {
   message?: string;
   /** What to do when it did not pass. */
   remediation?: string;
+  /** Commands that fix what it found, each printed under its label. */
+  next?: readonly NextCommand[];
 }
 
 const STATUS_TOKENS = {
@@ -34,21 +37,26 @@ const STATUS_TOKENS = {
 const DETAIL_INDENT = " ".repeat(10);
 
 /**
- * Formats checks: a status word and the check's name per line, its message and remediation under
- * it, then a line that counts each status.
+ * Formats checks: a status word and the check's name per line, its message, remediation and next
+ * commands under it, then a line that counts each status.
  *
  * @param checks - The checks, in the order they ran.
  * @param paint - The painter of the stream the checks go to.
  */
 export const formatChecks = (checks: readonly Check[], paint: Paint) => {
   const lines = checks.flatMap((check) => {
-    const details = [check.message, check.remediation].flatMap((detail) =>
-      detail === undefined ? [] : [`${DETAIL_INDENT}${cleanText(detail)}`]
-    );
+    const details = [check.message, check.remediation]
+      .filter((detail) => detail !== undefined)
+      .flatMap((detail) => cleanText(detail).split("\n"));
+
+    const next = (check.next ?? []).flatMap(({ label, command }) => [
+      label,
+      paint("command", formatCommand(command.map(cleanText))),
+    ]);
 
     return [
       `${paint(STATUS_TOKENS[check.status], check.status.padEnd(8))}  ${check.name}`,
-      ...details,
+      ...[...details, ...next].map((line) => `${DETAIL_INDENT}${line}`),
     ];
   });
 

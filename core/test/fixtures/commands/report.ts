@@ -68,8 +68,14 @@ export class Report extends CommerceCommand<typeof Report> {
           {
             name: "graphql",
             status: "failed",
-            message: "HTTP 500",
+            message: ["HTTP 500", "from the GraphQL endpoint"].join("\n"),
             remediation: "Check the instance.",
+            next: [
+              {
+                label: "Check it again",
+                command: ["aio", "commerce", "instance", "doctor"],
+              },
+            ],
           },
           { name: "assets", status: "skipped" },
         ]);
@@ -85,7 +91,11 @@ export class Report extends CommerceCommand<typeof Report> {
 
       case "markup": {
         output.log.info(
-          ["Run `--name` or this:", "`aio commerce instance list`"].join("\n")
+          [
+            "Run `--name` or this:",
+            "`aio commerce instance list`",
+            "When the instance shows no state yet, run `aio commerce instance get --follow` and wait.",
+          ].join("\n")
         );
 
         break;
