@@ -12,12 +12,14 @@
 
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import type { Check } from "@adobe/aio-cli-lib-commerce/output";
+import { AdobeCommerceHttpClient } from "@adobe/aio-commerce-lib-api";
+import { getForwardedImsAuthProvider } from "@adobe/aio-commerce-lib-auth";
+import ky from "ky";
 import * as v from "valibot";
 
 import type { Session } from "#lib/auth/session";
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
-import { executeRequest } from "#lib/instance/api/request";
-import { normalizeBaseUrl } from "#lib/instance/context/url";
+import { normalizeBaseUrl, parseInstanceUrl } from "#lib/instance/context/url";
 
 const checkSchema = v.picklist(["graphql", "rest", "admin", "assets"]);
 
@@ -115,6 +117,54 @@ const storefrontQuery = (target: Target) =>
     ? "query { __typename }"
     : "query { storeConfig { store_code } }";
 
+const probeOptions = { redirect: "error", retry: 0, timeout: 15_000 } as const;
+
+const commerceClient = (target: Target) => {
+  const { baseUrl, type } = parseInstanceUrl(target.baseUrl);
+
+  const auth = getForwardedImsAuthProvider({
+    from: "getter",
+    getHeaders: target.session.getHeaders,
+  });
+
+  return new AdobeCommerceHttpClient(
+    type === "saas"
+      ? {
+          auth,
+          config: { flavor: "saas", baseUrl },
+          fetchOptions: probeOptions,
+        }
+      : {
+          auth,
+          config: { flavor: "paas", baseUrl },
+          fetchOptions: probeOptions,
+        }
+  );
+};
+
+const graphQlResultSchema = v.object({
+  data: v.looseObject({}),
+  errors: v.optional(v.pipe(v.array(v.unknown()), v.empty())),
+});
+
+const probeGraphQl = async (target: Target) => {
+  const { baseUrl, type } = parseInstanceUrl(target.baseUrl);
+  const json = { query: storefrontQuery(target) };
+
+  // The SaaS storefront rejects IMS tokens, so its public API is called anonymously.
+  const body: unknown =
+    type === "saas"
+      ? await ky.post(`${baseUrl}/graphql`, { ...probeOptions, json }).json()
+      : await commerceClient(target)
+          .extend({ prefixUrl: baseUrl })
+          .post("graphql", { json })
+          .json();
+
+  if (!v.is(graphQlResultSchema, body)) {
+    throw new Error("GraphQL probe failed");
+  }
+};
+
 const scopeFor = (name: CheckName, target: Target) => {
   if (name === "graphql") {
     return `GraphQL ${storefrontQuery(target)}`;
@@ -137,16 +187,13 @@ const probe = async (name: CheckName, target: Target) => {
   const scope = scopeFor(name, target);
 
   try {
-    await (name === "admin"
-      ? probeAdmin(target)
-      : executeRequest({
-          baseUrl: target.baseUrl,
-          method: name === "graphql" ? "POST" : "GET",
-          graphql: name === "graphql",
-          data: name === "graphql" ? storefrontQuery(target) : undefined,
-          path: name === "rest" ? "store/storeConfigs" : undefined,
-          session: target.session,
-        }));
+    if (name === "admin") {
+      await probeAdmin(target);
+    } else if (name === "rest") {
+      await commerceClient(target).get("store/storeConfigs");
+    } else {
+      await probeGraphQl(target);
+    }
 
     return { name, status: "passed", message: scope } satisfies Check;
   } catch {
