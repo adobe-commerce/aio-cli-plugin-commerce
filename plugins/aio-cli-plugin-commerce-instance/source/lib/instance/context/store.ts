@@ -13,7 +13,10 @@
 import path from "node:path";
 
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
-import { readAioConfig } from "@adobe/aio-cli-lib-commerce/project";
+import {
+  readAioConfig,
+  writeAioConfig,
+} from "@adobe/aio-cli-lib-commerce/project";
 import config from "@adobe/aio-lib-core-config";
 import * as v from "valibot";
 
@@ -23,8 +26,8 @@ import {
   saasEnvironmentSchema,
 } from "#lib/instance/context/url";
 
-/** The key of the saved instance in aio's config, global or in a project's `.aio`. */
-export const INSTANCE_KEY = "commerce.instance";
+// The key of the saved instance in aio's config, global or in a project's `.aio`.
+const INSTANCE_KEY = "commerce.instance";
 
 const orgIdSchema = v.pipe(v.string(), v.trim(), v.nonEmpty());
 
@@ -43,9 +46,6 @@ const savedSchema = v.variant("type", [
     type: v.literal("paas"),
   }),
 ]);
-
-/** An instance as aio's config saves it, globally or in a project's `.aio`. */
-export type SavedInstance = v.InferOutput<typeof savedSchema>;
 
 /**
  * The instance saved for the app project at `root`: the one its `.aio` binds, else the global
@@ -155,4 +155,37 @@ export const setInstance = (baseUrl: string) => {
  */
 export const clearInstance = (source: "local" | "global") => {
   config.delete(INSTANCE_KEY, source === "local");
+};
+
+/**
+ * Binds the instance at `baseUrl` to the `.aio` at `root`, with the entry {@link setInstance} saves
+ * globally.
+ *
+ * @param root - The folder whose `.aio` to write.
+ * @param baseUrl - The instance's base URL.
+ *
+ * @returns The instance as bound.
+ *
+ * @throws {CommandError} `invalid-project-file` if the `.aio` has content aio can't parse.
+ */
+export const bindInstance = async (root: string, baseUrl: string) => {
+  const instance: v.InferOutput<typeof savedSchema> = {
+    orgId: getOrgId(),
+    ...parseInstanceUrl(baseUrl),
+  };
+
+  await writeAioConfig(root, INSTANCE_KEY, instance);
+
+  return instance;
+};
+
+/**
+ * Clears the instance bound to the `.aio` at `root`. A `.aio` that binds nothing is left as it is.
+ *
+ * @param root - The folder whose `.aio` to write.
+ */
+export const unbindInstance = async (root: string) => {
+  if (readAioConfig(root, INSTANCE_KEY)?.source === "local") {
+    await writeAioConfig(root, INSTANCE_KEY, null);
+  }
 };

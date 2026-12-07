@@ -10,16 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import {
-  readAioConfig,
-  writeAioConfig,
-} from "@adobe/aio-cli-lib-commerce/project";
-
-import { getOrgId } from "#lib/auth/session";
-import { INSTANCE_KEY } from "#lib/instance/context/store";
-import { parseInstanceUrl } from "#lib/instance/context/url";
-
-import type { SavedInstance } from "#lib/instance/context/store";
+import { bindInstance, unbindInstance } from "#lib/instance/context/store";
 
 /** What a plugin passes to the `commerce:instance:bind` hook. */
 export interface InstanceBindOptions {
@@ -47,19 +38,10 @@ export interface InstanceBindOptions {
  */
 export default async function bind({ root, baseUrl }: InstanceBindOptions) {
   if (baseUrl === null) {
-    if (readAioConfig(root, INSTANCE_KEY)?.source === "local") {
-      await writeAioConfig(root, INSTANCE_KEY, null);
-    }
+    await unbindInstance(root);
 
     return null;
   }
 
-  const instance: SavedInstance = {
-    orgId: getOrgId(),
-    ...parseInstanceUrl(baseUrl),
-  };
-
-  await writeAioConfig(root, INSTANCE_KEY, instance);
-
-  return instance;
+  return await bindInstance(root, baseUrl);
 }
