@@ -71,6 +71,28 @@ const scenarios: Scenario[] = [
     },
   },
   {
+    name: "selecting the selected instance again replaces a region and environment that differ from Commerce Cloud Manager's",
+    prepare: () => {
+      config.set("commerce.instance", {
+        orgId: tenant.ownerId,
+        baseUrl: tenant.serviceURLs.rest,
+        type: "saas",
+        tenantId: tenant.code,
+        region: "na1",
+        environment: "prod",
+      });
+    },
+    steps: [{ command: "use", args: [tenant.serviceURLs.rest] }],
+    expected: {
+      code: 0,
+      output: {
+        outcome: "selected",
+        instance: { region: "na", environment: "production" },
+      },
+      configChanged: true,
+    },
+  },
+  {
     name: "selection dry-run does not write context",
     steps: [
       {

@@ -11,6 +11,7 @@
  */
 
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import {
@@ -147,7 +148,7 @@ export const getInstance = (root: string) => {
 
 /**
  * Saves an instance as the global selection. The global selection that was there before is kept
- * when it is the same instance.
+ * when it holds the same entry.
  *
  * @param selected - The instance, with its Commerce Cloud Manager record when it is SaaS.
  *
@@ -159,10 +160,7 @@ export const setInstance = (selected: Selected) => {
   const saved = v.safeParse(savedSchema, config.get(INSTANCE_KEY, "global"));
   const previous = saved.success ? saved.output : null;
 
-  if (
-    previous?.orgId === instance.orgId &&
-    previous.baseUrl === instance.baseUrl
-  ) {
+  if (isDeepStrictEqual(previous, instance)) {
     return { outcome: "unchanged" as const, instance, previous };
   }
 
