@@ -22,7 +22,7 @@ These add to section 9 of the conventions.
 | Noun | Use | Never |
 | --- | --- | --- |
 | environment | `sandbox` or `production`, the kind of instance `create` makes. | type |
-| product | `accs` (Adobe Commerce as a Cloud Service), `aco` (Adobe Commerce Optimizer) or `catalog`. `source/lib/commerce-cloud-manager/words.ts` maps them to Commerce Cloud Manager's names. | saas, optimizer |
+| product | `accs` (Adobe Commerce as a Cloud Service) or `aco` (Adobe Commerce Optimizer). `source/lib/commerce-cloud-manager/words.ts` maps them to Commerce Cloud Manager's names. | saas, optimizer |
 
 The `environment` field of a saved SaaS instance is the service environment of its host, not this noun.
 

@@ -12,22 +12,22 @@
 
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
 
-/** The word people type and read for each Commerce Cloud Manager product. */
+/** The word people type and read for each Commerce Cloud Manager product that has one. */
 export const PRODUCT_WORDS = {
   COMMERCE_AS_A_CLOUD_SERVICE: "accs",
   COMMERCE_OPTIMIZER: "aco",
-  CATALOG_LITE: "catalog",
-} as const satisfies Record<Tenant["product"], string>;
+} as const satisfies Partial<Record<Tenant["product"], string>>;
 
 const productWords = new Map<string, string>(Object.entries(PRODUCT_WORDS));
 
 /**
- * The word for a product, such as `accs`. A product this plugin doesn't know is lowercased.
+ * The word for a product, such as `accs`. A product without a word, such as `CATALOG_LITE`, keeps
+ * the name Commerce Cloud Manager gives it.
  *
  * @param product - The product as Commerce Cloud Manager names it.
  */
 export const productWord = (product: string) =>
-  productWords.get(product) ?? product.toLowerCase();
+  productWords.get(product) ?? product;
 
 /** The states Commerce Cloud Manager reports, in the words people type and read. */
 export const STATES = [
