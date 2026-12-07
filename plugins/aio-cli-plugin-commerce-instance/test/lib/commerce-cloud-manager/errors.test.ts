@@ -36,6 +36,43 @@ describe("Commerce Cloud Manager errors", () => {
     }
   );
 
+  it("keeps the message of an error CCM sends as plain text", () => {
+    expect(
+      runCli(
+        "create",
+        ["--name", "new", "--environment", "sandbox", "--region", "NA"],
+        {
+          routes: [
+            {
+              method: "post",
+              url: listing,
+              responses: [
+                {
+                  status: 400,
+                  text: "No available AWS cell found in region NA",
+                  headers: { "content-type": "text/plain" },
+                },
+              ],
+            },
+          ],
+        }
+      )
+    ).toMatchObject({
+      code: 1,
+      output: {
+        error: {
+          code: "ccm-rejected",
+          details: {
+            service: {
+              code: "400",
+              message: "No available AWS cell found in region NA",
+            },
+          },
+        },
+      },
+    });
+  });
+
   it("preserves deletion denial without retrying or its body", () => {
     const result = runCli("delete", [...target, "-y"], {
       routes: [

@@ -206,7 +206,12 @@ describe("create command", () => {
             responses: [
               {
                 status: 400,
-                text: '{"message":"No credits available."}',
+                text: JSON.stringify({
+                  error: {
+                    message: "No credits available. [ Request id: 5f2c9a ]",
+                    reason: "Bad Request",
+                  },
+                }),
                 headers: { "content-type": "application/json" },
               },
             ],
@@ -225,7 +230,8 @@ describe("create command", () => {
           details: {
             service: {
               name: "Commerce Cloud Manager",
-              message: "No credits available.",
+              code: "400",
+              message: "No credits available. [ Request id: 5f2c9a ]",
             },
           },
         },

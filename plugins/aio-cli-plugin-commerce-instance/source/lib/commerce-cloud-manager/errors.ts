@@ -25,11 +25,14 @@ import type { JsonValue } from "type-fest";
 
 const SERVICE = "Commerce Cloud Manager";
 
-const serviceErrorSchema = v.object({
-  code: v.optional(v.string()),
-  message: v.optional(v.string()),
-  hint: v.optional(v.string()),
-});
+// CCM's error message: most of its errors have this body, and some of its handlers answer with plain text.
+const serviceMessageSchema = v.union([
+  v.pipe(
+    v.object({ error: v.object({ message: v.string() }) }),
+    v.transform(({ error }) => error.message)
+  ),
+  v.pipe(v.string(), v.trim(), v.nonEmpty()),
+]);
 
 const retryDelay = (value: string | null) => {
   const seconds = Number(value ?? Number.NaN);
@@ -41,12 +44,12 @@ const retryDelay = (value: string | null) => {
   return Number.isFinite(delay) ? Math.max(0, delay) : undefined;
 };
 
-// CCM refuses a creation without credits with HTTP 400 and this message.
-const NO_CREDITS = "No credits available.";
+// CCM refuses a creation without credits with HTTP 400 and a message that contains this text.
+const NO_CREDITS = "No credits available";
 
 // What a status means for the person, by class. A 429 or a 5xx may pass later.
 const classOf = (status: number, message: string | undefined) => {
-  if (status === 400 && message === NO_CREDITS) {
+  if (status === 400 && message?.includes(NO_CREDITS) === true) {
     return {
       code: "no-credits",
       message:
@@ -107,18 +110,18 @@ const classOf = (status: number, message: string | undefined) => {
 
 const fromHttpError = (error: HTTPError<JsonValue>) => {
   const { request, response, data } = error;
-  const parsed = v.safeParse(serviceErrorSchema, data);
-  const service = parsed.success ? parsed.output : {};
   const { status } = response;
-  // The service's own code, else the HTTP status.
-  const code = service.code ?? String(status);
-  const message = service.message ?? service.hint;
+  const parsed = v.safeParse(serviceMessageSchema, data);
+  const message = parsed.success ? parsed.output : undefined;
 
   return new CommandError(
     {
       ...classOf(status, message),
       rows: message === undefined ? undefined : [[SERVICE, message]],
-      details: { status, service: { name: SERVICE, code, message } },
+      details: {
+        status,
+        service: { name: SERVICE, code: String(status), message },
+      },
       // A mutation is never replayed, so only a read may be retried.
       retryable: request.method === "GET" && (status === 429 || status >= 500),
       retryAfterMs: retryDelay(response.headers.get("retry-after")),

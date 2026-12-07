@@ -101,7 +101,7 @@ describe("lifecycle observation", () => {
     });
   });
 
-  it("ends the follow after eight retries of a read and keeps the service's code", () => {
+  it("ends the follow after eight retries of a read and keeps the service's message", () => {
     const result = runCli("info", [...target, "--follow"], {
       clock: true,
       routes: [
@@ -117,8 +117,10 @@ describe("lifecycle observation", () => {
                 "content-type": "application/json",
               },
               text: JSON.stringify({
-                code: "SERVICE_BUSY",
-                hint: "Try later.",
+                error: {
+                  message: "IMS_PROFILE_UNAVAILABLE",
+                  reason: "Service Unavailable",
+                },
               }),
             },
           ],
@@ -133,7 +135,10 @@ describe("lifecycle observation", () => {
           code: "ccm-unavailable",
           retryable: true,
           details: {
-            service: { code: "SERVICE_BUSY", message: "Try later." },
+            service: {
+              code: "503",
+              message: "IMS_PROFILE_UNAVAILABLE",
+            },
           },
         },
       },

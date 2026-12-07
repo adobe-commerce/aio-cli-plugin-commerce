@@ -41,7 +41,13 @@ describe("shared command runtime", () => {
         {
           method: "get",
           url: "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org",
-          responses: [{ status: 403, text: '{"reason":"detail-only-value"}' }],
+          responses: [
+            {
+              status: 403,
+              text: '{"reason":"detail-only-value"}',
+              headers: { "content-type": "application/json" },
+            },
+          ],
         },
       ],
     });
