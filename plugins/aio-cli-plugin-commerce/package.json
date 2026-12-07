@@ -44,7 +44,7 @@
     "topicSeparator": " ",
     "topics": {
       "commerce": {
-        "description": "Extend the aio CLI with Adobe Commerce use cases"
+        "description": "Manage Commerce instances and the apps that extend them"
       }
     }
   },

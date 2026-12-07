@@ -18,8 +18,8 @@ import type { CreateInput, Metadata } from "#lib/commerce-cloud-manager/types";
 
 // The products `create` makes, by the word `--product` takes.
 const CREATABLE = {
-  saas: "COMMERCE_AS_A_CLOUD_SERVICE",
-  optimizer: "COMMERCE_OPTIMIZER",
+  accs: "COMMERCE_AS_A_CLOUD_SERVICE",
+  aco: "COMMERCE_OPTIMIZER",
 } as const satisfies Record<string, CreateInput["product"]>;
 
 interface CreateFlags {

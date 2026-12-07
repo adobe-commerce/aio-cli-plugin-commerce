@@ -13,7 +13,7 @@
 import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 
-import { parseChecks, runDoctor } from "#commands/doctor/checks";
+import { CHECKS, runDoctor } from "#commands/doctor/checks";
 import { InstanceCommand, instanceArgs } from "#lib/instance/command";
 import { resolveInstance } from "#lib/instance/context/resolve";
 
@@ -25,20 +25,25 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
     "Without <instance>, it checks the saved instance. A check the instance doesn't support is skipped. A failed check exits 1.";
   static override examples = [
     "<%= config.bin %> <%= command.id %>",
-    "<%= config.bin %> <%= command.id %> <BASE_URL> --checks graphql,rest",
+    "<%= config.bin %> <%= command.id %> <INSTANCE> --checks graphql,rest",
   ];
+  static override usage =
+    "<%= command.id %> [INSTANCE] [--checks <value>...] [--json]";
   static override args = instanceArgs;
   static override flags = {
     ...commerceFlags.json,
-    checks: Flags.string({
-      description:
-        "The checks to run, separated by commas, from graphql, rest and admin. All of them by default.",
-    }),
+    checks: Flags.option({
+      description: "Run only these checks. All of them by default.",
+      options: CHECKS,
+      multiple: true,
+      multipleNonGreedy: true,
+      delimiter: ",",
+    })(),
   };
 
   override async run() {
     const { flags, input, output } = this;
-    const checks = parseChecks(flags.checks);
+    const checks = [...new Set(flags.checks ?? CHECKS)];
 
     const target = await resolveInstance(this.args.instance, {
       session: this.session,

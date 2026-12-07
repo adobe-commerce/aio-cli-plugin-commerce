@@ -94,6 +94,19 @@ describe("list command", () => {
     expect(result.requests).not.toContain("?");
   });
 
+  it("refuses a state it doesn't know before any request", () => {
+    expect(runCli("list", ["--state", "ready,gone"])).toMatchObject({
+      code: 2,
+      output: {
+        error: {
+          code: "invalid-input",
+          details: { invalid: [{ input: "state", value: "gone" }] },
+        },
+      },
+      requests: "",
+    });
+  });
+
   it("uses public owner-scoped listing and preserves pending tenants without URLs", () => {
     const result = runCli("list", [], {
       routes: [

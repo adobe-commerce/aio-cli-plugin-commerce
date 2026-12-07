@@ -159,16 +159,6 @@ describe("doctor command", () => {
 
     expect(result.stdout).toContain("HTTP 404");
   });
-
-  it("rejects invalid check names before connecting", () => {
-    expect(
-      runCli("doctor", [...paas, "--checks", "graphql,bad"])
-    ).toMatchObject({
-      code: 2,
-      output: { error: { code: "invalid-checks" } },
-      requests: "",
-    });
-  });
 });
 
 describe.each(scenarios)("$name", (scenario) => {

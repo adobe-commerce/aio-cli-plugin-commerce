@@ -14,15 +14,15 @@ import type { Tenant } from "#lib/commerce-cloud-manager/types";
 
 /** The word people type and read for each Commerce Cloud Manager product. */
 export const PRODUCT_WORDS = {
-  COMMERCE_AS_A_CLOUD_SERVICE: "saas",
-  COMMERCE_OPTIMIZER: "optimizer",
+  COMMERCE_AS_A_CLOUD_SERVICE: "accs",
+  COMMERCE_OPTIMIZER: "aco",
   CATALOG_LITE: "catalog",
 } as const satisfies Record<Tenant["product"], string>;
 
 const productWords = new Map<string, string>(Object.entries(PRODUCT_WORDS));
 
 /**
- * The word for a product, such as `saas`. A product this plugin doesn't know is lowercased.
+ * The word for a product, such as `accs`. A product this plugin doesn't know is lowercased.
  *
  * @param product - The product as Commerce Cloud Manager names it.
  */

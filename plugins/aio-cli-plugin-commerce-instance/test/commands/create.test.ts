@@ -73,7 +73,7 @@ const scenarios: Scenario[] = [
     steps: [
       {
         command: "create",
-        args: [...createArgs, "--product", "optimizer", "--dry-run"],
+        args: [...createArgs, "--product", "aco", "--dry-run"],
       },
     ],
     expected: {
@@ -135,7 +135,7 @@ describe("create command", () => {
           "--name",
           "optimizer",
           "--product",
-          "optimizer",
+          "aco",
           "--region",
           "NA",
           "-e",

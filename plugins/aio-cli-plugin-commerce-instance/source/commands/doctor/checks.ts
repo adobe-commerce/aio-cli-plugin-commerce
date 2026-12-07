@@ -10,7 +10,6 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import type { Check } from "@adobe/aio-cli-lib-commerce/output";
 import { AdobeCommerceHttpClient } from "@adobe/aio-commerce-lib-api";
 import { getForwardedImsAuthProvider } from "@adobe/aio-commerce-lib-auth";
@@ -21,38 +20,16 @@ import type { Session } from "#lib/auth/session";
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
 import { normalizeBaseUrl, parseInstanceUrl } from "#lib/instance/context/url";
 
-const checkSchema = v.picklist(["graphql", "rest", "admin"]);
+/** The checks `doctor` runs, all of them by default. */
+export const CHECKS = ["graphql", "rest", "admin"] as const;
 
-type CheckName = v.InferOutput<typeof checkSchema>;
+type CheckName = (typeof CHECKS)[number];
 
 interface Target {
   baseUrl: string;
   tenant?: Tenant;
   session: Session;
 }
-
-const defaultChecks: CheckName[] = ["graphql", "rest", "admin"];
-
-/** Validate the requested read-only diagnostic capabilities. */
-export const parseChecks = (value?: string) => {
-  if (value === undefined) {
-    return defaultChecks;
-  }
-
-  const checks = value.split(",").map((item) => item.trim().toLowerCase());
-  const parsed = v.safeParse(v.array(checkSchema), checks);
-
-  if (!parsed.success || new Set(checks).size !== checks.length) {
-    throw new CommandError({
-      code: "invalid-checks",
-      message: "Invalid or duplicate doctor checks.",
-      hint: "Use --checks with graphql, rest or admin, separated by commas.",
-      exit: "usage",
-    });
-  }
-
-  return parsed.output;
-};
 
 // A check the instance doesn't support is skipped, with the reason as its message.
 const unsupported = (name: CheckName, reason: string) =>

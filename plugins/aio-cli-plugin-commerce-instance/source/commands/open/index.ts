@@ -33,7 +33,7 @@ export default class Open extends InstanceCommand<typeof Open> {
     ...commerceFlags.json,
     open: Flags.boolean({
       description:
-        "Open the URL in the browser. With --no-open, only print it.",
+        "Open the Admin in the browser on a terminal (the default). With --no-open, only print the URL.",
       default: true,
       allowNo: true,
     }),

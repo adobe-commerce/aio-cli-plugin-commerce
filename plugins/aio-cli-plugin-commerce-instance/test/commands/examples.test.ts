@@ -48,8 +48,8 @@ describe("help examples", () => {
     // A placeholder stands for any value, such as an instance's base URL.
     const argv = example
       .slice(prefix.length)
-      .split(" ")
-      .filter((word) => word !== "")
+      .split(/\s+/u)
+      .filter((word) => word !== "" && word !== "\\")
       .map((word) =>
         /^<[A-Z_]+>$/u.test(word)
           ? "https://na1.api.commerce.adobe.com/tenant-code"

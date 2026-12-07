@@ -62,7 +62,7 @@ Every instance command documented here accepts `--json`. Existing-instance comma
 | `instance open` | Open supported Commerce Admin in Experience Cloud; `--json` returns its destination without opening a browser. |
 | `instance create` | Create one standalone SaaS instance; options below. |
 | `instance delete` | Delete one authorized standalone CCM instance; `--yes` / `-y`, `--follow`, `--timeout`, `--dry-run`. |
-| `instance doctor` | Read-only diagnostics; `--checks graphql,rest,admin,assets`. |
+| `instance doctor` | Read-only diagnostics; `--checks graphql,rest,admin`. |
 
 Prefix commands above with `aio commerce`. Use `--help` for complete flag usage.
 
@@ -72,11 +72,11 @@ Prefix commands above with `aio commerce`. Use `--help` for complete flag usage.
 aio commerce instance metadata --json
 aio commerce instance create --name example --environment sandbox --region <region-code> --dry-run --json
 aio commerce instance create --name example --environment sandbox --region <region-code> --follow --timeout 20m --json
-aio commerce instance create --name optimizer --product COMMERCE_OPTIMIZER --environment sandbox --region <region-code> --json
+aio commerce instance create --name optimizer --product aco --environment sandbox --region <region-code> --json
 aio commerce instance delete https://na1.api.commerce.adobe.com/NF6nRGbRhapozwbctLKHVm --yes --follow --json
 ```
 
-Creation supports `--name`, `--product`, `-e, --environment sandbox|production` (alias `--env`), `--region`, `--data-pack`, `--description`, `--follow`, `--timeout`, and `--dry-run`. The default product is `COMMERCE_AS_A_CLOUD_SERVICE`; `COMMERCE_OPTIMIZER` is also supported. Product, environment, region and data pack compatibility is validated against current metadata. Missing name, environment, or region can be prompted only under the interaction conditions above; all must be supplied otherwise. `-y` accepts a confirmation, never missing input.
+Creation supports `--name`, `--product`, `-e, --environment sandbox|production` (alias `--env`), `--region`, `--data-pack`, `--description`, `--follow`, `--timeout`, and `--dry-run`. The default product is `accs`, Adobe Commerce as a Cloud Service; `aco`, Adobe Commerce Optimizer, is also supported. Product, environment, region and data pack compatibility is validated against current metadata. Missing name, environment, or region can be prompted only under the interaction conditions above; all must be supplied otherwise. `-y` accepts a confirmation, never missing input.
 
 Deletion asks to confirm the instance's name and base URL, No by default; a No exits 130 and changes nothing. Automation must pass `--yes`; it bypasses confirmation, not authorization or protection rules. Project-owned instances cannot be deleted with this standalone command.
 
@@ -150,7 +150,7 @@ CLI-owned codes are kebab-case. CCM HTTP failures use `ccm-<status>`; the servic
 | Discovery and navigation | `instance-not-found`, `instance-forbidden`, `admin-unsupported`, `instance-not-ready` |
 | CCM transport | `ccm-unreachable`, `ccm-<status>`, `invalid-ccm-response`, `ccm-org-mismatch`, `ccm-target-mismatch` |
 | Lifecycle | `invalid-product`, `invalid-create-input`, `invalid-data-pack`, `no-available-values`, `project-owned-instance`, `operation-failed` |
-| Diagnostics | `invalid-request`, `commerce-unreachable`, `commerce-http-error`, `invalid-graphql-response`, `graphql-error`, `invalid-checks`, `unexpected-error` |
+| Diagnostics | `invalid-request`, `commerce-unreachable`, `commerce-http-error`, `invalid-graphql-response`, `graphql-error`, `unexpected-error` |
 
 ### Retained policy decisions
 

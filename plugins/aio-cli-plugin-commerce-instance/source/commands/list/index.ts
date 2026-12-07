@@ -56,26 +56,37 @@ export default class List extends InstanceCommand<typeof List> {
   static override hiddenAliases = ["commerce:instance:ls"];
   static override examples = [
     "<%= config.bin %> <%= command.id %>",
-    "<%= config.bin %> <%= command.id %> --product saas --state ready,in-progress",
+    "<%= config.bin %> <%= command.id %> --product accs --state ready,in-progress",
   ];
   static override flags = {
     ...commerceFlags.json,
     product: Flags.string({
-      description: "Show only instances of these products",
+      description:
+        "Show only instances of these products, separated by commas.",
       options: Object.values(PRODUCT_WORDS),
       multiple: true,
       delimiter: ",",
     }),
     state: Flags.string({
-      description: "Show only instances in these states",
-      options: STATES,
+      description: `Show only instances in these states, separated by commas: ${STATES.join(", ")}.`,
       multiple: true,
       delimiter: ",",
     }),
   };
 
   override async run() {
-    const { flags, output } = this;
+    const { flags, input, output } = this;
+    const states: readonly string[] = STATES;
+
+    input.require(
+      {},
+      (flags.state ?? []).flatMap((value) =>
+        states.includes(value)
+          ? []
+          : [{ input: "state", value, allowed: STATES }]
+      )
+    );
+
     const orgId = getOrgId();
     const saved = readSavedInstance(process.cwd());
     const aliases = [...readAliases()];

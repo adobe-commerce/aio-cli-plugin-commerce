@@ -31,21 +31,22 @@ export default class Create extends InstanceCommand<typeof Create> {
   static override summary =
     "Create a SaaS Commerce instance in the current organization";
   static override description =
-    "On a terminal, it asks for the inputs you leave out. Without --follow, it returns once Commerce Cloud Manager accepted the request.";
+    "On a terminal, it asks for the inputs you leave out. Without --follow, it returns as soon as the request is accepted, before the instance is ready.";
   static override examples = [
     "<%= config.bin %> <%= command.id %>",
-    "<%= config.bin %> <%= command.id %> --name <NAME> --environment sandbox --region <REGION> --follow",
-    "<%= config.bin %> <%= command.id %> --name <NAME> --product optimizer --environment production --region <REGION> --dry-run",
+    "<%= config.bin %> <%= command.id %> --name <NAME> --environment sandbox \\\n  --region <REGION> --follow",
+    "<%= config.bin %> <%= command.id %> --name <NAME> --product aco \\\n  --environment production --region <REGION> --dry-run",
   ];
   static override flags = {
     ...commerceFlags.json,
     ...commerceFlags.dryRun,
     ...commerceFlags.follow,
-    name: Flags.string({ description: "The instance's name" }),
+    name: Flags.string({ description: "The instance's name." }),
     product: Flags.option({
-      description: "The product",
-      options: ["saas", "optimizer"] as const,
-      default: "saas" as const,
+      description:
+        "The product to create, Adobe Commerce as a Cloud Service (accs) or Adobe Commerce Optimizer (aco).",
+      options: ["accs", "aco"] as const,
+      default: "accs" as const,
     })(),
     environment: Flags.option({
       char: "e",
@@ -61,7 +62,7 @@ export default class Create extends InstanceCommand<typeof Create> {
       description:
         "A data pack to install. Run aio commerce instance metadata to list them.",
     }),
-    description: Flags.string({ description: "The instance's description" }),
+    description: Flags.string({ description: "The instance's description." }),
   };
 
   override async run() {
