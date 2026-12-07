@@ -115,7 +115,6 @@ export default class Create extends InstanceCommand<typeof Create> {
       input: request,
     });
 
-    // The answers given at the prompts, as flags, for a run that asks nothing.
     const again = nextStep("Run this again without prompts.", [
       "commerce",
       "instance",

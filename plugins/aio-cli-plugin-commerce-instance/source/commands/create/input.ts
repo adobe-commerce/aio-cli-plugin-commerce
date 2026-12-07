@@ -106,8 +106,11 @@ export const creationInput = async (
   input: Input
 ) => {
   const product = CREATABLE[flags.product];
-  const inputs = [flags.name, flags.environment, flags.region];
-  const prompted = inputs.includes(undefined);
+
+  const prompted = [flags.name, flags.environment, flags.region].includes(
+    undefined
+  );
+
   const answered = await requiredInput("name", flags.name, input);
   const name = answered.trim();
 
