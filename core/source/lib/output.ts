@@ -13,11 +13,11 @@
 import type { Readable, Writable } from "node:stream";
 import { stripVTControlCharacters } from "node:util";
 
-import { log as clackLog } from "@clack/prompts";
+import { log as clackLog, spinner as clackSpinner } from "@clack/prompts";
 import type { LogMessageOptions } from "@clack/prompts";
 import * as v from "valibot";
 
-import { CommandError } from "#lib/errors";
+import { CommandError, EXIT_CODES } from "#lib/errors";
 import type { Row } from "#lib/errors";
 import { cleanText, formatText, widthOf } from "#lib/style";
 import type { Paint } from "#lib/style";
@@ -85,6 +85,12 @@ export const formatRows = (rows: readonly Row[], paint: Paint) =>
     .join("\n");
 
 const visibleWidth = (text: string) => stripVTControlCharacters(text).length;
+
+// clack's spinner reads keys in raw mode and ends the process with exit 0 on Ctrl-C. This runs
+// on that exit and makes it 130.
+const interrupted = () => {
+  process.exitCode = EXIT_CODES.interrupted;
+};
 
 /** Whether a clack prompt answered, rather than returned the symbol of Ctrl-C. */
 const isAnswer = <T>(answer: T): answer is Exclude<T, symbol> =>
@@ -280,6 +286,40 @@ export const createOutput = ({
     context: (rows: readonly Row[]) => {
       if (!json) {
         stderr.write(`${formatRows(rows, paint.stderr)}\n\n`);
+      }
+    },
+    /**
+     * Shows a spinner on stderr while slow work runs, such as calls to a service before a report,
+     * and clears it when the work ends. Only where a prompt could run: not under `--json`, in a
+     * pipe or in CI. Print nothing else while it spins.
+     *
+     * @param message - The phase, such as "Checking the association".
+     * @param task - The work. It may rename the phase with the function it gets.
+     */
+    spinner: async <T>(
+      message: string,
+      task: (phase: (message: string) => void) => Promise<T>
+    ) => {
+      if (!interactive) {
+        return await task(() => {
+          // Nothing shows the phase.
+        });
+      }
+
+      const spin = clackSpinner({ output: stderr, withGuide: false });
+
+      process.once("exit", interrupted);
+
+      spin.start(message);
+
+      try {
+        return await task((next) => {
+          spin.message(next);
+        });
+      } finally {
+        spin.clear();
+
+        process.removeListener("exit", interrupted);
       }
     },
     /**

@@ -14,7 +14,7 @@ It holds primitives any plugin can use. Domain logic, such as instance selection
 
 A command gets the rest from the base class:
 
-- `this.output` prints. `print`, `table`, `rows`, `checks` and `receipt` write results to stdout. `log.*` and `context` write messages to stderr, and `requireInputs` and `ask` prompt for missing input.
+- `this.output` prints. `print`, `table`, `rows`, `checks` and `receipt` write results to stdout. `log.*` and `context` write messages to stderr, `spinner` shows the phase of slow work on a terminal, and `requireInputs` and `ask` prompt for missing input.
 - `this.confirm(step)` confirms a destructive step, `this.preview(preview)` prints and returns a `--dry-run`, and `this.follow(operation)` follows an asynchronous operation.
 - `this.readToken()` reads the user's token from aio's login. `readToken({ login: false })` fails with `not-logged-in` instead of starting the browser login.
 - `this.failWith(result)` returns a result and exits 1, for a result that is a failure.

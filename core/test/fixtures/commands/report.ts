@@ -10,6 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
+import { setTimeout } from "node:timers/promises";
+
 import { CommerceCommand } from "@adobe/aio-cli-lib-commerce";
 import { formatList } from "@adobe/aio-cli-lib-commerce/output";
 import { Flags } from "@oclif/core";
@@ -20,7 +22,16 @@ export class Report extends CommerceCommand<typeof Report> {
   static override enableJsonFlag = true;
   static override flags = {
     view: Flags.string({
-      options: ["table", "rows", "checks", "receipt", "markup", "list", "log"],
+      options: [
+        "table",
+        "rows",
+        "checks",
+        "receipt",
+        "markup",
+        "list",
+        "spinner",
+        "log",
+      ],
       required: true,
     }),
   };
@@ -86,6 +97,18 @@ export class Report extends CommerceCommand<typeof Report> {
             "\n"
           )
         );
+
+        break;
+      }
+
+      case "spinner": {
+        await output.spinner("Reading", async (phase) => {
+          phase("Checking the association");
+
+          await setTimeout(200);
+        });
+
+        output.print("printed");
 
         break;
       }

@@ -115,6 +115,35 @@ describe("the output", () => {
     expect(new Set(columns).size).toBe(1);
   });
 
+  describe("spinner", () => {
+    it("names the phase on stderr on a terminal, and keeps stdout for the result", async () => {
+      vi.stubEnv("CI", undefined);
+
+      const run = await runCommand(Report, ["--view=spinner"], {
+        terminal: true,
+      });
+
+      expect(run.stderr).toContain("Checking the association");
+
+      expect(run.stdout).toBe("printed\n");
+    });
+
+    it.each([
+      ["no terminal", [], {}],
+      ["--json", ["--json"], { terminal: true }],
+    ])("shows nothing with %s", async (_case, argv: string[], options) => {
+      vi.stubEnv("CI", undefined);
+
+      const run = await runCommand(
+        Report,
+        ["--view=spinner", ...argv],
+        options
+      );
+
+      expect(run.stderr).toBe("");
+    });
+  });
+
   describe("lists", () => {
     it("puts each item on an indented line, with its line breaks as spaces", () => {
       expect(formatList(["a.ts", "first\nsecond"])).toBe(
