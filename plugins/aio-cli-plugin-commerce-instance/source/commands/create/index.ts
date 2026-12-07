@@ -114,8 +114,33 @@ export default class Create extends InstanceCommand<typeof Create> {
       input: request,
     });
 
+    // The answers given at the prompts, as flags, for a run that asks nothing.
+    const again = nextStep("Run this again without prompts.", [
+      "commerce",
+      "instance",
+      "create",
+      "--name",
+      request.name,
+      "--product",
+      flags.product,
+      "--environment",
+      request.type.toLowerCase(),
+      "--region",
+      request.region,
+      ...(request.dataPack === undefined
+        ? []
+        : ["--data-pack", request.dataPack.code]),
+      ...(request.description === undefined
+        ? []
+        : ["--description", request.description]),
+    ]);
+
     if (!flags.follow) {
       output.receipt(submitted.tenantId, instanceRows(submitted));
+
+      if (prompted) {
+        output.log.info(again);
+      }
 
       const { label, command } = followStep(submitted, "ready");
 
@@ -129,6 +154,10 @@ export default class Create extends InstanceCommand<typeof Create> {
     );
 
     output.receipt(followed.state.tenantId, instanceRows(followed.state));
+
+    if (prompted) {
+      output.log.info(again);
+    }
 
     const baseUrl = tenantBaseUrl(followed.state);
 

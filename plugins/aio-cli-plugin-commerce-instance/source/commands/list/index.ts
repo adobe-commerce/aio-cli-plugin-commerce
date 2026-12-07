@@ -11,6 +11,7 @@
  */
 
 import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
+import type { Cell } from "@adobe/aio-cli-lib-commerce/output";
 import { Flags } from "@oclif/core";
 
 import { getOrgId } from "#lib/auth/session";
@@ -26,6 +27,24 @@ import { readAliases } from "#lib/instance/context/aliases";
 import { readSavedInstance } from "#lib/instance/context/store";
 import { tenantBaseUrl } from "#lib/instance/context/url";
 import { nextStep } from "#lib/instance/next";
+
+// A state in the color of what it means: ready, failed, gone, or on its way.
+const stateCell = (state: string) => {
+  const word = stateWord(state);
+
+  if (word === "ready") {
+    return { text: word, token: "success" } satisfies Cell;
+  }
+
+  if (word === "error") {
+    return { text: word, token: "error" } satisfies Cell;
+  }
+
+  return {
+    text: word,
+    token: word.startsWith("deprovision") ? "muted" : "warning",
+  } satisfies Cell;
+};
 
 /** Discover current-org instances without resolving or changing a default. */
 export default class List extends InstanceCommand<typeof List> {
@@ -89,11 +108,11 @@ export default class List extends InstanceCommand<typeof List> {
       ["NAME", "STATE", "PRODUCT", "BASE URL", "ALIASES", "SELECTED"],
       instances.map((instance) => [
         instance.name,
-        stateWord(instance.state),
+        stateCell(instance.state),
         productWord(instance.product),
         instance.baseUrl ?? "",
         instance.aliases.join(","),
-        instance.selected ? "yes" : "no",
+        instance.selected ? { text: "yes", token: "success" } : "no",
       ])
     );
 
