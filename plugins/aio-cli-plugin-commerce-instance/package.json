@@ -60,6 +60,7 @@
     "bin": "aio",
     "commands": "./dist/commands",
     "hooks": {
+      "commerce:instance:bind": "./dist/hooks/bind.mjs",
       "commerce:instance:resolve": "./dist/hooks/resolve.mjs"
     },
     "topicSeparator": " ",

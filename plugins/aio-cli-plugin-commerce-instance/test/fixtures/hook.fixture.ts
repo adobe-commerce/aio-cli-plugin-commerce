@@ -14,12 +14,13 @@ import { fileURLToPath } from "node:url";
 
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import { Config } from "@oclif/core";
+import * as v from "valibot";
 
 import pjson from "#package.json" with { type: "json" };
 
-const [root = "", selector] = process.argv.slice(2);
+const [hook = "", options = "{}"] = process.argv.slice(2);
 
-// Runs the hook from its source, which Node runs as it is.
+// Runs the hooks from their source, which Node runs as it is.
 const config = await Config.load({
   root: fileURLToPath(new URL("../../", import.meta.url)),
   pjson: {
@@ -27,15 +28,18 @@ const config = await Config.load({
     oclif: {
       ...pjson.oclif,
       commands: undefined,
-      hooks: { "commerce:instance:resolve": "./source/hooks/resolve.ts" },
+      hooks: {
+        "commerce:instance:bind": "./source/hooks/bind.ts",
+        "commerce:instance:resolve": "./source/hooks/resolve.ts",
+      },
       topicSeparator: " ",
     },
   },
 });
 
 const { successes, failures } = await config.runHook(
-  "commerce:instance:resolve",
-  { root, selector }
+  hook,
+  v.parse(v.record(v.string(), v.unknown()), JSON.parse(options))
 );
 
 process.stdout.write(

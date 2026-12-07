@@ -23,7 +23,8 @@ import {
   saasEnvironmentSchema,
 } from "#lib/instance/context/url";
 
-const INSTANCE_KEY = "commerce.instance";
+/** The key of the saved instance in aio's config, global or in a project's `.aio`. */
+export const INSTANCE_KEY = "commerce.instance";
 
 const orgIdSchema = v.pipe(v.string(), v.trim(), v.nonEmpty());
 
@@ -42,6 +43,9 @@ const savedSchema = v.variant("type", [
     type: v.literal("paas"),
   }),
 ]);
+
+/** An instance as aio's config saves it, globally or in a project's `.aio`. */
+export type SavedInstance = v.InferOutput<typeof savedSchema>;
 
 /**
  * The instance saved for the app project at `root`: the one its `.aio` binds, else the global

@@ -13,25 +13,28 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
+import type { InstanceBindOptions } from "#hooks/bind";
+import type { InstanceResolveOptions } from "#hooks/resolve";
+
 const fixture = fileURLToPath(new URL("hook.fixture.ts", import.meta.url));
 
 /**
- * Runs `commerce:instance:resolve` as oclif runs it, in a fresh process with the test's aio config.
+ * Runs one of this plugin's hooks as oclif runs it, in a fresh process with the test's aio config.
  *
- * @param root - The folder whose `.aio` the hook reads.
- * @param selector - The instance the user gave, if any.
+ * @param hook - The hook's name, such as `commerce:instance:resolve`.
+ * @param options - What the caller passes to the hook.
  * @param variables - More environment variables for the process.
  *
  * @returns What each plugin's hook returned, and the code and exit of each error it threw.
  */
-export const runResolveHook = (
-  root: string,
-  selector?: string,
+export const runHook = (
+  hook: string,
+  options: InstanceResolveOptions | InstanceBindOptions,
   variables: Record<string, string> = {}
 ) => {
   const result = spawnSync(
     process.execPath,
-    [fixture, root, ...(selector === undefined ? [] : [selector])],
+    [fixture, hook, JSON.stringify(options)],
     {
       env: {
         ...process.env,

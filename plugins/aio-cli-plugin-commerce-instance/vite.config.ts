@@ -18,6 +18,7 @@ export default defineConfig({
     // oclif takes a command's id from its path under dist/commands, and a folder's `index` is the folder's command.
     entry: {
       "commands/commerce/instance/*": "./source/commands/**/index.ts",
+      "hooks/bind": "./source/hooks/bind.ts",
       "hooks/resolve": "./source/hooks/resolve.ts",
     },
     failOnWarn: "ci-only",

@@ -17,7 +17,7 @@ import path from "node:path";
 import config from "@adobe/aio-lib-core-config";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { runResolveHook } from "#test/fixtures/hook.test-utils";
+import { runHook } from "#test/fixtures/hook.test-utils";
 
 const globalInstance = {
   orgId: "org@AdobeOrg",
@@ -62,7 +62,10 @@ describe("commerce:instance:resolve", () => {
     });
 
     expect(
-      runResolveHook(root, "https://eu1-stage.api.commerce.adobe.com/picked/")
+      runHook("commerce:instance:resolve", {
+        root,
+        selector: "https://eu1-stage.api.commerce.adobe.com/picked/",
+      })
     ).toStrictEqual({
       results: [
         {
@@ -84,7 +87,9 @@ describe("commerce:instance:resolve", () => {
       picked: "https://eu1-stage.api.commerce.adobe.com/picked",
     });
 
-    expect(runResolveHook(root, "picked")).toMatchObject({
+    expect(
+      runHook("commerce:instance:resolve", { root, selector: "picked" })
+    ).toMatchObject({
       results: [
         {
           baseUrl: "https://eu1-stage.api.commerce.adobe.com/picked",
@@ -104,7 +109,7 @@ describe("commerce:instance:resolve", () => {
       type: "paas",
     });
 
-    expect(runResolveHook(root)).toStrictEqual({
+    expect(runHook("commerce:instance:resolve", { root })).toStrictEqual({
       results: [
         {
           orgId: "other@AdobeOrg",
@@ -120,20 +125,25 @@ describe("commerce:instance:resolve", () => {
   it("returns the global selection whatever the AIO_* variables say", () => {
     config.set("commerce.instance", globalInstance);
 
-    expect(runResolveHook(root, undefined, instanceVariables)).toStrictEqual({
+    expect(
+      runHook("commerce:instance:resolve", { root }, instanceVariables)
+    ).toStrictEqual({
       results: [{ ...globalInstance, source: "global" }],
       errors: [],
     });
   });
 
   it("returns nothing when no instance is selected", () => {
-    expect(runResolveHook(root)).toStrictEqual({ results: [null], errors: [] });
+    expect(runHook("commerce:instance:resolve", { root })).toStrictEqual({
+      results: [null],
+      errors: [],
+    });
   });
 
   it("fails with invalid-context on a saved entry that is not an instance", () => {
     bindLocally({ orgId: "org@AdobeOrg", baseUrl: "https://shop.example.com" });
 
-    expect(runResolveHook(root)).toStrictEqual({
+    expect(runHook("commerce:instance:resolve", { root })).toStrictEqual({
       results: [],
       errors: [{ code: "invalid-context", exit: "failed" }],
     });
