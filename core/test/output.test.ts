@@ -10,6 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
+import { formatList } from "@adobe/aio-cli-lib-commerce/output";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { Report } from "#test/fixtures/commands/report";
@@ -99,6 +100,39 @@ describe("the output", () => {
     expect(run.stderr).toContain("`--name`");
 
     expect(run.stderr).toMatch(/^\W*aio commerce instance list$/mu);
+  });
+
+  it("wraps a list item under its own indent", async () => {
+    const run = await runCommand(Report, ["--view=list"]);
+
+    const columns = run.stderr
+      .split("\n")
+      .filter((line) => line.includes("word"))
+      .map((line) => line.indexOf("word"));
+
+    expect(columns.length).toBeGreaterThan(1);
+
+    expect(new Set(columns).size).toBe(1);
+  });
+
+  describe("lists", () => {
+    it("puts each item on an indented line, with its line breaks as spaces", () => {
+      expect(formatList(["a.ts", "first\nsecond"])).toBe(
+        ["  a.ts", "  first second"].join("\n")
+      );
+    });
+
+    it("counts the items past the limit on one line", () => {
+      expect(formatList(["a", "b", "c", "d"], { limit: 2 })).toBe(
+        ["  a", "  b", "  and 2 more"].join("\n")
+      );
+    });
+
+    it("shows every item when they fit the limit", () => {
+      expect(formatList(["a", "b"], { limit: 2 })).toBe(
+        ["  a", "  b"].join("\n")
+      );
+    });
   });
 
   describe("colors", () => {

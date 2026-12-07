@@ -13,3 +13,5 @@
 export type { Check, Output } from "#lib/output";
 
 export type { Row } from "#lib/errors";
+
+export { formatList } from "#lib/list";

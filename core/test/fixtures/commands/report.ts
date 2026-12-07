@@ -11,6 +11,7 @@
  */
 
 import { CommerceCommand } from "@adobe/aio-cli-lib-commerce";
+import { formatList } from "@adobe/aio-cli-lib-commerce/output";
 import { Flags } from "@oclif/core";
 
 /** Prints its result with the renderer `--view` names. */
@@ -19,7 +20,7 @@ export class Report extends CommerceCommand<typeof Report> {
   static override enableJsonFlag = true;
   static override flags = {
     view: Flags.string({
-      options: ["table", "rows", "checks", "receipt", "markup", "log"],
+      options: ["table", "rows", "checks", "receipt", "markup", "list", "log"],
       required: true,
     }),
   };
@@ -74,6 +75,16 @@ export class Report extends CommerceCommand<typeof Report> {
       case "markup": {
         output.log.info(
           ["Run `--name` or this:", "`aio commerce instance list`"].join("\n")
+        );
+
+        break;
+      }
+
+      case "list": {
+        output.log.info(
+          ["Files:", formatList(["word ".repeat(40).trim(), "short"])].join(
+            "\n"
+          )
         );
 
         break;

@@ -9,7 +9,7 @@ It holds primitives any plugin can use. Domain logic, such as instance selection
 | Import | What it provides |
 | --- | --- |
 | `@adobe/aio-cli-lib-commerce` | `CommerceCommand`, the base command. `CommandError`, the error a command reports. `commerceFlags`, the shared flags (`follow`, `followByDefault`, `dryRun`, `yes`). The `FollowOperation` type. |
-| `@adobe/aio-cli-lib-commerce/output` | The `Output`, `Check` and `Row` types, for helpers outside the command class that take the command's output. |
+| `@adobe/aio-cli-lib-commerce/output` | The `Output`, `Check` and `Row` types, for helpers outside the command class that take the command's output. `formatList`, a list inside a message or a check's message: indented lines, no glyphs, optionally cut to "and N more". |
 | `@adobe/aio-cli-lib-commerce/project` | `ProjectDraft` (staged edits of a project's files, written on `commit()`), `ensureYamlNode`, `detectPackageManager`, `findInstalledPackage`, `findMissingPackages`, `readDotEnv`, `writeDotEnv`, `spawnDetached`, `waitForOwnerExit`, `readAioConfig` and `writeAioConfig`. |
 
 A command gets the rest from the base class:
