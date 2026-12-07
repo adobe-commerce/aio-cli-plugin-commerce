@@ -34,7 +34,13 @@ interface Resolver {
   output: Output;
 }
 
-const SOURCES = { local: "bound in .aio", global: "saved default" } as const;
+/** How a command came to act on an instance, as people read it. */
+export const SOURCES = {
+  selector: "named in the command",
+  local: "bound in .aio",
+  global: "saved default",
+  prompt: "picked at the prompt",
+} as const;
 
 const isBaseUrl = (selector: string) => selector.includes("://");
 
@@ -246,6 +252,8 @@ export const resolveInstance = async (
  * @param selector - What the user passed as `<instance>`, if anything.
  * @param resolver - The command's session, input and output.
  *
+ * @returns The record and the key in {@link SOURCES} of where it came from.
+ *
  * @throws {CommandError} `paas-unsupported` for a PaaS instance, before any request.
  */
 export const resolveTenant = async (
@@ -255,16 +263,22 @@ export const resolveTenant = async (
   const client = createCommerceCloudManagerClient({ auth: resolver.session });
 
   if (selector !== undefined && !isBaseUrl(selector)) {
-    return await findTenant(client, selector);
+    return {
+      tenant: await findTenant(client, selector),
+      source: "selector" as const,
+    };
   }
 
   const instance =
     selector === undefined
       ? readSaved(resolver.output)
-      : parseInstanceUrl(selector);
+      : { ...parseInstanceUrl(selector), source: "selector" as const };
 
   if (instance === null) {
-    return await pickTenant(client, resolver.input);
+    return {
+      tenant: await pickTenant(client, resolver.input),
+      source: "prompt" as const,
+    };
   }
 
   if (instance.type === "paas") {
@@ -280,5 +294,8 @@ export const resolveTenant = async (
     });
   }
 
-  return await findTenant(client, instance.baseUrl);
+  return {
+    tenant: await findTenant(client, instance.baseUrl),
+    source: instance.source,
+  };
 };

@@ -21,7 +21,7 @@ import type { Session } from "#lib/auth/session";
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
 import { normalizeBaseUrl, parseInstanceUrl } from "#lib/instance/context/url";
 
-const checkSchema = v.picklist(["graphql", "rest", "admin", "assets"]);
+const checkSchema = v.picklist(["graphql", "rest", "admin"]);
 
 type CheckName = v.InferOutput<typeof checkSchema>;
 
@@ -31,7 +31,7 @@ interface Target {
   session: Session;
 }
 
-const defaultChecks: CheckName[] = ["graphql", "rest", "admin", "assets"];
+const defaultChecks: CheckName[] = ["graphql", "rest", "admin"];
 
 /** Validate the requested read-only diagnostic capabilities. */
 export const parseChecks = (value?: string) => {
@@ -46,7 +46,7 @@ export const parseChecks = (value?: string) => {
     throw new CommandError({
       code: "invalid-checks",
       message: "Invalid or duplicate doctor checks.",
-      hint: "Use --checks graphql,rest,admin,assets.",
+      hint: "Use --checks with graphql, rest or admin, separated by commas.",
       exit: "usage",
     });
   }
@@ -60,13 +60,6 @@ const unsupported = (name: CheckName, reason: string) =>
 
 const capability = (name: CheckName, target: Target) => {
   const { tenant } = target;
-
-  if (name === "assets") {
-    return unsupported(
-      name,
-      "No supported public assets health API is available."
-    );
-  }
 
   if (name === "admin" && (tenant?.serviceURLs.admin ?? "") === "") {
     return unsupported(name, "No admin endpoint is advertised.");
@@ -98,26 +91,27 @@ const capability = (name: CheckName, target: Target) => {
   return null;
 };
 
+const PROBE_TIMEOUT_MS = 15_000;
+
+const probeOptions = {
+  redirect: "error",
+  retry: 0,
+  timeout: PROBE_TIMEOUT_MS,
+} as const;
+
+// The Admin redirects to its login, which counts as reachable, so the redirect is not followed.
 const probeAdmin = async (target: Target) => {
-  const url = normalizeBaseUrl(target.tenant?.serviceURLs.admin ?? "");
-
-  const response = await fetch(url, {
-    method: "HEAD",
+  await ky.head(normalizeBaseUrl(target.tenant?.serviceURLs.admin ?? ""), {
+    ...probeOptions,
     redirect: "manual",
-    signal: AbortSignal.timeout(15_000),
+    throwHttpErrors: (status) => status >= 400,
   });
-
-  if (response.status < 200 || response.status >= 400) {
-    throw new Error("Admin probe failed");
-  }
 };
 
 const storefrontQuery = (target: Target) =>
   target.tenant?.product === "COMMERCE_OPTIMIZER"
     ? "query { __typename }"
     : "query { storeConfig { store_code } }";
-
-const probeOptions = { redirect: "error", retry: 0, timeout: 15_000 } as const;
 
 const commerceClient = (target: Target) => {
   const { baseUrl, type } = parseInstanceUrl(target.baseUrl);
@@ -142,10 +136,42 @@ const commerceClient = (target: Target) => {
   );
 };
 
+/** Why a probe failed, and what to check for that reason. */
+interface Failure {
+  reason: string;
+  remediation: string;
+}
+
 const graphQlResultSchema = v.object({
-  data: v.looseObject({}),
-  errors: v.optional(v.pipe(v.array(v.unknown()), v.empty())),
+  data: v.nullish(v.looseObject({})),
+  errors: v.optional(
+    v.array(v.looseObject({ message: v.optional(v.string()) }))
+  ),
 });
+
+// Why a GraphQL response failed the check, if it did.
+const graphQlFailure = (
+  result: v.SafeParseResult<typeof graphQlResultSchema>
+) => {
+  const remediation = "Check the instance's GraphQL configuration.";
+
+  if (!result.success) {
+    return { reason: "The response is not a GraphQL result.", remediation };
+  }
+
+  const [first, ...others] = result.output.errors ?? [];
+
+  if (first !== undefined) {
+    return {
+      reason: `The response has ${others.length === 0 ? "a GraphQL error" : `${others.length + 1} GraphQL errors, the first`} saying "${first.message ?? ""}".`,
+      remediation,
+    };
+  }
+
+  return result.output.data === undefined || result.output.data === null
+    ? { reason: "The response has no data.", remediation }
+    : undefined;
+};
 
 const probeGraphQl = async (target: Target) => {
   const { baseUrl, type } = parseInstanceUrl(target.baseUrl);
@@ -160,9 +186,51 @@ const probeGraphQl = async (target: Target) => {
           .post("graphql", { json })
           .json();
 
-  if (!v.is(graphQlResultSchema, body)) {
-    throw new Error("GraphQL probe failed");
+  return graphQlFailure(v.safeParse(graphQlResultSchema, body));
+};
+
+// What a probe throws. The Commerce API client uses an older ky, whose errors the type guards of
+// this plugin's ky don't recognize, so an HTTP error is told by its response.
+const probeErrorSchema = v.object({
+  name: v.string(),
+  message: v.string(),
+  response: v.optional(v.instance(Response)),
+});
+
+const failureOf = ({
+  name,
+  message,
+  response,
+}: v.InferOutput<typeof probeErrorSchema>) => {
+  if (response !== undefined) {
+    const { status } = response;
+    const reason = `The instance answered HTTP ${status}.`;
+
+    if (status === 401 || status === 403) {
+      return {
+        reason,
+        remediation: "Check that your aio login has access to this instance.",
+      };
+    }
+
+    if (status === 404) {
+      return { reason, remediation: "Check the base URL, including its path." };
+    }
+
+    return status === 429 || status >= 500
+      ? { reason, remediation: "The instance had a problem. Try again later." }
+      : { reason, remediation: "Check the instance's configuration." };
   }
+
+  return name === "TimeoutError"
+    ? {
+        reason: `The instance didn't answer within ${PROBE_TIMEOUT_MS / 1000} seconds.`,
+        remediation: "Check that the instance is reachable from this network.",
+      }
+    : {
+        reason: `The request failed. ${message}`,
+        remediation: "Check the base URL and your connection.",
+      };
 };
 
 const scopeFor = (name: CheckName, target: Target) => {
@@ -186,25 +254,32 @@ const probe = async (name: CheckName, target: Target) => {
 
   const scope = scopeFor(name, target);
 
+  let failure: Failure | undefined;
+
   try {
     if (name === "admin") {
       await probeAdmin(target);
     } else if (name === "rest") {
       await commerceClient(target).get("store/storeConfigs");
     } else {
-      await probeGraphQl(target);
+      failure = await probeGraphQl(target);
     }
+  } catch (error) {
+    const parsed = v.safeParse(probeErrorSchema, error);
 
-    return { name, status: "passed", message: scope } satisfies Check;
-  } catch {
-    return {
-      name,
-      status: "failed",
-      message: scope,
-      remediation:
-        "Check the connection, the endpoint configuration and your access.",
-    } satisfies Check;
+    failure = failureOf(
+      parsed.success ? parsed.output : { name: "Error", message: String(error) }
+    );
   }
+
+  return failure === undefined
+    ? ({ name, status: "passed", message: scope } satisfies Check)
+    : ({
+        name,
+        status: "failed",
+        message: `${scope}. ${failure.reason}`,
+        remediation: failure.remediation,
+      } satisfies Check);
 };
 
 /** Probe only supported read-only endpoints without configuration or repairs. */

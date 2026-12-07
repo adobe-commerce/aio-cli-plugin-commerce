@@ -40,6 +40,53 @@ const retryDelay = (value: string | null) => {
   return Number.isFinite(delay) ? Math.max(0, delay) : undefined;
 };
 
+// What a status means for the person, by class. A 429 or a 5xx may pass later.
+const classOf = (status: number) => {
+  if (status === 401) {
+    return {
+      code: "ccm-unauthorized",
+      message: `${SERVICE} didn't accept your login.`,
+      next: [{ label: "Log in again", command: ["aio", "login"] }],
+    };
+  }
+
+  if (status === 403) {
+    return {
+      code: "ccm-forbidden",
+      message: `${SERVICE} refused the request. Your account has no access to it in this organization.`,
+      hint: "Ask an organization administrator for access, or select another organization.",
+      next: [
+        {
+          label: "Select another organization",
+          command: ["aio", "console", "org", "select"],
+        },
+      ],
+    };
+  }
+
+  if (status === 404) {
+    return {
+      code: "ccm-not-found",
+      message: `${SERVICE} couldn't find the instance.`,
+      exit: "not-found" as const,
+      next: [
+        {
+          label: "List the instances you can use",
+          command: ["aio", "commerce", "instance", "list"],
+        },
+      ],
+    };
+  }
+
+  return status === 429 || status >= 500
+    ? {
+        code: "ccm-unavailable",
+        message: `${SERVICE} is unavailable.`,
+        hint: "Try again in a few minutes.",
+      }
+    : { code: "ccm-rejected", message: `${SERVICE} rejected the request.` };
+};
+
 const fromHttpError = (error: HTTPError<JsonValue>) => {
   const { request, response, data } = error;
   const parsed = v.safeParse(serviceErrorSchema, data);
@@ -51,14 +98,9 @@ const fromHttpError = (error: HTTPError<JsonValue>) => {
 
   return new CommandError(
     {
-      code: `ccm-${status}`,
-      message: `CCM rejected the request (HTTP ${status}).`,
-      hint:
-        status === 403
-          ? "Check the organization's permissions, your role and the enabled capabilities."
-          : "Check your aio login, the selected organization and the instance.",
-      exit: status === 404 ? "not-found" : "failed",
-      details: { service: { name: SERVICE, code, message }, body: data },
+      ...classOf(status),
+      rows: message === undefined ? undefined : [[SERVICE, message]],
+      details: { status, service: { name: SERVICE, code, message } },
       // A mutation is never replayed, so only a read may be retried.
       retryable: request.method === "GET" && (status === 429 || status >= 500),
       retryAfterMs: retryDelay(response.headers.get("retry-after")),
@@ -75,7 +117,7 @@ const describeIssue = (issue: SchemaValidationError["issues"][number]) => ({
 });
 
 /**
- * Turns a failed CCM call into the error the command reports. A read that may pass later, after
+ * Turns a failed Commerce Cloud Manager call into the error the command reports. A read that may pass later, after
  * HTTP 429, a 5xx or a network failure, is retryable; a mutation never is.
  *
  * @param error - What the HTTP client threw.
@@ -94,7 +136,7 @@ export const toCommerceCloudManagerError = (error: Error) => {
     return new CommandError(
       {
         code: "invalid-ccm-response",
-        message: "CCM returned an unexpected response.",
+        message: `${SERVICE} returned an unexpected response.`,
         hint: "Run the command again, or contact Commerce support if it keeps failing.",
         details:
           error instanceof SchemaValidationError
@@ -108,7 +150,7 @@ export const toCommerceCloudManagerError = (error: Error) => {
   return new CommandError(
     {
       code: "ccm-unreachable",
-      message: "The CCM request did not complete.",
+      message: `Couldn't reach ${SERVICE}.`,
       hint: "Check your connection. Before you run a create or delete again, check whether the first one went through.",
       details: { service: { name: SERVICE } },
       retryable:
@@ -121,7 +163,7 @@ export const toCommerceCloudManagerError = (error: Error) => {
 
 /**
  * Maps an error of ky that the CCM client has not mapped yet, such as the one a follow shows when
- * ky retries a read, so it names CCM and the HTTP status instead of the request's URL. It passes
+ * ky retries a read, so it names Commerce Cloud Manager instead of the request's URL. It passes
  * on any other error.
  *
  * @param error - What ky or the command threw.

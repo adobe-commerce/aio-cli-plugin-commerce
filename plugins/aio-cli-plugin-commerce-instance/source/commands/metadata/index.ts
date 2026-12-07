@@ -11,12 +11,18 @@
  */
 
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
+import { productWord } from "#lib/commerce-cloud-manager/words";
 import { InstanceCommand } from "#lib/instance/command";
+import { nextStep } from "#lib/instance/next";
 
 /** Read creation capabilities for the current organization. */
 export default class Metadata extends InstanceCommand<typeof Metadata> {
   static override enableJsonFlag = true;
-  static override description = "Show available instance creation metadata";
+  static override summary =
+    "List the regions and data packs available for new instances";
+  static override description =
+    "Each row names the products and the types that a region or data pack offers.";
+  static override examples = ["<%= config.bin %> <%= command.id %>"];
 
   override async run() {
     const metadata = await createCommerceCloudManagerClient({
@@ -31,13 +37,17 @@ export default class Metadata extends InstanceCommand<typeof Metadata> {
     ];
 
     this.output.table(
-      ["KIND", "CODE", "PRODUCTS", "ENVIRONMENTS"],
+      ["KIND", "CODE", "PRODUCTS", "TYPES"],
       entries.map(([kind, entry]) => [
         kind,
         entry.code,
-        entry.products.join(","),
-        entry.environments.join(","),
+        entry.products.map((product) => productWord(product)).join(","),
+        entry.environments.join(",").toLowerCase(),
       ])
+    );
+
+    this.output.log.info(
+      nextStep("Create an instance.", ["commerce", "instance", "create"])
     );
 
     return metadata;

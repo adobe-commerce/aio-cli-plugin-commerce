@@ -20,13 +20,21 @@ import {
   instanceFlag,
 } from "#lib/instance/command";
 import { resolveTenant } from "#lib/instance/context/resolve";
+import { tenantBaseUrl } from "#lib/instance/context/url";
 import { followTenant } from "#lib/instance/lifecycle/wait";
+import { nextStep } from "#lib/instance/next";
 import { instanceRows } from "#lib/instance/rows";
 
 /** Read managed status once, or follow its exact canonical tenant identity. */
 export default class Get extends InstanceCommand<typeof Get> {
   static override enableJsonFlag = true;
-  static override description = "Get the selected authorized CCM instance";
+  static override summary = "Show the state of a SaaS Commerce instance";
+  static override description =
+    "Without <instance>, it shows the saved instance. With --follow, it reads the state until the instance is ready or deleted.";
+  static override examples = [
+    "<%= config.bin %> <%= command.id %> <INSTANCE>",
+    "<%= config.bin %> <%= command.id %> <INSTANCE> --follow",
+  ];
   static override args = instanceArgs;
   static override flags = {
     ...instanceFlag,
@@ -36,11 +44,14 @@ export default class Get extends InstanceCommand<typeof Get> {
   override async run() {
     const { flags, input, output } = this;
 
-    const selected = await resolveTenant(this.args.instance ?? flags.instance, {
-      session: this.session,
-      input,
-      output,
-    });
+    const { tenant: selected } = await resolveTenant(
+      this.args.instance ?? flags.instance,
+      {
+        session: this.session,
+        input,
+        output,
+      }
+    );
 
     const client = createCommerceCloudManagerClient({ auth: this.session });
 
@@ -51,6 +62,30 @@ export default class Get extends InstanceCommand<typeof Get> {
 
     if (!flags.follow) {
       output.rows(instanceRows(instance));
+
+      if (tenantBaseUrl(instance) === undefined) {
+        output.log.info(
+          nextStep("Follow it until it is ready.", [
+            "commerce",
+            "instance",
+            "get",
+            instance.tenantId,
+            "--follow",
+          ])
+        );
+      } else if (
+        instance.state === "READY" &&
+        instance.product === "COMMERCE_AS_A_CLOUD_SERVICE"
+      ) {
+        output.log.info(
+          nextStep("Open its Admin.", [
+            "commerce",
+            "instance",
+            "open",
+            instance.tenantId,
+          ])
+        );
+      }
 
       return { instance };
     }

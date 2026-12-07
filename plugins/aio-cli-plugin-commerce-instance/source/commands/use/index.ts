@@ -19,12 +19,21 @@ import {
 } from "#lib/instance/command";
 import { askInstance, selectInstance } from "#lib/instance/context/resolve";
 import { setInstance } from "#lib/instance/context/store";
+import { nextStep } from "#lib/instance/next";
 import { previewTarget } from "#lib/instance/preview";
 
 /** Save a URL-only global default, or preview the exact configuration change. */
 export default class Use extends InstanceCommand<typeof Use> {
   static override enableJsonFlag = true;
-  static override description = "Select the global Commerce instance base URL";
+  static override summary =
+    "Select the Commerce instance that commands use when you don't name one";
+  static override description =
+    "It saves the instance in aio's global config. Without <instance>, it asks on a terminal. An app project's .aio binding wins over it in that project's folder.";
+  static override examples = [
+    "<%= config.bin %> <%= command.id %>",
+    "<%= config.bin %> <%= command.id %> <INSTANCE>",
+    "<%= config.bin %> <%= command.id %> <BASE_URL> --dry-run",
+  ];
   static override args = instanceArgs;
   static override flags = {
     ...instanceFlag,
@@ -53,14 +62,23 @@ export default class Use extends InstanceCommand<typeof Use> {
       });
     }
 
-    const instance = setInstance(target.baseUrl);
+    const { outcome, instance, previous } = setInstance(target.baseUrl);
 
     output.receipt(instance.baseUrl, [
-      ["Default instance", instance.baseUrl],
+      ["Selected", target.tenant?.name ?? instance.baseUrl],
+      ["Base URL", instance.baseUrl],
       ["Type", instance.type],
       ["Organization", instance.orgId],
+      [
+        "Previous",
+        outcome === "unchanged" ? "unchanged" : (previous?.baseUrl ?? "none"),
+      ],
     ]);
 
-    return { instance, dryRun: false };
+    output.log.info(
+      nextStep("Check that it answers.", ["commerce", "instance", "doctor"])
+    );
+
+    return { outcome, instance, previous };
   }
 }

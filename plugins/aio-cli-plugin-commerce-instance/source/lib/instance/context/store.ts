@@ -119,14 +119,26 @@ export const getInstance = (root: string) => {
 };
 
 /**
- * Saves the instance at `baseUrl` as the global selection, with what its URL says about it.
+ * Saves the instance at `baseUrl` as the global selection, with what its URL says about it. The
+ * global selection that was there before is kept when it is the same instance.
  *
  * @param baseUrl - The instance's base URL.
+ *
+ * @returns Whether it changed, the instance and the global selection before, if it was valid.
  */
 export const setInstance = (baseUrl: string) => {
-  const value = { orgId: getOrgId(), ...parseInstanceUrl(baseUrl) };
+  const instance = { orgId: getOrgId(), ...parseInstanceUrl(baseUrl) };
+  const saved = v.safeParse(savedSchema, config.get(INSTANCE_KEY, "global"));
+  const previous = saved.success ? saved.output : null;
 
-  config.set(INSTANCE_KEY, value, false);
+  if (
+    previous?.orgId === instance.orgId &&
+    previous.baseUrl === instance.baseUrl
+  ) {
+    return { outcome: "unchanged" as const, instance, previous };
+  }
 
-  return value;
+  config.set(INSTANCE_KEY, instance, false);
+
+  return { outcome: "selected" as const, instance, previous };
 };

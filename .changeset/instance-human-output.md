@@ -1,0 +1,13 @@
+---
+"@adobe/aio-cli-plugin-commerce-instance": minor
+---
+
+Products and states are lowercase words. `list --product` takes `saas`, `optimizer` or `catalog` and `list --state` takes states such as `ready` or `in-progress`, each several at once separated by commas. `create --product` takes `saas` or `optimizer`. Tables and detail rows show the same words; `--json` keeps the values Commerce Cloud Manager returns. `ls` still works but is no longer listed.
+
+`delete` on a terminal shows the instance, its base URL, product, organization and how it was chosen, and asks you to type its name. After deleting the saved instance it warns and names the command that selects another one. `use` shows the instance it replaced, and selecting the selected instance again changes nothing; its `--json` result is `{ outcome, instance, previous }`, with `outcome` `selected` or `unchanged`. `where` drops `endpointsVerified` from `--json` and warns when no organization or instance is selected or the instance belongs to another organization. `list`, `get`, `create`, `delete`, `use` and `metadata` name the command to run next on stderr.
+
+`open` prints the Admin URL and opens the browser only on a terminal; `--no-open` only prints it. An instance that isn't ready names the command that follows it.
+
+Commerce Cloud Manager errors are named by class: `ccm-unauthorized`, `ccm-forbidden`, `ccm-not-found`, `ccm-unavailable` and `ccm-rejected` replace `ccm-<status>`. The HTTP status moves to `details.status`, the service's message shows as a row, and `details.body` is gone.
+
+`create` reports every invalid region or data pack in one `invalid-create-input` error, with the values each allows in `details.invalid`, and shows the answers you gave on a terminal before it submits. `doctor` names why a check failed, such as the HTTP status or a timeout, and picks the fix by reason; the `assets` check is gone. Every command has a summary and examples in its help.

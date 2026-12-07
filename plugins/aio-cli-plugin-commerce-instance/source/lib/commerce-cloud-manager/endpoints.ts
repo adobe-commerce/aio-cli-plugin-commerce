@@ -24,30 +24,18 @@ import type { CreateInput } from "#lib/commerce-cloud-manager/types";
 /** Lists the tenants owned by an organization, including pending ones without URLs. */
 export const listTenants = async (
   httpClient: CommerceCloudManagerHttpClient,
-  params: { ownerId: string; product?: string; state?: string },
+  params: { ownerId: string },
   options?: Options
 ) => {
-  const searchParams = new URLSearchParams();
-
-  if (params.product !== undefined) {
-    searchParams.set("product", params.product);
-  }
-
-  if (params.state !== undefined) {
-    searchParams.set("state", params.state);
-  }
-
   const result = await httpClient
-    .get(`tenants/owner/${encodeURIComponent(params.ownerId)}`, {
-      ...options,
-      searchParams,
-    })
+    .get(`tenants/owner/${encodeURIComponent(params.ownerId)}`, options)
     .json(listingSchema);
 
   if (result.tenants.some((tenant) => tenant.ownerId !== params.ownerId)) {
     throw new CommandError({
       code: "ccm-org-mismatch",
-      message: "CCM returned resources for another organization.",
+      message:
+        "Commerce Cloud Manager returned instances of another organization.",
       hint: "Verify your aio login and Console organization.",
     });
   }
@@ -74,7 +62,8 @@ export const getTenant = async (
   ) {
     throw new CommandError({
       code: "ccm-target-mismatch",
-      message: "CCM returned a different instance or organization.",
+      message:
+        "Commerce Cloud Manager returned a different instance or organization.",
       hint: "Verify your aio login and selected instance.",
     });
   }
@@ -104,7 +93,8 @@ export const createTenant = async (
   if (result.ownerId !== params.ownerId) {
     throw new CommandError({
       code: "ccm-org-mismatch",
-      message: "CCM returned a created resource for another organization.",
+      message:
+        "Commerce Cloud Manager created the instance in another organization.",
       hint: "Reconcile the submitted creation before retrying.",
     });
   }

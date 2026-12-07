@@ -11,34 +11,53 @@
  */
 
 import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
+import type { Row } from "@adobe/aio-cli-lib-commerce/output";
 import { Flags } from "@oclif/core";
 
 import { creationInput } from "#commands/create/input";
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
+import { productWord } from "#lib/commerce-cloud-manager/words";
 import { InstanceCommand } from "#lib/instance/command";
 import { followTenant } from "#lib/instance/lifecycle/wait";
+import { nextStep } from "#lib/instance/next";
 import { REMOTE_NOTE, previewTarget } from "#lib/instance/preview";
 import { instanceRows } from "#lib/instance/rows";
 
 /** Submit one standalone instance creation, optionally following its exact identity. */
 export default class Create extends InstanceCommand<typeof Create> {
   static override enableJsonFlag = true;
-  static override description = "Create a standalone SaaS Commerce instance";
+  static override summary =
+    "Create a SaaS Commerce instance in the current organization";
+  static override description =
+    "On a terminal, it asks for the inputs you leave out. Without --follow, it returns once Commerce Cloud Manager accepted the request.";
+  static override examples = [
+    "<%= config.bin %> <%= command.id %>",
+    "<%= config.bin %> <%= command.id %> --name <NAME> --type sandbox --region <REGION> --follow",
+    "<%= config.bin %> <%= command.id %> --name <NAME> --product optimizer --type production --region <REGION> --dry-run",
+  ];
   static override flags = {
     ...commerceFlags.dryRun,
     ...commerceFlags.follow,
-    name: Flags.string({ description: "Instance name" }),
-    product: Flags.string({
-      options: ["COMMERCE_AS_A_CLOUD_SERVICE", "COMMERCE_OPTIMIZER"],
-      default: "COMMERCE_AS_A_CLOUD_SERVICE",
+    name: Flags.string({ description: "The instance's name" }),
+    product: Flags.option({
+      description: "The product",
+      options: ["saas", "optimizer"] as const,
+      default: "saas" as const,
+    })(),
+    type: Flags.option({
+      description: "Whether it is a sandbox or a production instance",
+      options: ["sandbox", "production"] as const,
+    })(),
+    region: Flags.string({
+      description:
+        "The region. Run aio commerce instance metadata to list them.",
     }),
-    type: Flags.string({ options: ["sandbox", "production"] }),
-    region: Flags.string({ description: "Region code from instance metadata" }),
     "data-pack": Flags.string({
-      description: "Optional compatible data pack code",
+      description:
+        "A data pack to install. Run aio commerce instance metadata to list them.",
     }),
-    description: Flags.string({ description: "Instance description" }),
+    description: Flags.string({ description: "The instance's description" }),
   };
 
   override async run() {
@@ -52,11 +71,19 @@ export default class Create extends InstanceCommand<typeof Create> {
 
     const client = createCommerceCloudManagerClient({ auth: this.session });
 
-    const request = await creationInput(
+    const { request, prompted } = await creationInput(
       flags,
       await client.getMetadata(),
       input
     );
+
+    const rows: Row[] = [
+      ["Name", request.name],
+      ["Product", productWord(request.product)],
+      ["Type", request.type.toLowerCase()],
+      ["Region", request.region],
+      ["Data pack", request.dataPack?.code ?? "none"],
+    ];
 
     if (flags["dry-run"]) {
       return this.preview({
@@ -66,16 +93,16 @@ export default class Create extends InstanceCommand<typeof Create> {
             action: "create",
             resource: "commerce-instance",
             summary: `Would create ${request.name}.`,
-            rows: [
-              ["Product", request.product],
-              ["Type", request.type],
-              ["Region", request.region],
-            ],
+            rows,
             request,
           },
         ],
         note: REMOTE_NOTE,
       });
+    }
+
+    if (prompted) {
+      output.context(rows);
     }
 
     const submitted = await client.createTenant({
@@ -86,6 +113,16 @@ export default class Create extends InstanceCommand<typeof Create> {
     if (!flags.follow) {
       output.receipt(submitted.tenantId, instanceRows(submitted));
 
+      output.log.info(
+        nextStep("Follow it until it is ready.", [
+          "commerce",
+          "instance",
+          "get",
+          submitted.tenantId,
+          "--follow",
+        ])
+      );
+
       return { outcome: "accepted", instance: submitted };
     }
 
@@ -94,6 +131,17 @@ export default class Create extends InstanceCommand<typeof Create> {
     );
 
     output.receipt(followed.state.tenantId, instanceRows(followed.state));
+
+    if (!followed.timedOut) {
+      output.log.info(
+        nextStep("Select it for the commands that follow.", [
+          "commerce",
+          "instance",
+          "use",
+          followed.state.tenantId,
+        ])
+      );
+    }
 
     return {
       outcome: followed.timedOut ? "accepted" : "created",

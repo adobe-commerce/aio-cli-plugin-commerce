@@ -10,6 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
+import { Flags } from "@oclif/core";
 import open from "open";
 
 import { adminDestination } from "#commands/open/navigation";
@@ -20,29 +21,48 @@ import {
 } from "#lib/instance/command";
 import { resolveTenant } from "#lib/instance/context/resolve";
 
-/** Open supported Admin navigation, or return its URL under JSON. */
+/** Open supported Admin navigation, or print its URL. */
 export default class Open extends InstanceCommand<typeof Open> {
   static override enableJsonFlag = true;
-  static override description = "Open Commerce Admin in Adobe Experience Cloud";
+  static override summary = "Open the Commerce Admin of a SaaS instance";
+  static override description =
+    "Without <instance>, it opens the saved instance. It prints the Admin URL, and opens it in the browser only on a terminal.";
+  static override examples = [
+    "<%= config.bin %> <%= command.id %>",
+    "<%= config.bin %> <%= command.id %> <INSTANCE> --no-open",
+  ];
   static override args = instanceArgs;
-  static override flags = { ...instanceFlag };
+  static override flags = {
+    ...instanceFlag,
+    open: Flags.boolean({
+      description:
+        "Open the URL in the browser. With --no-open, only print it.",
+      default: true,
+      allowNo: true,
+    }),
+  };
 
   override async run() {
     const { flags, input, output } = this;
 
-    const tenant = await resolveTenant(this.args.instance ?? flags.instance, {
-      session: this.session,
-      input,
-      output,
-    });
+    const { tenant } = await resolveTenant(
+      this.args.instance ?? flags.instance,
+      {
+        session: this.session,
+        input,
+        output,
+      }
+    );
 
     const url = adminDestination(tenant);
 
-    if (!this.jsonEnabled()) {
+    if (flags.open && input.interactive) {
+      output.log.step(`Opening the Admin of ${tenant.name} in your browser.`);
+
       await open(url, { wait: false });
     }
 
-    output.receipt(url, [["Opened", url]]);
+    output.print(url);
 
     return { url };
   }

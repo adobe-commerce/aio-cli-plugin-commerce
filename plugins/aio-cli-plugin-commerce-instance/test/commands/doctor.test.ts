@@ -80,7 +80,6 @@ describe("doctor command", () => {
           { name: "graphql", status: "passed" },
           { name: "rest", status: "passed" },
           { name: "admin", status: "skipped" },
-          { name: "assets", status: "skipped" },
         ],
       },
     });
@@ -142,10 +141,28 @@ describe("doctor command", () => {
           { name: "graphql", status: "failed" },
           { name: "rest", status: "skipped" },
           { name: "admin", status: "skipped" },
-          { name: "assets", status: "skipped" },
         ],
       },
     });
+  });
+
+  it("names the status a failed probe got", () => {
+    const result = runCli("doctor", [...paas, "--checks", "rest"], {
+      routes: [
+        {
+          method: "get",
+          url: "https://shop.example.com/rest/all/V1/store/storeConfigs",
+          responses: [{ status: 404, text: "{}" }],
+        },
+      ],
+    });
+
+    expect(result).toMatchObject({
+      code: 1,
+      output: { checks: [{ name: "rest", status: "failed" }] },
+    });
+
+    expect(result.stdout).toContain("HTTP 404");
   });
 
   it("rejects invalid check names before connecting", () => {

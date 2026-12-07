@@ -36,6 +36,42 @@ const scenarios: Scenario[] = [
     },
   },
   {
+    name: "selection reports the instance it replaced",
+    prepare: () => {
+      config.set("commerce.instance", {
+        orgId: tenant.ownerId,
+        baseUrl: "https://shop.example.com",
+        type: "paas",
+      });
+    },
+    steps: [{ command: "use", args: [tenant.tenantId] }],
+    expected: {
+      code: 0,
+      output: {
+        outcome: "selected",
+        instance: { baseUrl: tenant.serviceURLs.rest },
+        previous: { baseUrl: "https://shop.example.com" },
+      },
+      configChanged: true,
+    },
+  },
+  {
+    name: "selecting the selected instance again changes nothing",
+    prepare: () => {
+      config.set("commerce.instance", {
+        orgId: tenant.ownerId,
+        baseUrl: "https://shop.example.com",
+        type: "paas",
+      });
+    },
+    steps: [{ command: "use", args: ["https://shop.example.com"] }],
+    expected: {
+      code: 0,
+      output: { outcome: "unchanged" },
+      configChanged: false,
+    },
+  },
+  {
     name: "selection dry-run does not write context",
     steps: [
       {
@@ -147,7 +183,7 @@ describe("saved instance", () => {
 
     expect({ code, output }).toStrictEqual({
       code: 0,
-      output: { instance, dryRun: false },
+      output: { outcome: "selected", instance, previous: null },
     });
 
     config.reload();

@@ -129,7 +129,7 @@ describe("lifecycle observation", () => {
       code: 1,
       output: {
         error: {
-          code: "ccm-503",
+          code: "ccm-unavailable",
           retryable: true,
           details: {
             service: { code: "SERVICE_BUSY", message: "Try later." },

@@ -65,7 +65,7 @@
     "topicSeparator": " ",
     "topics": {
       "commerce:instance": {
-        "description": "Manage standalone SaaS Commerce instances"
+        "description": "Select and manage Commerce instances"
       }
     }
   },

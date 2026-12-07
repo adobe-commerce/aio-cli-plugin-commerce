@@ -49,7 +49,7 @@ export const normalizeBaseUrl = (value: string) => {
     throw new CommandError({
       code: "invalid-instance-url",
       message: "An instance must be an absolute base URL.",
-      hint: "Pass --instance https://your-instance.example.com (not an ID or name).",
+      hint: "Use the full base URL, such as https://your-instance.example.com.",
       exit: "usage",
     });
   }

@@ -13,6 +13,7 @@
 import type { Row } from "@adobe/aio-cli-lib-commerce/output";
 
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
+import { productWord, stateWord } from "#lib/commerce-cloud-manager/words";
 import { tenantBaseUrl } from "#lib/instance/context/url";
 
 /**
@@ -24,8 +25,8 @@ export const instanceRows = (tenant: Tenant) => {
   const rows: Row[] = [
     ["Name", tenant.name],
     ["ID", tenant.tenantId],
-    ["State", tenant.state],
-    ["Product", tenant.product],
+    ["State", stateWord(tenant.state)],
+    ["Product", productWord(tenant.product)],
     ["Base URL", tenantBaseUrl(tenant) ?? "Not advertised yet"],
   ];
 

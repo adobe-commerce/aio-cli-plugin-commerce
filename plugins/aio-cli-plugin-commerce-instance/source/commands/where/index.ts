@@ -16,12 +16,16 @@ import * as v from "valibot";
 import { InstanceCommand } from "#lib/instance/command";
 import { readSavedInstance } from "#lib/instance/context/store";
 import { deriveEndpoints } from "#lib/instance/context/url";
+import { nextStep } from "#lib/instance/next";
 
 /** Inspect global selection without authentication or network access. */
 export default class Where extends InstanceCommand<typeof Where> {
   static override enableJsonFlag = true;
+  static override summary =
+    "Show the selected Commerce instance without connecting";
   static override description =
-    "Show the stored global default without connecting";
+    "It reads the .aio binding of the current folder, else aio's global config.";
+  static override examples = ["<%= config.bin %> <%= command.id %>"];
 
   override async run() {
     const org = v.safeParse(
@@ -50,12 +54,20 @@ export default class Where extends InstanceCommand<typeof Where> {
           ] as const)),
     ]);
 
-    return {
-      orgId,
-      instance,
-      status,
-      endpoints,
-      endpointsVerified: false,
-    };
+    if (orgId === null) {
+      this.output.log.warn(
+        `aio has no organization selected. ${nextStep("Select one.", ["console", "org", "select"])}`
+      );
+    } else if (status === "not-selected") {
+      this.output.log.info(
+        `No instance is selected. ${nextStep("Select one.", ["commerce", "instance", "use"])}`
+      );
+    } else if (status === "org-mismatch") {
+      this.output.log.warn(
+        `The selected instance belongs to another organization. ${nextStep("Select one of this organization.", ["commerce", "instance", "use"])}`
+      );
+    }
+
+    return { orgId, instance, status, endpoints };
   }
 }

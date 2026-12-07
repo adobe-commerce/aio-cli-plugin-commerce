@@ -66,7 +66,7 @@ const scenarios: Scenario[] = [
     steps: [
       {
         command: "create",
-        args: [...createArgs, "--product", "COMMERCE_OPTIMIZER", "--dry-run"],
+        args: [...createArgs, "--product", "optimizer", "--dry-run"],
       },
     ],
     expected: {
@@ -74,6 +74,36 @@ const scenarios: Scenario[] = [
       output: {
         dryRun: true,
         changes: [{ request: { product: "COMMERCE_OPTIMIZER" } }],
+      },
+      mutations: 0,
+    },
+  },
+  {
+    name: "creation reports every invalid input at once with the allowed values",
+    steps: [
+      {
+        command: "create",
+        args: [
+          ...createArgs.slice(0, 4),
+          "--region",
+          "EU",
+          "--data-pack",
+          "NOPE",
+        ],
+      },
+    ],
+    expected: {
+      code: 2,
+      output: {
+        error: {
+          code: "invalid-create-input",
+          details: {
+            invalid: [
+              { flag: "region", value: "EU", allowed: ["NA"] },
+              { flag: "data-pack", value: "NOPE", allowed: ["SAMPLE"] },
+            ],
+          },
+        },
       },
       mutations: 0,
     },
@@ -98,7 +128,7 @@ describe("create command", () => {
           "--name",
           "optimizer",
           "--product",
-          "COMMERCE_OPTIMIZER",
+          "optimizer",
           "--region",
           "NA",
           "--type",
@@ -149,7 +179,7 @@ describe("create command", () => {
       })
     ).toMatchObject({
       code: 1,
-      output: { error: { code: "ccm-503" } },
+      output: { error: { code: "ccm-unavailable" } },
       mutations: 1,
     });
   });

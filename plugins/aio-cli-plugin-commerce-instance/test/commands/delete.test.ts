@@ -89,6 +89,34 @@ const scenarios: Scenario[] = [
   },
 ];
 
+describe("delete command", () => {
+  it("warns that the deleted instance was the saved default", () => {
+    const result = runScenario({
+      prepare: () => {
+        config.set("commerce.instance", {
+          orgId: tenant.ownerId,
+          baseUrl: tenant.serviceURLs.rest,
+          type: "saas",
+          tenantId: "tenant-code",
+          region: "na1",
+          environment: "prod",
+        });
+      },
+      steps: [
+        {
+          command: "delete",
+          args: [tenant.tenantId, "--yes"],
+          json: false,
+        },
+      ],
+    });
+
+    expect(result).toMatchObject({ code: 0, mutations: 1 });
+
+    expect(result.stderr).toContain("aio commerce instance use");
+  });
+});
+
 describe.each(scenarios)("$name", (scenario) => {
   it("matches the expected CLI behavior", () => {
     expect(runScenario(scenario)).toMatchObject(scenario.expected);

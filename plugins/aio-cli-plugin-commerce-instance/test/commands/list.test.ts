@@ -49,6 +49,47 @@ const scenarios: Scenario[] = [
 ];
 
 describe("list command", () => {
+  it("filters by the lowercase words on its side and sorts by name", () => {
+    const result = runCli("list", ["--state", "ready,in-progress"], {
+      routes: [
+        {
+          method: "get",
+          url: listing,
+          responses: [
+            {
+              status: 200,
+              text: JSON.stringify({
+                tenants: [
+                  { ...tenant, tenantId: "zeta", name: "zeta" },
+                  { ...tenant, tenantId: "mid", name: "mid", state: "ERROR" },
+                  {
+                    ...tenant,
+                    tenantId: "alpha",
+                    name: "alpha",
+                    state: "IN_PROGRESS",
+                    product: "COMMERCE_OPTIMIZER",
+                  },
+                ],
+              }),
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(result).toMatchObject({
+      code: 0,
+      output: {
+        instances: [
+          { name: "alpha", state: "IN_PROGRESS" },
+          { name: "zeta", state: "READY" },
+        ],
+      },
+    });
+
+    expect(result.requests).not.toContain("?");
+  });
+
   it("uses public owner-scoped listing and preserves pending tenants without URLs", () => {
     const result = runCli("list", [], {
       routes: [

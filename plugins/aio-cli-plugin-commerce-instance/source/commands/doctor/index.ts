@@ -23,13 +23,19 @@ import { resolveInstance } from "#lib/instance/context/resolve";
 /** Report bounded, read-only capability checks without repairs or side effects. */
 export default class Doctor extends InstanceCommand<typeof Doctor> {
   static override enableJsonFlag = true;
+  static override summary = "Run read-only checks against a Commerce instance";
   static override description =
-    "Run read-only checks against supported instance capabilities.";
+    "Without <instance>, it checks the saved instance. A check the instance doesn't support is skipped. A failed check exits 1.";
+  static override examples = [
+    "<%= config.bin %> <%= command.id %>",
+    "<%= config.bin %> <%= command.id %> <BASE_URL> --checks graphql,rest",
+  ];
   static override args = instanceArgs;
   static override flags = {
     ...instanceFlag,
     checks: Flags.string({
-      description: "Comma-separated graphql,rest,admin,assets checks",
+      description:
+        "The checks to run, separated by commas, from graphql, rest and admin. All of them by default.",
     }),
   };
 

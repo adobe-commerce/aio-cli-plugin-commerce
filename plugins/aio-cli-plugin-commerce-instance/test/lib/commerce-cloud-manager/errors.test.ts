@@ -21,10 +21,10 @@ const target = ["--instance", tenant.serviceURLs.rest];
 
 describe("Commerce Cloud Manager errors", () => {
   it.each([
-    { status: 401, code: "ccm-401", exit: 1 },
-    { status: 403, code: "ccm-403", exit: 1 },
-    { status: 404, code: "ccm-404", exit: 3 },
-    { status: 409, code: "ccm-409", exit: 1 },
+    { status: 401, code: "ccm-unauthorized", exit: 1 },
+    { status: 403, code: "ccm-forbidden", exit: 1 },
+    { status: 404, code: "ccm-not-found", exit: 3 },
+    { status: 409, code: "ccm-rejected", exit: 1 },
   ])(
     "preserves HTTP $status as failure, not an empty list",
     ({ status, code, exit }) => {
@@ -36,36 +36,29 @@ describe("Commerce Cloud Manager errors", () => {
     }
   );
 
-  it("preserves deletion denial without retrying", () => {
-    expect(
-      runCli("delete", [...target, "-y"], {
-        routes: [
-          {
-            method: "delete",
-            url: "https://ccm.api.commerce.adobe.com/api/v1/tenants/:id",
-            responses: [
-              {
-                status: 403,
-                text: '{"reason":"deletion-disabled"}',
-                headers: { "content-type": "application/json" },
-              },
-            ],
-          },
-        ],
-      })
-    ).toMatchObject({
+  it("preserves deletion denial without retrying or its body", () => {
+    const result = runCli("delete", [...target, "-y"], {
+      routes: [
+        {
+          method: "delete",
+          url: "https://ccm.api.commerce.adobe.com/api/v1/tenants/:id",
+          responses: [
+            {
+              status: 403,
+              text: '{"reason":"deletion-disabled"}',
+              headers: { "content-type": "application/json" },
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(result).toMatchObject({
       code: 1,
       mutations: 1,
-      output: {
-        error: {
-          code: "ccm-403",
-          retryable: false,
-          details: {
-            service: { name: "Commerce Cloud Manager", code: "403" },
-            body: { reason: "deletion-disabled" },
-          },
-        },
-      },
+      output: { error: { code: "ccm-forbidden", retryable: false } },
     });
+
+    expect(result.stdout).not.toContain("deletion-disabled");
   });
 });

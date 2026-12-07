@@ -19,20 +19,19 @@ describe("shared command runtime", () => {
   it("prints results for people on stdout, tab-separated off a terminal", () => {
     const result = runCli("list", [], { json: false });
 
-    expect(result).toMatchObject({ code: 0, stderr: "" });
+    expect(result.code).toBe(0);
 
     expect(result.stdout).toBe(
       [
-        [
-          tenant.name,
-          tenant.state,
-          tenant.product,
-          tenant.serviceURLs.rest,
-          "no",
-        ].join("\t"),
+        [tenant.name, "ready", "saas", tenant.serviceURLs.rest, "no"].join(
+          "\t"
+        ),
         "",
       ].join("\n")
     );
+
+    // Nothing is selected, so the next step on stderr selects one.
+    expect(result.stderr).toContain("aio commerce instance use");
   });
 
   it("prints human errors only on stderr, without their details", () => {
@@ -49,7 +48,7 @@ describe("shared command runtime", () => {
 
     expect(result).toMatchObject({ code: 1, stdout: "" });
 
-    expect(result.stderr).toContain("403");
+    expect(result.stderr).toContain("aio console org select");
 
     expect(result.stderr).not.toContain("detail-only-value");
   });
@@ -69,7 +68,7 @@ describe("shared command runtime", () => {
     // tslog's JSON lines name the logger.
     expect(verbose.stderr).toContain('"name":"aio-commerce"');
 
-    expect(verbose.output).toMatchObject({ error: { code: "ccm-403" } });
+    expect(verbose.output).toMatchObject({ error: { code: "ccm-forbidden" } });
   });
 
   it("hands no result to aio's launcher, which would pass it to flush as a timeout", () => {

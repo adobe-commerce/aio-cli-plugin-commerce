@@ -13,17 +13,30 @@
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import type { Input } from "@adobe/aio-cli-lib-commerce";
 import { autocomplete, text } from "@clack/prompts";
-import { picklist, safeParse } from "valibot";
 
 import type { CreateInput, Metadata } from "#lib/commerce-cloud-manager/types";
 
+// The products `create` makes, by the word `--product` takes.
+const CREATABLE = {
+  saas: "COMMERCE_AS_A_CLOUD_SERVICE",
+  optimizer: "COMMERCE_OPTIMIZER",
+} as const satisfies Record<string, CreateInput["product"]>;
+
 interface CreateFlags {
   name?: string;
-  product: string;
+  product: keyof typeof CREATABLE;
   type?: string;
   region?: string;
   "data-pack"?: string;
   description?: string;
+}
+
+/** A flag whose value the metadata doesn't allow, and the values it allows. */
+interface Invalid {
+  flag: string;
+  value: string;
+  /** What the metadata offers, or nothing for a free value such as the name. */
+  allowed?: readonly string[];
 }
 
 const requiredInput = async (
@@ -39,8 +52,13 @@ const requiredInput = async (
   if (choices?.length === 0) {
     throw new CommandError({
       code: "no-available-values",
-      message: `No ${name} values are available.`,
-      hint: "Check the instance metadata and the organization's entitlements.",
+      message: `No ${name} is available for this product.`,
+      next: [
+        {
+          label: "See what is available",
+          command: ["aio", "commerce", "instance", "metadata"],
+        },
+      ],
     });
   }
 
@@ -48,100 +66,114 @@ const requiredInput = async (
     choices === undefined
       ? await text({
           ...io,
-          message: `Enter ${name}`,
+          message: `Instance ${name}?`,
           validate: (answer) =>
-            (answer ?? "").trim() === "" ? `Enter ${name}.` : undefined,
+            (answer ?? "").trim() === "" ? `Enter the ${name}.` : undefined,
         })
       : await autocomplete({
           ...io,
-          message: `Choose ${name}`,
+          message: `Instance ${name}?`,
           options: choices.map((choice) => ({ value: choice })),
         })
   );
 };
 
-/** Validate creation input against current metadata, prompting only when permitted. */
+// The row of an invalid flag: an empty name, or a value the metadata doesn't offer.
+const invalidRow = ({ flag, value, allowed }: Invalid) =>
+  [
+    `--${flag}`,
+    allowed === undefined
+      ? "It is empty."
+      : `${value} is not available.${allowed.length === 0 ? "" : ` Use ${allowed.join(", ")}.`}`,
+  ] as const;
+
+/**
+ * Asks for each input the flags leave out, then checks every input against the metadata, so all
+ * the invalid ones fail together.
+ *
+ * @param flags - The command's flags.
+ * @param metadata - What the organization can create.
+ * @param input - The command's input, which asks on a terminal.
+ *
+ * @returns The request to send, and whether any input was asked for.
+ *
+ * @throws {CommandError} `invalid-create-input`, exit 2, with a row and a `details.invalid` entry
+ * per invalid flag.
+ */
 export const creationInput = async (
   flags: CreateFlags,
   metadata: Metadata,
   input: Input
 ) => {
-  const product = safeParse(
-    picklist(["COMMERCE_AS_A_CLOUD_SERVICE", "COMMERCE_OPTIMIZER"]),
-    flags.product
-  );
+  const product = CREATABLE[flags.product];
+  const prompted = [flags.name, flags.type, flags.region].includes(undefined);
+  const answered = await requiredInput("name", flags.name, input);
+  const name = answered.trim();
 
-  if (!product.success) {
-    throw new CommandError({
-      code: "invalid-product",
-      message: "Unsupported creation product.",
-      hint: "Choose COMMERCE_AS_A_CLOUD_SERVICE or COMMERCE_OPTIMIZER.",
-      exit: "usage",
-    });
-  }
-
-  const suppliedName = await requiredInput("name", flags.name, input);
-
-  const name = suppliedName.trim();
-
-  const suppliedType = await requiredInput("type", flags.type, input, [
+  const type = await requiredInput("type", flags.type, input, [
     ...new Set(
       metadata.regions
-        .filter((region) => region.products.includes(flags.product))
+        .filter((region) => region.products.includes(product))
         .flatMap((region) =>
-          region.environments.map((env) => env.toLowerCase())
+          region.environments.map((environment) => environment.toLowerCase())
         )
     ),
   ]);
 
-  const type = suppliedType.toUpperCase();
+  const environment = type.toUpperCase();
 
-  const regions = metadata.regions
-    .filter(
-      (region) =>
-        region.products.includes(flags.product) &&
-        region.environments.includes(type)
-    )
-    .map((region) => region.code);
+  const offers = (entry: Metadata["regions"][number]) =>
+    entry.products.includes(product) &&
+    entry.environments.includes(environment);
 
+  const regions = metadata.regions.filter(offers).map(({ code }) => code);
   const region = await requiredInput("region", flags.region, input, regions);
-
-  if (!name || !regions.includes(region)) {
-    throw new CommandError({
-      code: "invalid-create-input",
-      message: "The creation inputs do not match available metadata.",
-      hint: "Use instance metadata to choose a supported product, type and region.",
-      exit: "usage",
-    });
-  }
-
   const dataPack = flags["data-pack"];
 
-  if (
-    dataPack !== undefined &&
-    !metadata.availableDataPacks.some(
-      (entry) =>
-        entry.code === dataPack &&
-        entry.products.includes(flags.product) &&
-        entry.environments.includes(type)
-    )
-  ) {
+  const dataPacks = metadata.availableDataPacks
+    .filter(offers)
+    .map(({ code }) => code);
+
+  const invalid: Invalid[] = [
+    ...(name === "" ? [{ flag: "name", value: name }] : []),
+    ...(regions.includes(region)
+      ? []
+      : [{ flag: "region", value: region, allowed: regions }]),
+    ...(dataPack === undefined || dataPacks.includes(dataPack)
+      ? []
+      : [{ flag: "data-pack", value: dataPack, allowed: dataPacks }]),
+  ];
+
+  if (invalid.length > 0) {
     throw new CommandError({
-      code: "invalid-data-pack",
-      message: "The data pack is unavailable for this product and type.",
-      hint: "Choose a compatible data pack from instance metadata.",
+      code: "invalid-create-input",
+      message: `Can't create the instance. ${invalid.length === 1 ? "One input is" : `${invalid.length} inputs are`} invalid for ${flags.product} ${type} instances.`,
+      rows: invalid.map((entry) => invalidRow(entry)),
+      next: [
+        {
+          label: "See what is available",
+          command: ["aio", "commerce", "instance", "metadata"],
+        },
+      ],
       exit: "usage",
+      details: {
+        invalid: invalid.map(({ flag, value, allowed }) => ({
+          flag,
+          value,
+          allowed,
+        })),
+      },
     });
   }
 
-  const result: CreateInput = {
+  const request: CreateInput = {
     name,
-    product: product.output,
-    type,
+    product,
+    type: environment,
     region,
     description: flags.description,
     dataPack: dataPack === undefined ? undefined : { code: dataPack },
   };
 
-  return result;
+  return { request, prompted };
 };

@@ -14,32 +14,41 @@ import { Flags } from "@oclif/core";
 
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
+import {
+  PRODUCT_WORDS,
+  STATES,
+  productWord,
+  stateWord,
+} from "#lib/commerce-cloud-manager/words";
 import { InstanceCommand } from "#lib/instance/command";
 import { readSavedInstance } from "#lib/instance/context/store";
 import { tenantBaseUrl } from "#lib/instance/context/url";
+import { nextStep } from "#lib/instance/next";
 
 /** Discover current-org instances without resolving or changing a default. */
 export default class List extends InstanceCommand<typeof List> {
   static override enableJsonFlag = true;
+  static override summary =
+    "List the Commerce instances of the current organization";
   static override description =
-    "List Commerce instances in the current organization";
-  static override aliases = ["commerce:instance:ls"];
+    "Instances are sorted by name. SELECTED marks the instance that commands use when you don't name one.";
+  static override hiddenAliases = ["commerce:instance:ls"];
+  static override examples = [
+    "<%= config.bin %> <%= command.id %>",
+    "<%= config.bin %> <%= command.id %> --product saas --state ready,in-progress",
+  ];
   static override flags = {
     product: Flags.string({
-      options: ["COMMERCE_AS_A_CLOUD_SERVICE", "COMMERCE_OPTIMIZER"],
-      description: "Filter by product",
+      description: "Show only instances of these products",
+      options: Object.values(PRODUCT_WORDS),
+      multiple: true,
+      delimiter: ",",
     }),
     state: Flags.string({
-      description: "Filter by CCM state",
-      options: [
-        "NOT_READY",
-        "IN_PROGRESS",
-        "PROVISIONED",
-        "READY",
-        "DEPROVISION_IN_PROGRESS",
-        "DEPROVISIONED",
-        "ERROR",
-      ],
+      description: "Show only instances in these states",
+      options: STATES,
+      multiple: true,
+      delimiter: ",",
     }),
   };
 
@@ -50,13 +59,14 @@ export default class List extends InstanceCommand<typeof List> {
 
     const { tenants } = await createCommerceCloudManagerClient({
       auth: this.session,
-    }).listTenants({
-      ownerId: orgId,
-      product: flags.product,
-      state: flags.state,
-    });
+    }).listTenants({ ownerId: orgId });
 
     const instances = tenants
+      .filter(
+        (tenant) =>
+          (flags.product?.includes(productWord(tenant.product)) ?? true) &&
+          (flags.state?.includes(stateWord(tenant.state)) ?? true)
+      )
       .map((tenant) => {
         const baseUrl = tenantBaseUrl(tenant) ?? null;
 
@@ -72,12 +82,26 @@ export default class List extends InstanceCommand<typeof List> {
       ["NAME", "STATE", "PRODUCT", "BASE URL", "SELECTED"],
       instances.map((instance) => [
         instance.name,
-        instance.state,
-        instance.product,
+        stateWord(instance.state),
+        productWord(instance.product),
         instance.baseUrl ?? "",
         instance.selected ? "yes" : "no",
       ])
     );
+
+    if (instances.length === 0) {
+      output.log.info(
+        `No instances found in ${orgId}. ${nextStep("Create one.", ["commerce", "instance", "create"])}`
+      );
+    } else if (!instances.some((instance) => instance.selected)) {
+      output.log.info(
+        nextStep("Select the instance that commands use.", [
+          "commerce",
+          "instance",
+          "use",
+        ])
+      );
+    }
 
     return { instances };
   }
