@@ -11,7 +11,7 @@
  */
 
 import { stringifyError } from "@adobe/aio-commerce-lib-core/error";
-import type { JsonObject } from "type-fest";
+import type { Jsonifiable } from "type-fest";
 
 /** The exit codes of the CLI conventions, by the name a {@link CommandError} gives them. */
 export const EXIT_CODES = {
@@ -45,6 +45,14 @@ interface ServiceFailure {
   message?: string;
 }
 
+/**
+ * Data for scripts. A field that is `undefined` is left out of the `--json` document, as
+ * `JSON.stringify` leaves it out.
+ */
+type ErrorDetails = { [key: string]: Jsonifiable | undefined } & {
+  service?: ServiceFailure;
+};
+
 /** The fields of a {@link CommandError}. */
 interface CommandErrorFields {
   /** Kebab-case, documented by the plugin. A service's own code goes in `details.service`. */
@@ -60,7 +68,7 @@ interface CommandErrorFields {
   /** 1 by default. `usage` is 2, `not-found` is 3 and `interrupted` is 130. */
   exit?: Exit;
   /** Data for scripts, only in the `--json` document and in diagnostics, with secrets masked. */
-  details?: JsonObject & { service?: ServiceFailure };
+  details?: ErrorDetails;
   /** Whether the same call may succeed later. A follow retries it; `false` by default. */
   retryable?: boolean;
   /** How long the service asked to wait before the call is tried again. */
@@ -75,7 +83,7 @@ export class CommandError extends Error {
   readonly rows: readonly Row[];
   readonly next: readonly NextCommand[];
   readonly exit: Exit;
-  readonly details?: JsonObject & { service?: ServiceFailure };
+  readonly details?: ErrorDetails;
   readonly retryable: boolean;
   readonly retryAfterMs?: number;
 

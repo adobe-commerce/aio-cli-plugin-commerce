@@ -59,13 +59,7 @@ const fromHttpError = (error: HTTPError) => {
           ? "Check the organization's permissions, your role and the enabled capabilities."
           : "Check your aio login, the selected organization and the instance.",
       exit: status === 404 ? "not-found" : "failed",
-      details: {
-        service:
-          message === undefined
-            ? { name: SERVICE, code }
-            : { name: SERVICE, code, message },
-        body,
-      },
+      details: { service: { name: SERVICE, code, message }, body },
       // A mutation is never replayed, so only a read may be retried.
       retryable: request.method === "GET" && (status === 429 || status >= 500),
       retryAfterMs: retryDelay(response.headers.get("retry-after")),
