@@ -2,27 +2,23 @@
 
 What every `aio commerce` plugin shares: the base command and the rest of the code behind the [CLI conventions](CONVENTIONS.md). The conventions say how commands behave; this file says how a plugin uses this package.
 
-It holds only what every plugin uses. Code that only some plugins use, such as instance selection, stays in those plugins.
+It holds primitives any plugin can use. Domain logic, such as instance selection or an app's setup, stays in its plugin.
 
-## Modules
+## Entry points
 
-Import each module by its path, such as `@adobe/aio-cli-lib-commerce/command`.
-
-| Module | What it provides |
+| Import | What it provides |
 | --- | --- |
-| `command` | `CommerceCommand`, the base command: typed `this.flags` and `this.args`, `--verbose`, the error output and exit codes, and the streams it prints to. |
-| `errors` | `CommandError`, `EXIT_CODES`, and the `ErrorMapper` type for a service's errors. `instanceof CommandError` also matches an error from another plugin's copy of this package. |
-| `error-text` | `stringifyError`, the text of anything thrown, with the list of issues of a lib-core validation error. |
-| `brands` | The Commerce SDK's error brands, which identify an error's class across copies of its code. |
-| `flags` | `followFlags` (`--follow`, `--timeout`), `dryRunFlag` and `yesFlag`. |
-| `prompts` | `canPrompt`, `requireInput`, `requireConfirmation` and `answerOrExit`. |
-| `auth` | `createTokenReader`, which reads the user's token from aio's login, and `readContextName`. |
-| `preview` | The `--dry-run` document and how it prints. |
-| `diagnostics` | The tslog logger behind `--verbose` and `DEBUG`. |
-| `mask` | Masking of secrets in output. |
-| `json` | A schema for JSON values, such as a response body. |
-| `duration` | Parsing of durations such as `90s` or `20m`. |
-| `output/log`, `output/style`, `output/streams` | Human output with clack, and the streams a command prints to. |
+| `@adobe/aio-cli-lib-commerce` | `CommerceCommand`, the base command. `CommandError`, the error a command reports. `commerceFlags`, the shared flags (`follow`, `followByDefault`, `dryRun`, `yes`). The `FollowOperation` type. |
+| `@adobe/aio-cli-lib-commerce/output` | The `Output`, `Check` and `Row` types, for helpers outside the command class that take the command's output. |
+| `@adobe/aio-cli-lib-commerce/project` | `ProjectDraft` (staged edits of a project's files, written on `commit()`), `ensureYamlNode`, `detectPackageManager`, `findInstalledPackage`, `findMissingPackages`, `readDotEnv`, `writeDotEnv`, `spawnDetached`, `waitForOwnerExit`, `readAioConfig` and `writeAioConfig`. |
+
+A command gets the rest from the base class:
+
+- `this.output` prints. `print`, `table`, `rows`, `checks` and `receipt` write results to stdout. `log.*` and `context` write messages to stderr, and `requireInputs` and `ask` prompt for missing input.
+- `this.confirm(step)` confirms a destructive step, `this.preview(preview)` prints and returns a `--dry-run`, and `this.follow(operation)` follows an asynchronous operation.
+- `this.readToken()` reads the user's token from aio's login. `readToken({ login: false })` fails with `not-logged-in` instead of starting the browser login.
+- `this.failWith(result)` returns a result and exits 1, for a result that is a failure.
+- `mapError` turns a service's errors into `CommandError`s. Fill `retryable`, `retryAfterMs` and `details.service` there.
 
 ## Use it in a plugin
 
@@ -36,20 +32,42 @@ In this repo:
 
 pnpm publishes `workspace:^` as a caret range on the version in this repo. In another repo, use a range from npm, such as `"^1.0.0"`.
 
-In this repo the package resolves to its TypeScript source in `source/`. The published package has the build in `dist/`: one ESM module and one type declaration per source file. `publishConfig.exports` points the exports there when it is packed.
+In this repo the package resolves to its TypeScript source in `source/`. The published package has the build in `dist/`, one module per entry point. `publishConfig.exports` points the exports there when it is packed.
 
 A command extends `CommerceCommand` with its own class as the type argument:
 
 ```ts
-import { CommerceCommand } from "@adobe/aio-cli-lib-commerce/command";
+import { CommerceCommand } from "@adobe/aio-cli-lib-commerce";
 
 export default class Hello extends CommerceCommand<typeof Hello> {
   static override enableJsonFlag = true;
 
   override async run() {
+    this.output.rows([["Greeting", "hello"]]);
+
     return await Promise.resolve({ greeting: "hello" });
   }
 }
 ```
 
 A plugin's own base class between `CommerceCommand` and its commands declares `static override baseFlags = CommerceCommand.baseFlags;`. oclif builds a command's manifest entry from its parent classes only up to the first one that has no static properties of its own. Without that line, a class with statics below the plugin's base class, such as one that sets `enableJsonFlag`, cuts off `--verbose` from the help of every command that extends it.
+
+## Colors
+
+Core colors its output with five tokens. Each defaults to a named ANSI color, so it follows the terminal's palette.
+
+| Token | Default | Used for |
+| --- | --- | --- |
+| `command` | `cyan` | A command on its own line, the running step of a follow |
+| `success` | `green` | Passed checks, finished steps |
+| `warning` | `yellow` | Warnings, a follow that timed out |
+| `error` | `red` | Failed checks and steps |
+| `muted` | `dim` | Labels, table headers, pending steps |
+
+Users change them under the `commerce` key of aio's theme file, `theme.json` in aio's config folder (`~/.config/@adobe/aio-cli/theme.json`, or under `XDG_CONFIG_HOME` when it is set). A value is any color oclif's theme accepts, such as a named color or a hex value:
+
+```json
+{ "commerce": { "command": "magenta", "muted": "#888888" } }
+```
+
+There is no color off a terminal, with `NO_COLOR`, or with `AIO_DISABLE_THEME`. `FORCE_COLOR` forces color. Help output stays plain.

@@ -2,68 +2,104 @@
 
 The contract every `aio commerce` plugin and command follows, where a rule applies to it. Each plugin documents how its own commands apply these rules; this file holds only the rules.
 
-Plugins never run each other's commands. The only state they share is the global instance default in aio's config (section 6).
+Plugins never run each other's commands. The only state they share is the instance selection in aio's config (section 6).
 
 When a rule changes, change it here, not in a copy. This package implements the rules that are the same for every plugin; its [README](README.md) says what it provides.
 
 ## 1. `--json`
 
-A command gets `--json` when its result is something a script uses next: data for reads, or what an operation produced (an id, a run, a plan, a final status, a dry-run preview). A command whose only result is "done" does not get it, and neither does a check whose exit code is the result. Each command opts in with oclif's `static enableJsonFlag = true`; `run()` returns the result that is printed.
+- Every command that reads or changes something has `--json`. Each command opts in with oclif's `static enableJsonFlag = true`; `run()` returns the result that is printed.
+- A mutation result has one `outcome` field: a past-tense verb (`created`, `deleted`), `unchanged`, `accepted`, `started` or `planned`. The state of a run goes in `run.status`. A result also carries `timedOut` when it followed an operation, and `target` and `next` where they apply.
+- A check command returns `{ "checks": [...] }`, each check with `name`, `status` (`passed`, `failed`, `skipped` or `warning`) and an optional `message` and `remediation`. Its exit code stays the result: 1 when a check failed.
+- Without `--json`, a command never prints JSON. It prints the human view of its result (section 7).
 
 ## 2. Exit codes and errors
 
 | Code | Meaning |
 | --- | --- |
-| 0 | The state the user asked for holds: done now, or already true. A status read that shows an operation still in progress is also 0. |
-| 1 | Failed, or the state differs from what the request needs (for example, it is set up for a different instance, or an operation ended `failed`), including network, service and auth failures. |
+| 0 | The state the user asked for holds: done now, or already true. A status read without `--follow` is 0 whatever the state it returns. |
+| 1 | Failed, or the state differs from what the request needs (for example, it is set up for a different instance, or an operation ended `failed`), including network, service and auth failures. A check command with a failed check. |
 | 2 | Usage: a bad or missing flag, or a required input missing with no terminal to prompt in. |
 | 3 | Not found: the instance or resource the command acts on does not exist. |
 | 4 | Not ready: `--follow` reached `--timeout` before the operation finished. The remote operation keeps going. |
+| 130 | Interrupted: Ctrl-C, or No at a confirmation. Nothing was changed by the command after that point. |
 
 - Every error sets its exit code explicitly; nothing relies on oclif's default (2).
 - A command that starts an operation and finds the same kind of operation already running adopts it: exit 0 with that operation's id, and `--follow` follows it.
-- Under `--json`, stdout holds exactly one JSON document: the result, or `{ "error": { "code", "message", "hint"?, "details"? } }`. The base command prints errors itself so the shape stays fixed. `code` is kebab-case; codes from a service pass through unchanged and the CLI's own codes use the same style. Codes are documented. `details` holds data a script can use, such as the state of the resource, with the values of secret keys and bearer tokens replaced by `[redacted]`. Never a stack trace, token or credential.
-- Without `--json`, a human error goes to stderr: the message, then the hint on its own line. clack's `log` functions take an `output` stream, so the base command passes `process.stderr` for errors.
-- With `--json`, a "nothing to do" result says what happened, e.g. `{ "kind": "already-current", "version": "2.1.0" }`.
+- A status read with `--follow` exits as the start would.
+- Error codes are kebab-case and documented by the plugin. A known service code maps to a documented CLI code, with one fallback code per class of failure. The service's own code and message go in `details.service`: `{ "name", "code", "message" }`.
+- Under `--json`, stdout holds exactly one JSON document: the result, or `{ "error": { "code", "message", "hint"?, "next": [{ "command", "argv" }], "retryable", "retryAfterMs"?, "details"? } }`. The error document goes to stdout too, so a script reads one document from one stream and tells a result from an error by the exit code or the `error` key. `next` holds the commands that recover, as a shell line and as argv. `retryable` says whether the same call may succeed later (`false` unless the plugin knows better), and `retryAfterMs` how long the service asked to wait. `details` holds data a script can use, such as the state of the resource, with the values of secret keys and bearer tokens replaced by `[redacted]`. Never a stack trace, token or credential.
+- Without `--json`, a human error goes to stderr: the headline, its detail rows, a blank line, the hint, then each `next` command on its own line under its label. `details` never shows there; it goes only to `--json` and to `--verbose` diagnostics.
+- An error nothing maps is `unexpected-error`: `Unexpected error in aio commerce <command>. This is a bug.`, with the plugin, aio and Node versions and where to report it. The original message shows only with `--verbose`.
+- A parse error is `invalid-usage`, exit 2, with a one-line headline and the command's `--help` as its `next`.
 
 ## 3. Interactivity
 
-- A command prompts only when stdin and stdout are both TTYs, `--json` is off and the `CI` environment variable is unset.
-- Prompts only fill a missing required input (e.g. an instance selector) or confirm a destructive step (deleting or detaching something). `-y` accepts confirmations only, never missing input or browser authorization.
-- No terminal and a missing input: exit 2, `missing-input`, the hint names the flag. No terminal and no `-y` on a destructive step: exit 2, `confirmation-required`, the hint says to add `-y`. The confirmation shows the target the step acts on (org and instance).
-- Ctrl-C at a prompt: exit 130, no error output.
-- Prompts use `@clack/prompts`: `autocomplete` for selectors (it filters as you type), `confirm` for confirmations.
+- A command prompts only when stdin and stderr are both terminals, `--json` is off and the `CI` environment variable is unset. stdout may be piped.
+- Prompts only fill a missing required input (such as the instance) or confirm a destructive step (deleting or detaching something). `-y, --yes` accepts confirmations only, never missing input or browser authorization.
+- A confirmation names the action, its target and its effects, and adds `This cannot be undone.` when the step is irreversible. It defaults to No. A severe step may ask the user to type the target's name instead.
+- No and Ctrl-C end the same way: exit 130, `Canceled. Nothing was changed.` on stderr, no JSON document.
+- No terminal and a missing input: exit 2, `missing-input`, naming every missing flag in one error (`details.missing`), before any write or install. The `next` command shows the flags to add.
+- No terminal and no `-y` on a destructive step: exit 2, `confirmation-required`. The error names the action and the target, its `next` commands (`--dry-run` where the command has it, then `--yes`) go on their own lines, and the JSON `details` carry `action`, `target` and `effects`.
+- A destructive command with no terminal needs its target in argv. It never acts on a saved default.
+- Prompts use `@clack/prompts`: `autocomplete` for selectors (it filters as you type), `confirm` for confirmations, `text` for typed input.
 
 ## 4. Long-running operations
 
 - One flag, `--follow` (no short form; `-f` often means `--force`), on every command that starts or reads an asynchronous operation.
 - Without `--follow`, a start returns as soon as the operation has begun (exit 0, its id in `--json`), and a status command reads the state once.
-- A command whose own last step can only run after the operation succeeds may default `--follow` to true. `--no-follow` must still work: the command leaves a detached background process that follows the operation and runs that step, and running the command again finishes the job if that process died.
-- With `--follow`, the command follows until a final state: success exits 0, failure exits 1 with the operation's error as `code` and `hint`.
-- `--timeout <duration>` (`90s`, `20m`, `1h`), default 5 minutes, applies to every command with `--follow`, and only with it: `--timeout` without `--follow` is `invalid-usage`, exit 2, except on a command that follows by default. A timeout is a result, not an error: exit 4, and `--json` prints the latest state with the operation id. The human hint shows the command that continues following. The remote operation keeps going.
-- Ctrl-C during `--follow`: exit 130, the operation id on stderr.
-- Progress shows that polling is alive. On a terminal, the command redraws the current state on every poll (the operation's steps when the service reports them), with the time of the last check and any retry in progress. Without a terminal, it prints a line when the state changes and a short heartbeat line every 30 seconds. `--json` prints only the final document.
-- Polling retries failures that can pass (network errors, timeouts, rate limits, 5xx) and gives up after a fixed number in a row. Any other failure stops it at once.
+- A command whose own last step can only run after the operation succeeds may default `--follow` to true. `--no-follow` must still work: the command leaves a detached background process that follows the operation and runs that step, and running the command again finishes the job if that process died. Where no background process can start, as in CI, such a command follows by default or warns about what is left undone.
+- With `--follow`, the command follows until a final state: success exits 0, failure exits 1 with the operation's error.
+- `--timeout <duration>` (`90s`, `20m`, `1h`), default 5 minutes, applies to every command with `--follow`, and only with it: `--timeout` without `--follow` is `invalid-usage`, exit 2, except on a command that follows by default. A command that follows without these flags, such as a hook, has its own bound. A timeout is a result, not an error: exit 4, and `--json` prints the latest state with `timedOut: true`. The human output shows the command that continues following on its own line. The remote operation keeps going.
+- Ctrl-C during a follow: exit 130, the operation id and the command that continues following on stderr. The operation keeps going.
+- Progress goes to stderr and shows that polling is alive. On a terminal, core redraws the current state on every poll (the operation's steps when the service reports them), with the local time of the last check and any retry in progress (`Retrying automatically (n of m)`). Without a terminal, it prints each change once and `Still <activity>.` after 30 quiet seconds. `--json` prints only the final document.
+- Polling retries failures that can pass (network errors, timeouts, rate limits, 5xx, any error marked `retryable`) and gives up after a fixed number in a row. Any other failure stops it at once.
+- When a background process keeps following, the timeout and interrupt messages say so and name its log file.
 
 ## 5. `--dry-run`
 
 - On every command that changes remote state or the CLI's own context, except a start that has its own `preview` command: the preview already shows what the start would do.
 - It runs every read and check the real command would (resolve the instance, auth, validate input) and stops before the first change. It only makes calls that change nothing on the service; a call that stores anything, even a plan, is not allowed.
 - Exit codes are the same as a real run: 0 when the command would go ahead, 1, 2 or 3 when a check fails. It never asks for confirmation.
-- The terminal output starts with the target (org, instance id and name), then what would change. A command that only changes local files names the file instead of an org and instance. With `--json`: `{ "dryRun": true, "target": { "org", "instance": { "id", "name" } }, "changes": [ { "action", "resource", "id"? } ] }`. When the service did not validate the request, the human output says the preview was only checked locally.
+- The human output starts with the target as rows (organization, instance name, base URL and type, and the file for a command that changes local files), then each change as a sentence with the command's own verb (`Would create acme.`), its detail rows, and `This cannot be undone.` when it is irreversible. When the service did not validate the request, a note says the preview was only checked locally.
+- With `--json`: `{ "dryRun": true, "target": { "org", "instance": { "id", "name", "baseUrl", "type" }, "file"? }, "changes": [{ "action", "resource", "id"?, "summary", "irreversible"? }], "note"? }`.
+- `install`, `upgrade` and `unassociate` start from a reviewed plan with `--plan <id>`, the id their `preview` printed. The id is the consent, so they don't prompt.
 
-## 6. Instance selection
+## 6. Instance selection and login
 
-- Order: an explicit `--instance`, then the instance the current project is bound to (when the plugin has such a binding), then the global default. Never guess; a stale or inaccessible instance is an error, not a reason to switch.
-- A command that acts on an existing binding takes it as the source of truth: an explicit `--instance` must match it (mismatch: exit 1), and it never falls back to the global default.
-- The global default lives in aio's config through `@adobe/aio-lib-core-config`, under `commerce.instance`. It always has `orgId` (the IMS org it was selected for), `baseUrl` and `type` (`saas` or `paas`). A SaaS entry also has `tenantId`, `region` and `environment` (`prod`, `qa`, `stage` or `sandbox`); a PaaS entry has none of them. `aio commerce instance use` reads `type` and the SaaS fields from the base URL; no flag sets them. An entry without `type` was saved before these fields existed and is invalid until the instance is selected again. Only the facade writes the entry; other plugins read it directly.
-- The IMS org is always the org logged in to the aio CLI. Tokens always come from `@adobe/aio-lib-ims` (`getToken` on the current context, else `cli`); plugins never implement a login. On a terminal, a missing login starts aio's browser login, as `aio app deploy` does, and what the login prints goes to stderr. Where a prompt can't run (section 3), it never starts: the command fails with exit 1, `not-logged-in`. In CI, `@adobe/aio-lib-ims-oauth` refuses an interactive login (`IMSOAUTHCLI_LOGIN_CI_ERROR`, detected with `ci-info`); the base command maps that to exit 1, `not-logged-in`, with a hint about server-to-server credentials.
+- Order: an explicit instance, then the instance bound to the app project (its local `.aio`, written by `aio commerce app associate`), then the global selection. Environment variables never take part. Never guess; a stale or inaccessible instance is an error, not a reason to switch.
+- Inside the instance topic the instance is a positional (`aio commerce instance get <instance>`). Elsewhere it is `-i, --instance <instance>`. Either takes a base URL, or for SaaS an exact tenant id or instance name in the organization. When the instance was not given, the command prints it as a context line on stderr before the first request.
+- A command that acts on an existing binding takes it as the source of truth: an explicit instance must match it (mismatch: exit 1), and it never falls back to the global selection.
+- The instance plugin owns selection. Other plugins resolve the instance through its oclif hook `commerce:instance:resolve`, passing the root of the app project whose `.aio` to read. When the hook returns nothing or fails, the caller fails with a clear error.
+- The global selection lives in aio's config through `@adobe/aio-lib-core-config`, under `commerce.instance`. It always has `orgId` (the IMS organization it was selected for), `baseUrl` and `type` (`saas` or `paas`). A SaaS entry also has `tenantId`, `region` and `environment` (`prod`, `qa`, `stage` or `sandbox`); a PaaS entry has none of them. `aio commerce instance use` reads `type` and the SaaS fields from the base URL; no flag sets them. An entry without `type` was saved before these fields existed and is invalid until the instance is selected again. Only the instance plugin writes the entry.
+- The IMS organization is always the one logged in to the aio CLI. Tokens always come from `@adobe/aio-lib-ims` (`getToken` on the current context, else `cli`); plugins never implement a login. On a terminal, a missing login starts aio's browser login, as `aio app deploy` does, and what the login prints goes to stderr. Where a prompt can't run (section 3), it never starts: the command fails with exit 1, `not-logged-in`, and `aio login` as its `next`. In CI, `@adobe/aio-lib-ims-oauth` refuses an interactive login (`IMSOAUTHCLI_LOGIN_CI_ERROR`); core maps that to exit 1, `not-logged-in`, with a hint about server-to-server credentials.
 - CI authenticates with `adobe/aio-apps-action`'s `oauth_sts` step, which puts a server-to-server token in the `cli` context (`AIO_IMS_CONTEXTS_CLI_ACCESS__TOKEN_TOKEN`), plus the project's `AIO_PROJECT_*` variables. The action records the token as expiring 30 minutes after it is generated, so docs say to run `oauth_sts` close to the steps that use it.
 - Creating and deleting Commerce instances in CI is not supported.
 
 ## 7. Output
 
-- Every plugin uses `@clack/prompts` for everything a person reads and `tslog` for diagnostics. Apart from the `--json` document the base command prints and the live progress display, nothing else writes to stdout or stderr: no `console.*`, no oclif `this.log`/`this.warn`, no consola. The progress display may write to the terminal directly, because clack has no in-place redraw of several lines.
-- Human output: prompts, `log.info/success/warn/error/step`, `spinner`, `note`.
-- Diagnostics go through tslog, on stderr, only with `--verbose` or `DEBUG`. tslog masks secret keys (`token`, `apiKey`, `clientSecret` and similar) in every line.
-- With `--json` the base command never calls clack: no prompts, no spinner, no human lines. stdout holds only the JSON document; tslog stays on stderr.
+- Results go to stdout as plain text: a table, detail rows, a bare id or a body as the service sent it. On a terminal a table has a header and aligned columns; elsewhere it has no header and tab-separated, unpadded, untruncated columns. A mutation prints a receipt on a terminal and only the new resource's id elsewhere.
+- Messages, prompts and progress go to stderr through clack. Nothing else writes to stdout or stderr: no `console.*`, no oclif `this.log` or `this.warn`, no consola. Core's renderers and its follow progress are the only direct writers.
+- Prose wraps between words at the terminal width, 80 columns when it is unknown or below 20. A URL, path, id, command or JSON block is never broken.
+- In a message, backticks mark a command. A command on its own line shows in the command color without its backticks; ids, versions and URLs stay in the normal color. Text a service returned is cleaned of escape, control and bidi characters before it prints.
+- Colors come from core's tokens (`command`, `success`, `warning`, `error`, `muted`), which users can change under `commerce` in aio's `theme.json`. Color never carries meaning alone. There is no color off a terminal, with `NO_COLOR`, or with `AIO_DISABLE_THEME`; `FORCE_COLOR` forces it. Help stays plain text.
+- Diagnostics go through tslog, on stderr, only with `--verbose` or `DEBUG`. Secret keys (`token`, `apiKey`, `clientSecret` and similar) and bearer tokens are masked in every line.
+- With `--json`, nothing human prints: no prompts, no messages, no progress. stdout holds only the JSON document; diagnostics stay on stderr.
+
+## 8. Help
+
+- A summary is one plain sentence that says what the command acts on. The description adds what the summary can't, such as defaults and side effects, and states which instance the command uses when none is given.
+- Every leaf command has one to three examples covering distinct common jobs, with canonical names, long options and `<UPPER_CASE>` placeholders. A test runs each example through the parser.
+
+## 9. Names
+
+| Noun | Use | Never |
+| --- | --- | --- |
+| instance | A Commerce instance, in all copy. | tenant (except "tenant id", the SaaS identifier), CCM instance |
+| organization | In prose; `Organization` as a label. | Org, IMS org, Console organization |
+| app project | The folder of an App Builder app. "App Builder project" in full when the Console project is meant. | Commerce project, project alone |
+| type | `saas` or `paas`. | env |
+
+Verbs: `get` reads one resource, `list` reads many, `status` reads the state of a run, `doctor` runs checks, `info` reports facts for support. `create` and `delete` make and destroy a resource; `remove` detaches without destroying. `use` selects a default; `associate` binds the app project to an instance. A new command picks its verb from this list or adds a row here.
+
+Standard flags: `--instance` (short `-i`), `--json`, `--yes` (short `-y`), `--dry-run`, `--follow`, `--timeout`, `--plan <id>`, `--verbose`. Hooks and `sync` take `--extension <id>`. No other short option exists without a row here.
