@@ -113,7 +113,7 @@ describe("following an operation", () => {
 
     expect(run.stderr).toContain("op-1 is running");
 
-    expect(run.stderr).toContain("The service did not answer");
+    expect(run.stderr).toContain("The service is busy");
 
     expect(run.stderr).toContain("op-1 is done");
   });
@@ -148,7 +148,7 @@ describe("following an operation", () => {
     expect(json).toMatchObject({ exitCode: 4, stderr: "" });
 
     expect(JSON.parse(json.stdout)).toStrictEqual({
-      state: "queued",
+      state: "running",
       timedOut: true,
     });
   });
@@ -181,6 +181,20 @@ describe("following an operation", () => {
     expect(run.exitCode).toBe(4);
 
     expect(seconds).toBe(120);
+  });
+
+  it("gives up after three retries in a row", async () => {
+    const retries = Array.from({ length: 4 }, () => "--state=retry");
+
+    const run = await settle(
+      runCommand(Watch, ["--follow", ...retries, "--json"])
+    );
+
+    expect(run.exitCode).toBe(1);
+
+    expect(JSON.parse(run.stdout)).toMatchObject({
+      error: { code: "busy", retryable: true },
+    });
   });
 
   it("reports a failed operation as the command's error", async () => {

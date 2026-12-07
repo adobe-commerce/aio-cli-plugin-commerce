@@ -11,79 +11,58 @@
  */
 
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
+import type { FollowOperation } from "@adobe/aio-cli-lib-commerce";
 
-/** Waits on the global timers, which a test can fake. */
-const sleep = async (ms: number, signal: AbortSignal) => {
-  // oxlint-disable-next-line promise/avoid-new -- node:timers/promises can't be faked.
-  await new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(resolve, ms);
-
-    signal.addEventListener("abort", () => {
-      clearTimeout(timer);
-
-      reject(new Error("Aborted."));
-    });
-  });
-};
-
-/** op-1, which reaches each `--state` a second apart, then ends, fails or never ends. */
+/**
+ * op-1, read once a second. Each read returns the next `--state`, or fails with a retryable error
+ * for `retry`. After the last one it is `done`, fails, or stays `running` with `hang`.
+ */
 export const operation = (
   flags: { state: string[]; end: string },
   timeoutMs?: number
-) => ({
-  id: "op-1",
-  initial: "queued",
-  activity: "running op-1",
-  describe: (state: string) => [
-    `op-1 is ${state}`,
-    {
-      label: "build",
-      status:
-        state === "queued" ? ("pending" as const) : ("succeeded" as const),
-    },
-    {
-      label: "deploy",
-      status: state === "done" ? ("succeeded" as const) : ("running" as const),
-      depth: 1,
-    },
-  ],
-  resume: ["aio", "op", "get", "op-1", "--follow"],
-  timeoutMs,
-  async *poll({
-    signal,
-    retrying,
-  }: {
-    signal: AbortSignal;
-    retrying: (retry: {
-      reason: string;
-      attempt: number;
-      limit: number;
-    }) => void;
-  }) {
-    for (const state of flags.state) {
-      // oxlint-disable-next-line no-await-in-loop -- Each poll waits for the one before it.
-      await sleep(1000, signal);
+) => {
+  const states = [...flags.state];
+
+  const followed: FollowOperation<string> = {
+    id: "op-1",
+    initial: "queued",
+    activity: "running op-1",
+    describe: (state) => [
+      `op-1 is ${state}`,
+      { label: "build", status: state === "queued" ? "pending" : "succeeded" },
+      {
+        label: "deploy",
+        status: state === "done" ? "succeeded" : "running",
+        depth: 1,
+      },
+    ],
+    resume: ["aio", "op", "get", "op-1", "--follow"],
+    timeoutMs,
+    intervalMs: 1000,
+    read: async () => {
+      const state = states.shift();
 
       if (state === "retry") {
-        retrying({
-          reason: "The service did not answer",
-          attempt: 1,
-          limit: 3,
+        throw new CommandError({
+          code: "busy",
+          message: "The service is busy.",
+          retryable: true,
         });
-      } else {
-        yield state;
       }
-    }
 
-    if (flags.end === "fail") {
-      throw new CommandError({
-        code: "operation-failed",
-        message: "op-1 failed.",
-      });
-    }
+      if (state === undefined && flags.end === "fail") {
+        throw new CommandError({
+          code: "operation-failed",
+          message: "op-1 failed.",
+        });
+      }
 
-    if (flags.end === "hang") {
-      await sleep(86_400_000, signal);
-    }
-  },
-});
+      return await Promise.resolve(
+        state ?? (flags.end === "hang" ? "running" : "done")
+      );
+    },
+    isDone: (state) => state === "done",
+  };
+
+  return followed;
+};

@@ -26,7 +26,7 @@ interface FollowStep {
   depth?: number;
 }
 
-/** A retry of a failed poll, which progress reports as "Retrying automatically (n of m)". */
+/** A retry of a failed read, which progress reports as "Retrying automatically (n of m)". */
 interface Retry {
   /** What failed, as a sentence without its period. */
   reason: string;
@@ -58,15 +58,15 @@ export interface FollowOperation<S> {
   watcherLog?: string;
   /** How long to follow for a command without `--timeout`, such as a hook. */
   timeoutMs?: number;
+  /** How long to wait between two reads. */
+  intervalMs: number;
   /**
-   * Yields each new state and ends when the operation is done. It throws when the operation
-   * failed or polling gave up, and retries what can pass, calling `retrying` before each retry.
-   * It stops when `signal` aborts.
+   * Reads the current state. Core retries an error the command reports as `retryable`, up to three
+   * times in a row, after its `retryAfterMs` or a growing delay. Any other error ends the follow.
    */
-  poll: (control: {
-    signal: AbortSignal;
-    retrying: (retry: Retry) => void;
-  }) => AsyncIterable<S>;
+  read: (signal: AbortSignal) => Promise<S>;
+  /** Whether the operation ended in this state. It throws the operation's error when it failed. */
+  isDone: (state: S) => boolean;
 }
 
 /** The command's side of a follow. */
@@ -77,6 +77,9 @@ interface FollowContext {
   /** Whether someone watches stderr: a terminal, outside CI. */
   live: boolean;
   timeoutMs: number | undefined;
+  /** The error the command would report for what a read threw, if one applies. */
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- It takes whatever a read threw.
+  classify: (error: unknown) => CommandError | undefined;
 }
 
 const GLYPHS: Record<
@@ -91,6 +94,26 @@ const GLYPHS: Record<
 };
 
 const HEARTBEAT_MS = 30_000;
+const RETRY_LIMIT = 3;
+const MAX_RETRY_DELAY_MS = 30_000;
+
+/** Waits on the global timers, which tests fake, until `ms` pass or `signal` aborts. */
+const sleep = async (ms: number, signal: AbortSignal) => {
+  // oxlint-disable-next-line promise/avoid-new -- node:timers/promises ignores the faked global timers.
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(resolve, ms);
+
+    signal.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(timer);
+
+        reject(new Error("The follow stopped."));
+      },
+      { once: true }
+    );
+  });
+};
 
 const clock = () => new Date().toTimeString().slice(0, 8);
 
@@ -185,8 +208,8 @@ const createProgress = (context: FollowContext, activity: string) => {
  * Follows an operation to its end, as section 4 of the conventions says. When the timeout passes
  * it stops polling, says how to continue on stderr and returns the latest state with `timedOut`.
  *
- * @param operation - The operation and how to poll and describe it.
- * @param context - The command's stderr, `--json` state and timeout.
+ * @param operation - The operation and how to read and describe it.
+ * @param context - The command's stderr, `--json` state, timeout and error mapper.
  *
  * @throws {CommandError} On Ctrl-C, exit 130 with the command that continues following.
  */
@@ -239,17 +262,54 @@ export const followOperation = async <S>(
           ]),
     ].join(" ");
 
-  try {
-    for await (const state of operation.poll({
-      signal: controller.signal,
-      retrying: (retry) => progress?.retry(retry),
-    })) {
-      latest = state;
+  const read: (attempt: number) => Promise<S> = async (attempt) => {
+    try {
+      return await operation.read(controller.signal);
+    } catch (error) {
+      const reported = context.classify(error);
 
-      progress?.show(operation.describe(state));
+      if (
+        controller.signal.aborted ||
+        reported?.retryable !== true ||
+        attempt >= RETRY_LIMIT
+      ) {
+        throw error;
+      }
+
+      progress?.retry({
+        reason: reported.message.replace(/\.$/u, ""),
+        attempt: attempt + 1,
+        limit: RETRY_LIMIT,
+      });
+
+      await sleep(
+        Math.min(
+          reported.retryAfterMs ?? 1000 * 2 ** attempt,
+          MAX_RETRY_DELAY_MS
+        ),
+        controller.signal
+      );
+
+      return await read(attempt + 1);
+    }
+  };
+
+  try {
+    for (;;) {
+      // oxlint-disable-next-line no-await-in-loop -- Each read waits for the one before it.
+      latest = await read(0);
+
+      progress?.show(operation.describe(latest));
+
+      if (operation.isDone(latest)) {
+        break;
+      }
+
+      // oxlint-disable-next-line no-await-in-loop -- Each read waits for the one before it.
+      await sleep(operation.intervalMs, controller.signal);
     }
   } catch (error) {
-    // What `poll` throws after the abort is how it stopped, not a failure of the operation.
+    // What a read or a wait throws after the abort is how it stopped, not a failure of the operation.
     if (stopped === undefined) {
       throw error;
     }

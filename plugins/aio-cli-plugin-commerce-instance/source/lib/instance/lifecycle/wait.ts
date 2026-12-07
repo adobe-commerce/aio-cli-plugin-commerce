@@ -10,8 +10,6 @@
  * governing permissions and limitations under the License.
  */
 
-import timers from "node:timers/promises";
-
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import type { FollowOperation } from "@adobe/aio-cli-lib-commerce";
 import { HTTPError } from "ky";
@@ -23,9 +21,7 @@ import { tenantBaseUrl } from "#lib/instance/context/url";
 /** What the command waits for: a creation, a deletion, or any end state. */
 type Operation = "create" | "delete" | "status";
 
-const RETRY_LIMIT = 3;
 const POLL_INTERVAL_MS = 5000;
-const MAX_RETRY_DELAY_MS = 30_000;
 
 const ACTIVITIES = {
   create: "creating",
@@ -69,9 +65,8 @@ const isGone = (error: CommandError) =>
   error.cause instanceof HTTPError && error.cause.response.status === 404;
 
 /**
- * The follow of an instance's CCM operation: it reads the instance until the operation ends,
- * retries a read that may pass later up to three times in a row, and fails when the instance
- * reaches `ERROR`. Only a deletion counts a 404 as the end.
+ * The follow of an instance's CCM operation: it reads the instance until the operation ends, and
+ * fails when the instance reaches `ERROR`. Only a deletion counts a 404 as the end.
  *
  * @param client - The CCM client.
  * @param initial - The instance as the command last read it.
@@ -84,53 +79,6 @@ export const followTenant = (
 ) => {
   const { operation } = options;
   const baseUrl = options.baseUrl ?? tenantBaseUrl(initial);
-
-  // Read once, retrying what may pass later. A deleted instance reads as DEPROVISIONED.
-  const read: (
-    latest: Tenant,
-    control: Parameters<FollowOperation<Tenant>["poll"]>[0],
-    attempt?: number
-  ) => Promise<Tenant> = async (latest, control, attempt = 0) => {
-    const { signal, retrying } = control;
-
-    try {
-      return await client.getTenant(
-        { ownerId: initial.ownerId, tenantId: initial.tenantId },
-        { signal }
-      );
-    } catch (error) {
-      if (
-        operation === "delete" &&
-        error instanceof CommandError &&
-        isGone(error)
-      ) {
-        return { ...latest, state: "DEPROVISIONED" };
-      }
-
-      if (
-        !(error instanceof CommandError) ||
-        !error.retryable ||
-        attempt >= RETRY_LIMIT ||
-        signal.aborted
-      ) {
-        throw error;
-      }
-
-      retrying({
-        reason: error.message.replace(/\.$/u, ""),
-        attempt: attempt + 1,
-        limit: RETRY_LIMIT,
-      });
-
-      await timers.setTimeout(
-        Math.min(error.retryAfterMs ?? 1000 * 2 ** attempt, MAX_RETRY_DELAY_MS),
-        undefined,
-        { signal }
-      );
-
-      return await read(latest, control, attempt + 1);
-    }
-  };
 
   const operationFollow: FollowOperation<Tenant> = {
     id: initial.tenantId,
@@ -151,36 +99,32 @@ export const followTenant = (
             baseUrl,
             "--follow",
           ],
-    async *poll(control) {
-      if (operation !== "delete" && initial.state === "ERROR") {
-        throw failed(initial);
-      }
-
-      if (operation !== "delete" && isComplete(operation, initial.state)) {
-        return;
-      }
-
-      let latest = initial;
-
-      for (;;) {
-        // oxlint-disable-next-line no-await-in-loop -- Each read waits for the one before it.
-        latest = await read(latest, control);
-
-        yield latest;
-
-        if (latest.state === "ERROR") {
-          throw failed(latest);
+    intervalMs: POLL_INTERVAL_MS,
+    read: async (signal) => {
+      try {
+        return await client.getTenant(
+          { ownerId: initial.ownerId, tenantId: initial.tenantId },
+          { signal }
+        );
+      } catch (error) {
+        // A deleted instance reads as DEPROVISIONED.
+        if (
+          operation === "delete" &&
+          error instanceof CommandError &&
+          isGone(error)
+        ) {
+          return { ...initial, state: "DEPROVISIONED" };
         }
 
-        if (isComplete(operation, latest.state)) {
-          return;
-        }
-
-        // oxlint-disable-next-line no-await-in-loop -- Each read waits for the one before it.
-        await timers.setTimeout(POLL_INTERVAL_MS, undefined, {
-          signal: control.signal,
-        });
+        throw error;
       }
+    },
+    isDone: (tenant) => {
+      if (tenant.state === "ERROR") {
+        throw failed(tenant);
+      }
+
+      return isComplete(operation, tenant.state);
     },
   };
 

@@ -331,6 +331,7 @@ export abstract class CommerceCommand<
       json: this.jsonEnabled(),
       live: stderr.isTTY === true && (process.env.CI ?? "") === "",
       timeoutMs: declared ? (timeout ?? DEFAULT_FOLLOW_TIMEOUT_MS) : undefined,
+      classify: (error) => classifyError(error, this.mapError),
     });
 
     if (followed.timedOut) {
