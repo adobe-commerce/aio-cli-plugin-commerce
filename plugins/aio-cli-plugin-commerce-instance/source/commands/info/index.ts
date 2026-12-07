@@ -134,7 +134,7 @@ export default class Info extends InstanceCommand<typeof Info> {
         const { label, command } = followStep(followed.state, "ready");
 
         output.log.info(nextStep(`${label}.`, command));
-      } else if (instance.state === "ready" && instance.product === "accs") {
+      } else if (instance.state === "ready") {
         output.log.info(
           nextStep("Open its Admin.", ["commerce", "instance", "open", baseUrl])
         );

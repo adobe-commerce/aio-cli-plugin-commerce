@@ -59,7 +59,7 @@ Every instance command documented here accepts `--json`. Existing-instance comma
 | `instance use` | Save an explicit instance or interactively select an accessible CCM instance; `--alias`, `--dry-run`. |
 | `instance alias` | Name an instance with an alias on this computer, or remove one with `--remove`; `--dry-run`. |
 | `instance where` | Inspect the stored selection and its organization relationship without connecting. |
-| `instance open` | Open supported Commerce Admin in Experience Cloud; `--json` returns its destination without opening a browser. |
+| `instance open` | Open the Commerce Admin, or the Optimizer Studio of Adobe Commerce Optimizer, in Experience Cloud; `--json` returns its destination without opening a browser. |
 | `instance create` | Create one standalone SaaS instance; options below. |
 | `instance delete` | Delete one authorized standalone CCM instance; `--yes` / `-y`, `--follow`, `--timeout`, `--dry-run`. |
 | `instance doctor` | Read-only diagnostics; `--checks graphql,rest,admin`. |
@@ -92,7 +92,7 @@ Creation never changes the saved default. Deleting the saved instance clears its
 
 CCM discovery, creation, deletion, and resource details apply to managed SaaS instances; CCM does not enumerate or manage PaaS. An explicit PaaS URL can be saved with `use`. Integration/OAuth 1.0 authentication is not supported.
 
-`open` opens the Commerce Admin of a ready Adobe Commerce as a Cloud Service instance. It does not open Optimizer Studio, Admin Console, or a guessed PaaS admin URL.
+`open` opens the Commerce Admin of a ready Adobe Commerce as a Cloud Service instance, and the Optimizer Studio of a ready Adobe Commerce Optimizer or catalog instance. It does not open Admin Console or a guessed PaaS admin URL.
 
 `doctor` uses a read-only storefront GraphQL `storeConfig` query (`__typename` for Optimizer), REST store-configuration, and an unauthenticated HEAD request to the Admin URL of an Adobe Commerce as a Cloud Service instance. Admin redirects are reported as reachable without following them; this is not an authenticated Admin authorization check. A SaaS instance must be ready, or `doctor` fails with `instance-not-ready`, as `open` does. Checks a product doesn't have are reported as `skipped`, with the reason as the check's `message`, not as passed health checks. A failed check makes the command exit 1, and `--json` still prints the checks. No guest carts, configuration changes, repairs, or internal health APIs are used.
 
@@ -147,7 +147,7 @@ CLI-owned codes are kebab-case. CCM HTTP failures use `ccm-<status>`; the servic
 | --- | --- |
 | Input and context | `invalid-usage`, `missing-input`, `confirmation-required`, `cancelled`, `invalid-instance`, `invalid-instance-url`, `invalid-saas-host`, `invalid-saas-tenant`, `invalid-context`, `org-required`, `org-mismatch`, `no-selectable-instance` |
 | Authentication | `not-logged-in`, `login-env-mismatch` |
-| Discovery and navigation | `instance-not-found`, `instance-forbidden`, `admin-unsupported`, `instance-not-ready` |
+| Discovery and navigation | `instance-not-found`, `instance-forbidden`, `instance-not-ready` |
 | CCM transport | `ccm-unreachable`, `ccm-<status>`, `invalid-ccm-response`, `ccm-org-mismatch`, `ccm-target-mismatch` |
 | Lifecycle | `invalid-product`, `invalid-create-input`, `invalid-data-pack`, `no-available-values`, `no-credits`, `project-owned-instance`, `operation-failed` |
 | Diagnostics | `invalid-request`, `commerce-unreachable`, `commerce-http-error`, `invalid-graphql-response`, `graphql-error`, `unexpected-error` |

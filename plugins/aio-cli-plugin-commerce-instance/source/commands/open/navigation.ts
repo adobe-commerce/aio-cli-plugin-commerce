@@ -10,24 +10,23 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommandError } from "@adobe/aio-cli-lib-commerce";
-
-import { experienceHost } from "#lib/instance/context/url";
+import { experienceHost, getStudioUrl } from "#lib/instance/context/url";
 import { requireReady } from "#lib/instance/lifecycle/wait";
 
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
 
-/** The Experience Cloud URL of a ready instance's Commerce Admin. */
+/**
+ * The URL `open` opens for a ready instance: the Experience Cloud URL of its Commerce Admin, or the
+ * Optimizer Studio of an Adobe Commerce Optimizer or catalog instance.
+ *
+ * @param tenant - The instance's Commerce Cloud Manager record.
+ *
+ * @throws {CommandError} `instance-not-ready` if the instance is not ready.
+ */
 export const adminDestination = (tenant: Tenant) => {
-  if (tenant.product !== "COMMERCE_AS_A_CLOUD_SERVICE") {
-    throw new CommandError({
-      code: "admin-unsupported",
-      message: `${tenant.name} has no Commerce Admin.`,
-      hint: "Only Adobe Commerce as a Cloud Service instances have one.",
-    });
-  }
-
   requireReady(tenant);
 
-  return `https://${experienceHost()}/#/@${encodeURIComponent(tenant.ownerId)}/commerce/cloud-service/admin/${encodeURIComponent(tenant.code)}`;
+  return tenant.product === "COMMERCE_AS_A_CLOUD_SERVICE"
+    ? `https://${experienceHost()}/#/@${encodeURIComponent(tenant.ownerId)}/commerce/cloud-service/admin/${encodeURIComponent(tenant.code)}`
+    : getStudioUrl(tenant);
 };

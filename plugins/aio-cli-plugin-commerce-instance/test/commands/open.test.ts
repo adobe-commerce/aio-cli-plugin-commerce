@@ -37,7 +37,10 @@ const scenarios: Scenario[] = [
 ];
 
 describe("open command", () => {
-  it("does not substitute Optimizer Studio for Commerce Admin", () => {
+  it("opens the Optimizer Studio of an optimizer instance", () => {
+    const studio =
+      "https://experience.adobe.com/#/@org%40AdobeOrg/in:tenant-code/commerce-optimizer-studio";
+
     expect(
       runCli("open", target, {
         routes: [
@@ -48,17 +51,24 @@ describe("open command", () => {
               {
                 status: 200,
                 text: JSON.stringify({
-                  tenants: [{ ...tenant, product: "COMMERCE_OPTIMIZER" }],
+                  tenants: [
+                    {
+                      ...tenant,
+                      product: "COMMERCE_OPTIMIZER",
+                      serviceURLs: {
+                        graphQL:
+                          "https://na1.api.commerce.adobe.com/tenant-code/graphql",
+                        commerceOptimizerStudio: studio,
+                      },
+                    },
+                  ],
                 }),
               },
             ],
           },
         ],
       })
-    ).toMatchObject({
-      code: 1,
-      output: { error: { code: "admin-unsupported" } },
-    });
+    ).toMatchObject({ code: 0, output: { url: studio } });
   });
 });
 

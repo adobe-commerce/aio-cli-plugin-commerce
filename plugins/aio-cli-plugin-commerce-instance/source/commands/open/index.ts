@@ -21,7 +21,8 @@ import { resolveTenant } from "#lib/instance/context/resolve";
 /** Open supported Admin navigation, or print its URL. */
 export default class Open extends InstanceCommand<typeof Open> {
   static override enableJsonFlag = true;
-  static override summary = "Open the Commerce Admin of a SaaS instance";
+  static override summary =
+    "Open the Commerce Admin or Optimizer Studio of a SaaS instance";
   static override description =
     "Without <instance>, it opens the saved instance. It prints the Admin URL, and opens it in the browser only on a terminal.";
   static override examples = [
