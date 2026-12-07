@@ -142,6 +142,48 @@ describe("doctor command", () => {
     });
   });
 
+  it("fails on an instance that is not ready, with the step that follows it, before any probe", () => {
+    const result = runCli("doctor", saas, {
+      routes: [
+        {
+          method: "get",
+          url: listing,
+          responses: [
+            {
+              status: 200,
+              text: JSON.stringify({
+                tenants: [{ ...tenant, state: "IN_PROGRESS", serviceURLs: {} }],
+              }),
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(result).toMatchObject({
+      code: 1,
+      output: {
+        error: {
+          code: "instance-not-ready",
+          next: [
+            {
+              argv: [
+                "aio",
+                "commerce",
+                "instance",
+                "info",
+                tenant.serviceURLs.rest,
+                "--follow",
+              ],
+            },
+          ],
+        },
+      },
+    });
+
+    expect(result.requests).not.toContain("graphql");
+  });
+
   it("names the status a failed probe got", () => {
     const result = runCli("doctor", [...paas, "--checks", "rest"], {
       routes: [

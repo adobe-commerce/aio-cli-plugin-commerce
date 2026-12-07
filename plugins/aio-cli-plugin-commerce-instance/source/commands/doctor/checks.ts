@@ -15,7 +15,6 @@ import { getForwardedImsAuthProvider } from "@adobe/aio-commerce-lib-auth";
 import ky from "ky";
 import * as v from "valibot";
 
-import { wordOf } from "#lib/commerce-cloud-manager/words";
 import { instanceUrls, parseInstanceUrl } from "#lib/instance/context/url";
 
 import type { Check } from "@adobe/aio-cli-lib-commerce/output";
@@ -36,24 +35,6 @@ interface Target {
 // A check the instance doesn't support is skipped, with the reason as its message.
 const unsupported = (name: CheckName, reason: string) =>
   ({ name, status: "skipped", message: reason }) satisfies Check;
-
-const capability = (name: CheckName, { tenant }: Target) => {
-  if (tenant === undefined) {
-    return name === "admin"
-      ? unsupported(name, "A PaaS instance has no Admin URL to check.")
-      : null;
-  }
-
-  if (tenant.state !== "READY") {
-    return unsupported(name, `The instance is ${wordOf(tenant.state)}.`);
-  }
-
-  if (name !== "graphql" && tenant.product !== "COMMERCE_AS_A_CLOUD_SERVICE") {
-    return unsupported(name, "This product does not expose this capability.");
-  }
-
-  return null;
-};
 
 const PROBE_TIMEOUT_MS = 15_000;
 
@@ -197,40 +178,16 @@ const failureOf = ({
       };
 };
 
-const scopeFor = (name: CheckName, target: Target) => {
-  if (name === "graphql") {
-    return `GraphQL ${storefrontQuery(target)}`;
-  }
-
-  if (name === "rest") {
-    return "REST store configuration";
-  }
-
-  return "Admin reachability";
-};
-
-const probe = async (name: CheckName, target: Target) => {
-  const missing = capability(name, target);
-
-  if (missing !== null) {
-    return missing;
-  }
-
-  const scope = scopeFor(name, target);
-
-  const adminUrl =
-    target.tenant === undefined ? null : instanceUrls(target.tenant).adminUrl;
-
+// Runs a probe and reports it as the check `name`: passed, or failed with the reason.
+const checked = async (
+  name: CheckName,
+  scope: string,
+  request: () => Promise<Failure | undefined>
+) => {
   let failure: Failure | undefined;
 
   try {
-    if (name === "rest") {
-      await commerceClient(target).get("store/storeConfigs");
-    } else if (name === "graphql") {
-      failure = await probeGraphQl(target);
-    } else if (adminUrl !== null) {
-      await probeAdmin(adminUrl);
-    }
+    failure = await request();
   } catch (error) {
     const parsed = v.safeParse(probeErrorSchema, error);
 
@@ -247,6 +204,44 @@ const probe = async (name: CheckName, target: Target) => {
         message: `${scope}. ${failure.reason}`,
         remediation: failure.remediation,
       } satisfies Check);
+};
+
+const probe = async (name: CheckName, target: Target) => {
+  const { tenant } = target;
+
+  if (name === "graphql") {
+    return await checked(
+      name,
+      `GraphQL ${storefrontQuery(target)}`,
+      async () => await probeGraphQl(target)
+    );
+  }
+
+  if (
+    tenant !== undefined &&
+    tenant.product !== "COMMERCE_AS_A_CLOUD_SERVICE"
+  ) {
+    return unsupported(
+      name,
+      "Only Adobe Commerce as a Cloud Service instances have this check."
+    );
+  }
+
+  if (name === "rest") {
+    return await checked(name, "REST store configuration", async () => {
+      await commerceClient(target).get("store/storeConfigs");
+    });
+  }
+
+  const adminUrl = tenant === undefined ? null : instanceUrls(tenant).adminUrl;
+
+  if (adminUrl === null) {
+    return unsupported(name, "The instance has no Admin URL to check.");
+  }
+
+  return await checked(name, "Admin reachability", async () => {
+    await probeAdmin(adminUrl);
+  });
 };
 
 /** Probe only supported read-only endpoints without configuration or repairs. */

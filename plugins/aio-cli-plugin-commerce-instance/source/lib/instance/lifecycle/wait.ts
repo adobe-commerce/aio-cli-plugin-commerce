@@ -132,3 +132,25 @@ export const followTenant = (
 
   return operationFollow;
 };
+
+/**
+ * Fails unless the instance is ready, with the step that follows it until it is.
+ *
+ * @param tenant - The instance as CCM returned it.
+ *
+ * @throws {CommandError} `instance-not-ready` if it is in any other state.
+ */
+export const requireReady = (tenant: Tenant) => {
+  if (tenant.state === "READY") {
+    return;
+  }
+
+  const { label, command } = followStep(tenant, "ready");
+
+  throw new CommandError({
+    code: "instance-not-ready",
+    message: `${tenant.name} is not ready.`,
+    rows: [["State", wordOf(tenant.state)]],
+    next: [{ label, command: ["aio", ...command] }],
+  });
+};

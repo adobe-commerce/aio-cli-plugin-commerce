@@ -12,9 +12,8 @@
 
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
 
-import { wordOf } from "#lib/commerce-cloud-manager/words";
 import { experienceHost } from "#lib/instance/context/url";
-import { followStep } from "#lib/instance/next";
+import { requireReady } from "#lib/instance/lifecycle/wait";
 
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
 
@@ -28,16 +27,7 @@ export const adminDestination = (tenant: Tenant) => {
     });
   }
 
-  if (tenant.state !== "READY") {
-    const { label, command } = followStep(tenant, "ready");
-
-    throw new CommandError({
-      code: "instance-not-ready",
-      message: `${tenant.name} is not ready.`,
-      rows: [["State", wordOf(tenant.state)]],
-      next: [{ label, command: ["aio", ...command] }],
-    });
-  }
+  requireReady(tenant);
 
   return `https://${experienceHost()}/#/@${encodeURIComponent(tenant.ownerId)}/commerce/cloud-service/admin/${encodeURIComponent(tenant.code)}`;
 };

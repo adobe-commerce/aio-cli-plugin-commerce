@@ -16,13 +16,14 @@ import { Flags } from "@oclif/core";
 import { CHECKS, runDoctor } from "#commands/doctor/checks";
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import { resolveInstance } from "#lib/instance/context/resolve";
+import { requireReady } from "#lib/instance/lifecycle/wait";
 
 /** Report bounded, read-only capability checks without repairs or side effects. */
 export default class Doctor extends InstanceCommand<typeof Doctor> {
   static override enableJsonFlag = true;
   static override summary = "Run read-only checks against a Commerce instance";
   static override description =
-    "Without <instance>, it checks the saved instance. A check the instance doesn't support is skipped. A failed check exits 1.";
+    "Without <instance>, it checks the saved instance. A SaaS instance must be ready. A check the instance doesn't support is skipped. A failed check exits 1.";
   static override examples = [
     "<%= config.bin %> <%= command.id %>",
     "<%= config.bin %> <%= command.id %> <INSTANCE> --checks graphql,rest",
@@ -50,6 +51,10 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
       input,
       output,
     });
+
+    if (target.tenant !== undefined) {
+      requireReady(target.tenant);
+    }
 
     const result = await runDoctor(
       { ...target, session: this.session },
