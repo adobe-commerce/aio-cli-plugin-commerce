@@ -75,7 +75,7 @@ export default defineConfig({
       "landmines/no-unsignaled-poll": "error",
       "landmines/package-exports": "error",
       "landmines/package-scripts": "off",
-      "landmines/padding-between-statements": "error",
+      "landmines/padding-between-statements": "off",
       "landmines/strict-msw": "error",
       "landmines/test-dir-only-cross-functional": "off",
       "landmines/test-file-names": "error",
