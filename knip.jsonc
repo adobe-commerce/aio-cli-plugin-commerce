@@ -7,7 +7,7 @@
     "plugins/aio-cli-plugin-commerce-instance": {
       "entry": ["source/commands/**/index.ts"],
     },
-    // Source-only: every module is what the plugins import.
+    // Every module is a subpath export the plugins import.
     "core": {
       "entry": ["source/**/*.ts"],
     },
@@ -18,6 +18,4 @@
     // Loaded by Vite+ for type-aware linting.
     "oxlint-tsgolint",
   ],
-  // Supplied by the developer's Adobe I/O CLI installation.
-  "ignoreBinaries": ["aio"],
 }

@@ -16,7 +16,6 @@
   },
   "files": [
     "bin",
-    "oclif.manifest.json",
     "README.md"
   ],
   "type": "module",
@@ -24,30 +23,23 @@
     "access": "public"
   },
   "scripts": {
-    "postpack": "plugin-postpack",
-    "prepack": "plugin-prepack",
-    "publint": "publint --pack pnpm",
-    "pack": "pnpm pack --pack-destination .local-testing",
-    "local:install": "pnpm_config_node_linker=hoisted pnpm run pack && pnpm install --frozen-lockfile --config.confirm-modules-purge=false && aio plugins install file:$PWD/.local-testing/adobe-aio-cli-plugin-commerce-$npm_package_version.tgz"
+    "publint": "publint --pack pnpm"
   },
   "dependencies": {
-    "@aio-cli-plugin-commerce/extensibility": "workspace:*",
-    "@aio-cli-plugin-commerce/instance": "workspace:*",
+    "@adobe/aio-cli-plugin-commerce-app": "^0.1.0-alpha-20261204160819",
+    "@adobe/aio-cli-plugin-commerce-extensibility": "workspace:^",
+    "@adobe/aio-cli-plugin-commerce-instance": "workspace:^",
     "@oclif/core": "catalog:"
   },
   "devDependencies": {
-    "@aio-cli-plugin-commerce/scripts": "workspace:*",
     "publint": "^0.3.25"
   },
-  "bundledDependencies": [
-    "@aio-cli-plugin-commerce/extensibility",
-    "@aio-cli-plugin-commerce/instance"
-  ],
   "oclif": {
     "bin": "aio",
     "plugins": [
-      "@aio-cli-plugin-commerce/extensibility",
-      "@aio-cli-plugin-commerce/instance"
+      "@adobe/aio-cli-plugin-commerce-app",
+      "@adobe/aio-cli-plugin-commerce-extensibility",
+      "@adobe/aio-cli-plugin-commerce-instance"
     ],
     "topicSeparator": " ",
     "topics": {
