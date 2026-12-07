@@ -16,7 +16,7 @@ import { Args, Flags } from "@oclif/core";
 
 const REGIONS = ["eu", "na"];
 
-/** Asks for each missing input, after checking that it can ask for all of them. */
+/** Checks every input at once, then asks for the name and region the flags don't give. */
 export class Create extends CommerceCommand<typeof Create> {
   static override id = "create";
   static override enableJsonFlag = true;

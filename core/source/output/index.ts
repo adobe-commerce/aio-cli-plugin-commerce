@@ -12,7 +12,7 @@
 
 export type { Check } from "#output/checks";
 
-export type { Output } from "#output/print";
+export type { Cell, Output } from "#output/print";
 
 export type { Row } from "#errors";
 

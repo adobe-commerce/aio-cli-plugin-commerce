@@ -37,7 +37,7 @@ describe("the output", () => {
     expect(terminal.stdout).toBe(
       [
         "NAME   STATE        NOTES",
-        `alpha  READY        ${"word ".repeat(12)}`,
+        "alpha  READY        word word word word word word word word word word word word ",
         "beta   IN_PROGRESS  short",
         "",
       ].join("\n")
@@ -45,7 +45,7 @@ describe("the output", () => {
 
     expect(piped.stdout).toBe(
       [
-        `alpha\tREADY\t${"word ".repeat(20).trim()}`,
+        "alpha\tREADY\tword word word word word word word word word word word word word word word word word word word word",
         "beta\tIN_PROGRESS\tshort",
         "",
       ].join("\n")

@@ -32,14 +32,8 @@ export interface CommandStreams {
   stderr: OutputStream;
 }
 
-/** Text, in the color of one of core's tokens when it has one. */
-interface ColoredText {
-  text: string;
-  token?: Token;
-}
-
-/** A table cell: plain text, or text in the color of one of core's tokens. */
-type Cell = string | ColoredText;
+/** A table cell, as plain text or as text in the color of one of core's tokens. */
+export type Cell = string | { text: string; token: Token };
 
 // The columns of clack's symbol or guide and the two spaces before each line.
 const RAIL_WIDTH = 3;
@@ -133,12 +127,12 @@ export const createOutput = ({
         })
       );
 
-      const painted = ({ text, token }: ColoredText) =>
+      const painted = (text: string, token?: Token) =>
         token === undefined ? text : paint.stdout(token, text);
 
       if (stdout.isTTY !== true) {
         for (const row of cells) {
-          print(row.map(painted).join("\t"));
+          print(row.map(({ text, token }) => painted(text, token)).join("\t"));
         }
 
         return;
@@ -152,24 +146,24 @@ export const createOutput = ({
       );
 
       // Cuts the plain text at the terminal's width, then paints what is left of each cell.
-      const line = (row: readonly ColoredText[]) => {
+      const line = (row: readonly { text: string; token?: Token }[]) => {
         let room = widthOf(stdout);
-        let text = "";
+        let result = "";
 
-        for (const [index, cell] of row.entries()) {
+        for (const [index, { text, token }] of row.entries()) {
           const padded =
             index === row.length - 1
-              ? cell.text
-              : `${cell.text.padEnd(widths[index] ?? 0)}  `;
+              ? text
+              : `${text.padEnd(widths[index] ?? 0)}  `;
 
           const shown = padded.slice(0, room);
-          const value = shown.slice(0, cell.text.length);
+          const value = shown.slice(0, text.length);
 
-          text += `${painted({ text: value, token: cell.token })}${shown.slice(value.length)}`;
+          result += `${painted(value, token)}${shown.slice(value.length)}`;
           room -= shown.length;
         }
 
-        return text;
+        return result;
       };
 
       print(paint.stdout("muted", line(columns.map((text) => ({ text })))));

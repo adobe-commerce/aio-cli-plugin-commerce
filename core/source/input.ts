@@ -51,10 +51,10 @@ export const createInput = ({
    * Fails with one error that names every invalid value and, when the command can't prompt, every
    * missing input. Call it before the first prompt, so a run learns all of them at once.
    *
-   * @param inputs - Each flag, without its dashes, or positional, and its value, `undefined` when
-   * missing.
-   * @param invalid - Each value the command can't use: the flag or positional it was given to, the
-   * value, and the values allowed instead where they are a list.
+   * @param inputs - The value of each input by its name, `undefined` when missing. A flag's name has
+   * no dashes.
+   * @param invalid - Each value the command can't use, with the name of its input and the values
+   * allowed instead where they are a list.
    *
    * @throws {CommandError} `invalid-input`, exit 2, when a value is invalid.
    * @throws {CommandError} `missing-input`, exit 2, when a value is missing and no prompt can run.
@@ -78,28 +78,18 @@ export const createInput = ({
     const invalidNames = [...new Set(invalid.map(({ input }) => input))];
 
     const message = [
-      missing.length > 0 ? `Missing ${missing.map(named).join(", ")}.` : "",
-      invalid.length > 0
-        ? `Invalid ${invalidNames.map(named).join(", ")}.`
-        : "",
-    ];
-
-    const rerun = {
-      label: "Run it with them",
-      command: [
-        ...command,
-        ...missing.flatMap((input) =>
-          positionals.includes(input)
-            ? [`<${input}>`]
-            : [`--${input}`, `<${input}>`]
-        ),
-      ],
-    };
+      ...(missing.length > 0
+        ? [`Missing ${missing.map(named).join(", ")}.`]
+        : []),
+      ...(invalid.length > 0
+        ? [`Invalid ${invalidNames.map(named).join(", ")}.`]
+        : []),
+    ].join(" ");
 
     throw new CommandError({
       code: invalid.length > 0 ? "invalid-input" : "missing-input",
       exit: "usage",
-      message: message.filter((sentence) => sentence !== "").join(" "),
+      message,
       rows: invalid.map(({ input, value, allowed }) => [
         named(input),
         allowed === undefined
@@ -111,7 +101,22 @@ export const createInput = ({
           ? "There is no terminal to ask in, so add them to the command."
           : undefined,
       // A rerun with the missing inputs would still carry the invalid values.
-      next: invalid.length > 0 ? [] : [rerun],
+      next:
+        invalid.length > 0
+          ? []
+          : [
+              {
+                label: "Run it with them",
+                command: [
+                  ...command,
+                  ...missing.flatMap((input) =>
+                    positionals.includes(input)
+                      ? [`<${input}>`]
+                      : [`--${input}`, `<${input}>`]
+                  ),
+                ],
+              },
+            ],
       details: { missing, invalid },
     });
   };
@@ -124,8 +129,8 @@ export const createInput = ({
      * Asks for a missing input. It checks that a prompt can run before `prompt` starts, so slow
      * work inside `prompt`, such as listing the choices, never runs where it can't ask.
      *
-     * @param input - The flag, without its dashes, or positional that gives the input without a
-     * prompt.
+     * @param input - The name of the flag or positional that gives the input without a prompt. A
+     * flag's name has no dashes.
      * @param prompt - Runs a clack prompt on the streams it gets.
      *
      * @throws {CommandError} `missing-input`, exit 2, when no prompt can run.
