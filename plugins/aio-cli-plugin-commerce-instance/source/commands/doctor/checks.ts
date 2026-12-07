@@ -148,19 +148,15 @@ const probe = async (name: CheckName, target: Target) => {
           session: target.session,
         }));
 
-    const passed: Check = { name, status: "passed", message: scope };
-
-    return passed;
+    return { name, status: "passed", message: scope } satisfies Check;
   } catch {
-    const failed: Check = {
+    return {
       name,
       status: "failed",
       message: scope,
       remediation:
         "Check the connection, the endpoint configuration and your access.",
-    };
-
-    return failed;
+    } satisfies Check;
   }
 };
 

@@ -11,11 +11,19 @@
  */
 
 declare module "@adobe/aio-lib-core-config" {
+  /** A value aio stores in its config files as JSON or YAML. An undefined field is left out. */
+  type ConfigValue =
+    | string
+    | number
+    | boolean
+    | null
+    | ConfigValue[]
+    | { [key: string]: ConfigValue | undefined };
+
   const config: {
-    // oxlint-disable-next-line anti-slop/no-unknown-returns -- External config values are validated at read boundaries.
+    // oxlint-disable-next-line anti-slop/no-unknown-returns -- aio's config holds any value a user wrote.
     get: (key?: string, source?: "global" | "local" | "env") => unknown;
-    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Match the external library's arbitrary configuration boundary.
-    set: (key: string, value: unknown, local?: boolean) => void;
+    set: (key: string, value: ConfigValue, local?: boolean) => void;
     delete: (key: string, local?: boolean) => void;
     reload: () => void;
   };
