@@ -33,7 +33,7 @@ const bind =
     }
   };
 
-/** Create a client for the public Commerce Cloud Manager API whose failures are sanitized CLI errors. */
+/** Create a client for the public Commerce Cloud Manager API whose failures are CLI errors. */
 export const createCommerceCloudManagerClient = (
   params: CommerceCloudManagerHttpClientParams
 ) => {

@@ -36,7 +36,7 @@ describe("Commerce Cloud Manager errors", () => {
     }
   );
 
-  it("preserves deletion denial without exposing credentials or retrying", () => {
+  it("preserves deletion denial without retrying", () => {
     expect(
       runCli("delete", [...target, "-y"], {
         routes: [
@@ -46,7 +46,7 @@ describe("Commerce Cloud Manager errors", () => {
             responses: [
               {
                 status: 403,
-                text: '{"reason":"deletion-disabled","token":"test-user-token"}',
+                text: '{"reason":"deletion-disabled"}',
               },
             ],
           },
@@ -60,7 +60,7 @@ describe("Commerce Cloud Manager errors", () => {
           code: "ccm-403",
           details: {
             status: 403,
-            body: { reason: "deletion-disabled", token: "[redacted]" },
+            body: { reason: "deletion-disabled" },
           },
         },
       },

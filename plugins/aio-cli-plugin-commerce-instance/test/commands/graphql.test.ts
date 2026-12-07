@@ -78,7 +78,7 @@ describe("graphql command", () => {
             responses: [
               {
                 status: 200,
-                text: '{"errors":[{"message":"No access","echoed":"test-user-token"}]}',
+                text: '{"errors":[{"message":"No access"}]}',
               },
             ],
           },
@@ -91,7 +91,7 @@ describe("graphql command", () => {
           code: "graphql-error",
           details: {
             status: 200,
-            body: { errors: [{ message: "No access", echoed: "[redacted]" }] },
+            body: { errors: [{ message: "No access" }] },
           },
         },
       },

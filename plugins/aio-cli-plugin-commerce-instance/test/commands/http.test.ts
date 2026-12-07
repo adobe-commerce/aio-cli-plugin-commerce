@@ -162,7 +162,7 @@ describe("http command", () => {
     });
   });
 
-  it("redacts sensitive response fields and known credentials", () => {
+  it("fails with the status and body of an HTTP error response", () => {
     expect(
       runCli("http", ["GET", "orders", ...paas], {
         routes: [
@@ -172,7 +172,7 @@ describe("http command", () => {
             responses: [
               {
                 status: 403,
-                text: '{"token":"secret","message":"test-user-token"}',
+                text: '{"message":"Forbidden"}',
               },
             ],
           },
@@ -185,7 +185,7 @@ describe("http command", () => {
           code: "commerce-http-error",
           details: {
             status: 403,
-            body: { token: "[redacted]", message: "[redacted]" },
+            body: { message: "Forbidden" },
           },
         },
       },
@@ -193,21 +193,30 @@ describe("http command", () => {
   });
 
   it.each([
-    { status: 200, text: "plain text", expected: "plain text" },
-    { status: 204, text: undefined, expected: null },
-  ])("returns non-JSON and empty bodies", ({ status, text, expected }) => {
-    expect(
-      runCli("http", ["GET", "orders", ...paas], {
-        routes: [
-          {
-            method: "get",
-            url: "https://shop.example.com/rest/all/V1/orders",
-            responses: [{ status, text }],
-          },
-        ],
-      })
-    ).toMatchObject({ code: 0, output: { status, body: expected } });
-  });
+    {
+      kind: "JSON",
+      status: 200,
+      text: '{"token":"abc123","tokenExpiry":3600}',
+      expected: { token: "abc123", tokenExpiry: 3600 },
+    },
+    { kind: "text", status: 200, text: "plain text", expected: "plain text" },
+    { kind: "empty", status: 204, text: undefined, expected: null },
+  ])(
+    "returns a $kind body as the server sent it",
+    ({ status, text, expected }) => {
+      expect(
+        runCli("http", ["GET", "orders", ...paas], {
+          routes: [
+            {
+              method: "get",
+              url: "https://shop.example.com/rest/all/V1/orders",
+              responses: [{ status, text }],
+            },
+          ],
+        })
+      ).toMatchObject({ code: 0, output: { status, body: expected } });
+    }
+  );
 });
 
 describe.each(scenarios)("$name", (scenario) => {

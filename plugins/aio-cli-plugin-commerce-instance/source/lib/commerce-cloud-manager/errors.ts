@@ -38,8 +38,6 @@ const retryDelay = (value: string | null) => {
 
 const fromHttpError = (error: HTTPError) => {
   const { request, response, data } = error;
-  const authorization = request.headers.get("authorization") ?? "";
-
   let text = "";
 
   if (is(string(), data)) {
@@ -48,11 +46,7 @@ const fromHttpError = (error: HTTPError) => {
     text = JSON.stringify(data);
   }
 
-  const { body: details } = parseResponse(text, [
-    authorization,
-    authorization.replace(/^Bearer\s+/iu, ""),
-    request.headers.get("x-api-key") ?? "",
-  ]);
+  const { body: details } = parseResponse(text);
 
   const service = safeParse(serviceErrorSchema, details);
   const code = service.success ? service.output.code : undefined;
@@ -82,7 +76,7 @@ const describeIssue = (issue: SchemaValidationError["issues"][number]) => ({
   message: issue.message,
 });
 
-/** Map a CCM transport failure to a sanitized CLI error; only reads are retryable. */
+/** Map a CCM transport failure to a CLI error; only reads are retryable. */
 export const toCommerceCloudManagerError = (error: Error) => {
   if (error instanceof CommandError) {
     return error;

@@ -313,13 +313,7 @@ export const executeRequest = async (input: RequestInput) => {
     anonymous: saas && input.graphql === true && input.admin !== true,
   });
 
-  const secrets = [
-    session.headers.Authorization,
-    session.headers.Authorization.replace(/^Bearer\s+/iu, ""),
-    session.headers["x-api-key"],
-  ];
-
-  const parsed = parseResponse(await response.text(), secrets);
+  const parsed = parseResponse(await response.text());
 
   const result = { status: response.status, body: parsed.body };
 

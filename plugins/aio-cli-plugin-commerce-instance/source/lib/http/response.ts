@@ -11,11 +11,7 @@
  */
 
 import { jsonSchema } from "@adobe/aio-cli-lib-commerce/json";
-import type { Json } from "@adobe/aio-cli-lib-commerce/json";
-import { MASK } from "@adobe/aio-cli-lib-commerce/mask";
 import * as v from "valibot";
-
-const arraySchema = v.array(jsonSchema);
 
 const objectSchema = v.record(v.string(), jsonSchema);
 
@@ -31,39 +27,11 @@ const graphResponseSchema = v.union([
   graphErrorsSchema,
 ]);
 
-const sensitiveKey = /authorization|api.?key|token|password|secret|cookie/iu;
-
-const sanitize: (value: Json, secrets: string[]) => Json = (value, secrets) => {
-  if (v.is(v.string(), value)) {
-    let result = value;
-
-    for (const secret of secrets) {
-      if (secret !== "") {
-        result = result.replaceAll(secret, MASK);
-      }
-    }
-
-    return result;
-  }
-
-  if (v.is(arraySchema, value)) {
-    return value.map((item) => sanitize(item, secrets));
-  }
-
-  if (v.is(objectSchema, value)) {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [
-        key,
-        sensitiveKey.test(key) ? MASK : sanitize(item, secrets),
-      ])
-    );
-  }
-
-  return value;
-};
-
-/** Decode a response while redacting sensitive keys and known credentials. */
-export const parseResponse = (text: string, secrets: string[]) => {
+/**
+ * Decode a response body as the server sent it, without masking anything.
+ * The body is the parsed JSON, the text when it isn't JSON, or null when it is empty.
+ */
+export const parseResponse = (text: string) => {
   const parsed = v.safeParse(
     v.pipe(v.string(), v.parseJson(), jsonSchema),
     text
@@ -74,7 +42,7 @@ export const parseResponse = (text: string, secrets: string[]) => {
   const body = parsed.success ? parsed.output : fallback;
 
   return {
-    body: sanitize(body, secrets),
+    body,
     graphErrors: v.is(graphErrorsSchema, body),
     graphValid: v.is(graphResponseSchema, body),
   };
