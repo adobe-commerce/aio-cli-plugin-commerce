@@ -135,8 +135,8 @@ describe("prompts", () => {
   });
 
   describe("inputs", () => {
-    it("lists every missing input with exit 2 when no prompt can run", async () => {
-      const run = await runCommand(Create, ["--json"]);
+    it("lists every missing input with exit 2 when no prompt can run, and counts a multi-value flag as given", async () => {
+      const run = await runCommand(Create, ["--json", "--label=a"]);
 
       expect(run.exitCode).toBe(2);
 
@@ -149,6 +149,7 @@ describe("prompts", () => {
               argv: [
                 "aio",
                 "create",
+                "--label=a",
                 "--name",
                 "<name>",
                 "--region",

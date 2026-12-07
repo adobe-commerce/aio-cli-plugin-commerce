@@ -21,12 +21,17 @@ export class Create extends CommerceCommand<typeof Create> {
   static override flags = {
     name: Flags.string(),
     region: Flags.string(),
+    label: Flags.string({ multiple: true }),
   };
 
   override async run() {
     const { flags, input, output } = this;
 
-    input.require({ name: flags.name, region: flags.region });
+    input.require({
+      name: flags.name,
+      region: flags.region,
+      label: flags.label,
+    });
 
     const name =
       flags.name ??

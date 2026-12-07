@@ -67,7 +67,9 @@ export const createInput = ({ streams, interactive, command }: InputSetup) => {
      *
      * @throws {CommandError} `missing-input`, exit 2, when a value is missing and no prompt can run.
      */
-    require: (inputs: Readonly<Record<string, string | undefined>>) => {
+    require: (
+      inputs: Readonly<Record<string, string | readonly string[] | undefined>>
+    ) => {
       const missing = Object.keys(inputs).filter(
         (flag) => inputs[flag] === undefined
       );
