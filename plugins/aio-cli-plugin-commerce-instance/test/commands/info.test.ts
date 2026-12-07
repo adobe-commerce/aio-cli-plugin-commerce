@@ -103,13 +103,13 @@ describe("info command", () => {
           catalog:
             "https://na1.api.commerce.adobe.com/optimizer-code/v1/catalog",
           commerceOptimizerStudio:
-            "https://experience.adobe.com/#/@org@AdobeOrg/in:optimizer-code/commerce-optimizer-studio",
+            "https://experience.adobe.com/#/@org%40AdobeOrg/in:optimizer-code/commerce-optimizer-studio",
         },
       },
       urls: {
         baseUrl: "https://na1.api.commerce.adobe.com/optimizer-code",
         adminUrl:
-          "https://experience.adobe.com/#/@org@AdobeOrg/in:optimizer-code/commerce-optimizer-studio",
+          "https://experience.adobe.com/#/@org%40AdobeOrg/in:optimizer-code/commerce-optimizer-studio",
         graphqlUrl: "https://na1.api.commerce.adobe.com/optimizer-code/graphql",
         apiUrl: "https://na1.api.commerce.adobe.com/optimizer-code/v1/catalog",
       },

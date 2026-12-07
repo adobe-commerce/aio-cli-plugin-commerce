@@ -43,14 +43,15 @@ export const tenantSchema = looseObject({
   userCanAdminister: optional(boolean()),
   projectCode: nullish(string()),
   // CCM sends no service URLs until the instance is ready.
-  serviceURLs: optional(
+  serviceURLs: nullish(
     looseObject({
       rest: optional(string()),
       graphQL: optional(string()),
       admin: optional(string()),
       catalog: optional(string()),
       commerceOptimizerStudio: optional(string()),
-    })
+    }),
+    {}
   ),
 });
 

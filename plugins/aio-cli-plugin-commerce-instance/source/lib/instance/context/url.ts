@@ -20,6 +20,12 @@ const saasDomain = "api.commerce.adobe.com";
 // CCM names each host after a cell code, which is free text, such as `na1` or `eu1-production`.
 const saasHost = /^[\da-z-]+\.api\.commerce\.adobe\.com$/u;
 
+// CCM's own API hosts have the same shape as an instance's.
+const ccmHosts = new Set([
+  "ccm.api.commerce.adobe.com",
+  "ccm-stage.api.commerce.adobe.com",
+]);
+
 const tenantPath = /^\/(?<tenantId>[\dA-Za-z-]+)$/u;
 const saasUrlExample = "https://na1.api.commerce.adobe.com/<tenant-id>";
 const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -89,11 +95,17 @@ export const parseInstanceUrl = (value: string) => {
     return { baseUrl, type: "paas" as const };
   }
 
-  if (!saasHost.test(hostname)) {
+  if (!saasHost.test(hostname) || ccmHosts.has(hostname)) {
     throw new CommandError({
       code: "invalid-saas-host",
       message: `${hostname} is not a Commerce SaaS API host.`,
-      hint: `Use the base URL aio commerce instance list shows, such as ${saasUrlExample}.`,
+      hint: `A SaaS base URL looks like ${saasUrlExample}.`,
+      next: [
+        {
+          label: "List the instances and their base URLs",
+          command: ["aio", "commerce", "instance", "list"],
+        },
+      ],
       exit: "usage",
     });
   }
@@ -119,6 +131,16 @@ export const experienceHost = () =>
     : "experience.adobe.com";
 
 /**
+ * The Optimizer Studio link of an Adobe Commerce Optimizer or catalog instance: the one Commerce
+ * Cloud Manager sends once the instance is ready, else the one it will send.
+ *
+ * @param tenant - The instance's Commerce Cloud Manager record.
+ */
+export const getStudioUrl = (tenant: Tenant) =>
+  tenant.serviceURLs.commerceOptimizerStudio ??
+  `https://${experienceHost()}/#/@${encodeURIComponent(tenant.ownerId)}/in:${encodeURIComponent(tenant.code)}/commerce-optimizer-studio`;
+
+/**
  * The URLs of an instance: the ones Commerce Cloud Manager sends once the instance is ready, else
  * the ones it will send, built from the cell code as it builds them. A URL is `null` when the
  * instance has neither. The Admin of an Adobe Commerce Optimizer or catalog instance is its
@@ -127,7 +149,7 @@ export const experienceHost = () =>
  * @param tenant - The instance's Commerce Cloud Manager record.
  */
 export const instanceUrls = (tenant: Tenant) => {
-  const sent = tenant.serviceURLs ?? {};
+  const sent = tenant.serviceURLs;
   const { cellCode, code } = tenant;
 
   const cellUrl = (host: string) =>
@@ -153,9 +175,7 @@ export const instanceUrls = (tenant: Tenant) => {
 
   return {
     baseUrl,
-    adminUrl:
-      sent.commerceOptimizerStudio ??
-      `https://${experienceHost()}/#/@${encodeURIComponent(tenant.ownerId)}/in:${encodeURIComponent(code)}/commerce-optimizer-studio`,
+    adminUrl: baseUrl === null ? null : getStudioUrl(tenant),
     graphqlUrl,
     apiUrl: sent.catalog ?? (baseUrl === null ? null : `${baseUrl}/v1/catalog`),
   };
