@@ -12,6 +12,7 @@
 
 import { getCliEnv } from "@adobe/aio-lib-env";
 import ky from "ky";
+
 import type { KyInstance, KyRequest, Options } from "ky";
 
 /** Supplies the headers that authenticate each Commerce Cloud Manager request. */

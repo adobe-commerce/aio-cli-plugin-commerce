@@ -11,7 +11,6 @@
  */
 
 import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
-import type { Row } from "@adobe/aio-cli-lib-commerce/output";
 import { Flags } from "@oclif/core";
 
 import { creationInput } from "#commands/create/input";
@@ -22,8 +21,10 @@ import { InstanceCommand } from "#lib/instance/command";
 import { instanceUrls } from "#lib/instance/context/url";
 import { followTenant } from "#lib/instance/lifecycle/wait";
 import { followStep, nextStep } from "#lib/instance/next";
-import { REMOTE_NOTE, previewTarget } from "#lib/instance/preview";
+import { previewTarget, REMOTE_NOTE } from "#lib/instance/preview";
 import { instanceRows } from "#lib/instance/rows";
+
+import type { Row } from "@adobe/aio-cli-lib-commerce/output";
 
 /** Submit one standalone instance creation, optionally following its exact identity. */
 export default class Create extends InstanceCommand<typeof Create> {

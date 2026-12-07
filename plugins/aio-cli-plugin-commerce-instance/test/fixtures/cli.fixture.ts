@@ -15,9 +15,8 @@ import { mock } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { Errors } from "@oclif/core";
-import type { Command } from "@oclif/core";
 import { flush } from "@oclif/core/flush";
-import { HttpResponse, http } from "msw";
+import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 
 import Alias from "#commands/alias/index";
@@ -36,6 +35,8 @@ import {
   tenant,
 } from "#test/fixtures/commerce-cloud-manager.fixture";
 import { fixtureHandlers } from "#test/fixtures/http.fixture";
+
+import type { Command } from "@oclif/core";
 
 const server = setupServer(...commerceCloudManagerHandlers);
 

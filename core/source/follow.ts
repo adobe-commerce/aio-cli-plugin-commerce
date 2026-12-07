@@ -15,6 +15,7 @@ import timers from "node:timers/promises";
 
 import { CommandError } from "#errors";
 import { formatCommand, widthOf } from "#output/format";
+
 import type { OutputStream } from "#output/print";
 import type { Paint } from "#output/style";
 

@@ -15,12 +15,13 @@ import { once } from "node:events";
 
 import { getPackageInfoSync } from "local-pkg";
 import { detect, getUserAgent, resolveCommand } from "package-manager-detector";
-import type { Agent, ResolvedCommand } from "package-manager-detector";
 import { satisfies, validRange } from "semver";
 
 import { CommandError } from "#errors";
 import { formatCommand } from "#output/format";
 import { ProjectDraft } from "#project/draft";
+
+import type { Agent, ResolvedCommand } from "package-manager-detector";
 
 const SUPPORTED_MANAGERS = ["npm", "pnpm", "yarn", "bun"] as const;
 

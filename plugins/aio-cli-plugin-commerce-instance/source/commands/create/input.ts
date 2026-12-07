@@ -11,9 +11,9 @@
  */
 
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
-import type { Input } from "@adobe/aio-cli-lib-commerce";
 import { autocomplete, text } from "@clack/prompts";
 
+import type { Input } from "@adobe/aio-cli-lib-commerce";
 import type { CreateInput, Metadata } from "#lib/commerce-cloud-manager/types";
 
 // The products `create` makes, by the word `--product` takes.

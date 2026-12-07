@@ -14,15 +14,16 @@ import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
-import type { Tenant } from "#lib/commerce-cloud-manager/types";
 import { productWord, stateWord } from "#lib/commerce-cloud-manager/words";
-import { InstanceCommand, instanceArgs } from "#lib/instance/command";
+import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import { readAliases } from "#lib/instance/context/aliases";
-import { SOURCES, resolveTenant } from "#lib/instance/context/resolve";
+import { resolveTenant, SOURCES } from "#lib/instance/context/resolve";
 import { readSavedInstance } from "#lib/instance/context/store";
 import { instanceUrls } from "#lib/instance/context/url";
 import { followTenant } from "#lib/instance/lifecycle/wait";
 import { followStep, nextStep } from "#lib/instance/next";
+
+import type { Tenant } from "#lib/commerce-cloud-manager/types";
 
 // Every fact about the instance: Commerce Cloud Manager's record, and how this computer names and
 // selects it.

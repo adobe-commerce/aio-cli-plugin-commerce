@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters } from "node:util";
 
 import { Config, Errors } from "@oclif/core";
+
 import type { Command } from "@oclif/core";
 
 const PACKAGE_ROOT = fileURLToPath(new URL("../..", import.meta.url));

@@ -11,9 +11,10 @@
  */
 
 import { isMap, isSeq } from "yaml";
-import type { Document, YAMLMap, YAMLSeq } from "yaml";
 
 import { CommandError } from "#errors";
+
+import type { Document, YAMLMap, YAMLSeq } from "yaml";
 
 /**
  * The map or sequence at `path` of a YAML document, created with the keys that lead to it when it

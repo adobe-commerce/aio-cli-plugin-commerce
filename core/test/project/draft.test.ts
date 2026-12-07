@@ -14,8 +14,8 @@ import { chmod, mkdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 
 import {
-  ProjectDraft,
   ensureYamlNode,
+  ProjectDraft,
 } from "@adobe/aio-cli-lib-commerce/project";
 import { describe, expect, it } from "vite-plus/test";
 import { YAMLMap, YAMLSeq } from "yaml";

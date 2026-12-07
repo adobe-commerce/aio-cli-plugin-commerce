@@ -13,6 +13,7 @@
 import * as endpoints from "#lib/commerce-cloud-manager/endpoints";
 import { toCommerceCloudManagerError } from "#lib/commerce-cloud-manager/errors";
 import { CommerceCloudManagerHttpClient } from "#lib/commerce-cloud-manager/http-client";
+
 import type { CommerceCloudManagerHttpClientParams } from "#lib/commerce-cloud-manager/http-client";
 
 type Endpoint<TArgs extends unknown[], TResult> = (

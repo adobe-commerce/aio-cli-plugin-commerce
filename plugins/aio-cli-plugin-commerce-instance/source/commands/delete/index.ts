@@ -15,13 +15,13 @@ import { CommandError, commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import { productWord } from "#lib/commerce-cloud-manager/words";
-import { InstanceCommand, instanceArgs } from "#lib/instance/command";
-import { SOURCES, resolveTenant } from "#lib/instance/context/resolve";
+import { instanceArgs, InstanceCommand } from "#lib/instance/command";
+import { resolveTenant, SOURCES } from "#lib/instance/context/resolve";
 import { clearInstance, readSavedInstance } from "#lib/instance/context/store";
 import { instanceUrls } from "#lib/instance/context/url";
 import { followTenant, readDeletedTenant } from "#lib/instance/lifecycle/wait";
 import { followStep, nextStep } from "#lib/instance/next";
-import { REMOTE_NOTE, previewTarget } from "#lib/instance/preview";
+import { previewTarget, REMOTE_NOTE } from "#lib/instance/preview";
 import { instanceRows } from "#lib/instance/rows";
 
 /** Delete one checked managed instance, and clear the selection that names it. */

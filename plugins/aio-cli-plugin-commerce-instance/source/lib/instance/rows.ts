@@ -10,11 +10,11 @@
  * governing permissions and limitations under the License.
  */
 
-import type { Row } from "@adobe/aio-cli-lib-commerce/output";
-
-import type { Tenant } from "#lib/commerce-cloud-manager/types";
 import { productWord, stateWord } from "#lib/commerce-cloud-manager/words";
 import { instanceUrls } from "#lib/instance/context/url";
+
+import type { Row } from "@adobe/aio-cli-lib-commerce/output";
+import type { Tenant } from "#lib/commerce-cloud-manager/types";
 
 /**
  * The rows people read about an instance.

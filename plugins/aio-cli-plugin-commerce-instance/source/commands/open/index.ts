@@ -15,7 +15,7 @@ import { Flags } from "@oclif/core";
 import open from "open";
 
 import { adminDestination } from "#commands/open/navigation";
-import { InstanceCommand, instanceArgs } from "#lib/instance/command";
+import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import { resolveTenant } from "#lib/instance/context/resolve";
 
 /** Open supported Admin navigation, or print its URL. */

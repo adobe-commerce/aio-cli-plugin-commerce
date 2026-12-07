@@ -12,8 +12,9 @@
 
 import { formatCommand } from "@adobe/aio-cli-lib-commerce/output";
 
-import type { Tenant } from "#lib/commerce-cloud-manager/types";
 import { instanceUrls } from "#lib/instance/context/url";
+
+import type { Tenant } from "#lib/commerce-cloud-manager/types";
 
 /**
  * A next step for a message on stderr: what to do, then the command on its own line, which core

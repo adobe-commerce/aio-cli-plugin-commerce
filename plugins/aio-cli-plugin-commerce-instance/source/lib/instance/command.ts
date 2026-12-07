@@ -12,11 +12,12 @@
 
 import { CommerceCommand } from "@adobe/aio-cli-lib-commerce";
 import { Args } from "@oclif/core";
-import type { Command } from "@oclif/core";
 
 import { createSession } from "#lib/auth/session";
-import type { Session } from "#lib/auth/session";
 import { mapKyError } from "#lib/commerce-cloud-manager/errors";
+
+import type { Command } from "@oclif/core";
+import type { Session } from "#lib/auth/session";
 
 /** `<instance>`, the instance a command acts on. */
 export const instanceArgs = {

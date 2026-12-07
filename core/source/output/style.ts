@@ -11,8 +11,9 @@
  */
 
 import { ux } from "@oclif/core";
-import type { Config } from "@oclif/core";
 import * as v from "valibot";
+
+import type { Config } from "@oclif/core";
 
 /** The color tokens of core's output. Users override them under `commerce` in aio's `theme.json`. */
 const DEFAULT_COLORS = {

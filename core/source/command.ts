@@ -15,25 +15,26 @@ import { stripVTControlCharacters } from "node:util";
 import { stringifyError } from "@adobe/aio-commerce-lib-core/error";
 import { confirm as clackConfirm, isCancel, text } from "@clack/prompts";
 import { Command, Errors, Flags, ux } from "@oclif/core";
-import type { Config, Interfaces } from "@oclif/core";
-import type { Jsonifiable } from "type-fest";
 
 import { readToken } from "#auth";
 import { createDiagnostics } from "#diagnostics";
-import type { Diagnostics } from "#diagnostics";
-import { CommandError, EXIT_CODES, classifyError } from "#errors";
-import type { NextCommand } from "#errors";
+import { classifyError, CommandError, EXIT_CODES } from "#errors";
 import { DEFAULT_FOLLOW_TIMEOUT_MS } from "#flags";
 import { followOperation } from "#follow";
-import type { FollowOperation } from "#follow";
 import { createInput } from "#input";
-import type { Input } from "#input";
 import { reportFailure, unexpectedFailure } from "#output/failure";
 import { renderPreview } from "#output/preview";
-import type { PreviewInput } from "#output/preview";
 import { createOutput } from "#output/print";
-import type { CommandStreams, Output } from "#output/print";
 import { createPaint } from "#output/style";
+
+import type { Config, Interfaces } from "@oclif/core";
+import type { Jsonifiable } from "type-fest";
+import type { Diagnostics } from "#diagnostics";
+import type { NextCommand } from "#errors";
+import type { FollowOperation } from "#follow";
+import type { Input } from "#input";
+import type { PreviewInput } from "#output/preview";
+import type { CommandStreams, Output } from "#output/print";
 
 /** The flags of a command of type `T`, with the base flags. */
 type CommandFlags<T extends typeof Command> = Interfaces.InferredFlags<

@@ -18,9 +18,10 @@ import {
   SchemaValidationError,
   TimeoutError,
 } from "ky";
+import * as v from "valibot";
+
 import type { HTTPError } from "ky";
 import type { JsonValue } from "type-fest";
-import * as v from "valibot";
 
 const SERVICE = "Commerce Cloud Manager";
 

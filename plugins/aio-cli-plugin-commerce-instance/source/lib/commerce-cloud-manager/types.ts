@@ -11,7 +11,6 @@
  */
 
 import type { InferOutput } from "valibot";
-
 import type {
   metadataSchema,
   tenantSchema,

@@ -27,6 +27,23 @@ export default defineConfig({
       // Legacy packages, kept as they were before the rewrite.
       "plugins/legacy/**",
     ],
+    sortImports: {
+      ...ultracite.sortImports,
+      groups: [
+        "value-builtin",
+        "value-external",
+        ["value-internal", "value-subpath"],
+        ["value-parent", "value-sibling", "value-index"],
+        "type-builtin",
+        { newlinesBetween: false },
+        "type-external",
+        { newlinesBetween: false },
+        ["type-internal", "type-subpath"],
+        { newlinesBetween: false },
+        ["type-parent", "type-sibling", "type-index"],
+        "unknown",
+      ],
+    },
   },
   lint: {
     env: core.env,
@@ -86,6 +103,11 @@ export default defineConfig({
       "landmines/test-file-names": "error",
       // oclif wants a promise from `run` and from flag parsers, which often have nothing to await.
       "require-await": "off",
+      // oxfmt orders the import statements, and this rule orders the names inside their braces.
+      "sort-imports": [
+        "error",
+        { ignoreCase: true, ignoreDeclarationSort: true },
+      ],
       "source-header/source-header": "error",
     },
     options: { typeAware: true, typeCheck: true },

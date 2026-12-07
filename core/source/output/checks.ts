@@ -10,8 +10,9 @@
  * governing permissions and limitations under the License.
  */
 
-import type { NextCommand } from "#errors";
 import { cleanText, formatCommand } from "#output/format";
+
+import type { NextCommand } from "#errors";
 import type { Paint } from "#output/style";
 
 /** One check of a diagnosis, as `doctor` commands report it. */

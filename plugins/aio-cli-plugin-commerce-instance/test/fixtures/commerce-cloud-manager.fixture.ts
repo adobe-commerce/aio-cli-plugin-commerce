@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { HttpResponse, http } from "msw";
+import { http, HttpResponse } from "msw";
 
 export const tenant = {
   tenantId: "11111111-1111-4111-8111-111111111111",

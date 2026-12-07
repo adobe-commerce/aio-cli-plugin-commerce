@@ -22,8 +22,9 @@ import {
 } from "#lib/instance/context/store";
 import { parseInstanceUrl } from "#lib/instance/context/url";
 import { runCli, runScenario } from "#test/fixtures/cli.test-utils";
-import type { Scenario } from "#test/fixtures/cli.test-utils";
 import { tenant } from "#test/fixtures/commerce-cloud-manager.fixture";
+
+import type { Scenario } from "#test/fixtures/cli.test-utils";
 
 const listing = "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org";
 

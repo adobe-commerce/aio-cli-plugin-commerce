@@ -13,6 +13,7 @@
 import { spinner as clackSpinner } from "@clack/prompts";
 
 import { EXIT_CODES } from "#errors";
+
 import type { OutputStream } from "#output/print";
 
 // clack's spinner reads keys in raw mode and ends the process with exit 0 on Ctrl-C. This runs

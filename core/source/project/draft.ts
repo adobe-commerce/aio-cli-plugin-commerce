@@ -20,10 +20,8 @@ import {
   stringifyError,
 } from "@adobe/aio-commerce-lib-core/error";
 import NpmPackageJson from "@npmcli/package-json";
-import type { PackageJson } from "type-fest";
 import * as v from "valibot";
-import { YAMLMap, parseDocument } from "yaml";
-import type { Document } from "yaml";
+import { parseDocument, YAMLMap } from "yaml";
 
 import { CommandError } from "#errors";
 import {
@@ -31,6 +29,9 @@ import {
   readOptionalFile,
   writeFileAtomic,
 } from "#project/files";
+
+import type { PackageJson } from "type-fest";
+import type { Document } from "yaml";
 
 /** A file read so far. `undefined` content means the file doesn't exist. */
 interface StagedFile {

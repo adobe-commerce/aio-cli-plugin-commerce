@@ -11,17 +11,18 @@
  */
 
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
-import type { Input } from "@adobe/aio-cli-lib-commerce";
-import type { Output } from "@adobe/aio-cli-lib-commerce/output";
 import { autocomplete } from "@clack/prompts";
 
 import { getOrgId } from "#lib/auth/session";
-import type { Session } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
-import type { CommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import { selectorUrl } from "#lib/instance/context/aliases";
 import { getInstance } from "#lib/instance/context/store";
 import { instanceUrls, parseInstanceUrl } from "#lib/instance/context/url";
+
+import type { Input } from "@adobe/aio-cli-lib-commerce";
+import type { Output } from "@adobe/aio-cli-lib-commerce/output";
+import type { Session } from "#lib/auth/session";
+import type { CommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 
 /** What resolving an instance needs from the command. */
 interface Resolver {

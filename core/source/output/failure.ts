@@ -22,6 +22,7 @@ import {
   widthOf,
 } from "#output/format";
 import { maskSecrets, maskText } from "#output/mask";
+
 import type { OutputStream } from "#output/print";
 import type { Paint } from "#output/style";
 

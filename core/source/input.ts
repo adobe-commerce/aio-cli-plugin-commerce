@@ -10,11 +10,11 @@
  * governing permissions and limitations under the License.
  */
 
-import type { Readable, Writable } from "node:stream";
-
 import { isCancel } from "@clack/prompts";
 
 import { CommandError } from "#errors";
+
+import type { Readable, Writable } from "node:stream";
 import type { CommandStreams } from "#output/print";
 
 /** Where a command asks for input. */

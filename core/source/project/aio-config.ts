@@ -13,10 +13,11 @@
 import path from "node:path";
 
 import config from "@adobe/aio-lib-core-config";
-import type { JsonValue } from "type-fest";
 import * as v from "valibot";
 
 import { invalidProjectFile, readOptionalFile } from "#project/files";
+
+import type { JsonValue } from "type-fest";
 
 /** The project's aio config file, which aio reads from the current folder. */
 const LOCAL_FILE = ".aio";

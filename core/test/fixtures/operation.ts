@@ -11,6 +11,7 @@
  */
 
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
+
 import type { FollowOperation } from "@adobe/aio-cli-lib-commerce";
 
 /**

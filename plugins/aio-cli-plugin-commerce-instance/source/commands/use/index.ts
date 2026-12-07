@@ -13,7 +13,7 @@
 import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 
-import { InstanceCommand, instanceArgs } from "#lib/instance/command";
+import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import { isAliasName, saveAlias } from "#lib/instance/context/aliases";
 import { askInstance, selectInstance } from "#lib/instance/context/resolve";
 import { setInstance } from "#lib/instance/context/store";

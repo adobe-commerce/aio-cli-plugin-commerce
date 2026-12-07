@@ -11,6 +11,7 @@
  */
 
 import { stringifyError } from "@adobe/aio-commerce-lib-core/error";
+
 import type { Jsonifiable } from "type-fest";
 
 /** The exit codes of the CLI conventions, by the name a {@link CommandError} gives them. */

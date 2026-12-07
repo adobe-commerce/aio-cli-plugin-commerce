@@ -10,16 +10,17 @@
  * governing permissions and limitations under the License.
  */
 
-import type { Check } from "@adobe/aio-cli-lib-commerce/output";
 import { AdobeCommerceHttpClient } from "@adobe/aio-commerce-lib-api";
 import { getForwardedImsAuthProvider } from "@adobe/aio-commerce-lib-auth";
 import ky from "ky";
 import * as v from "valibot";
 
-import type { Session } from "#lib/auth/session";
-import type { Tenant } from "#lib/commerce-cloud-manager/types";
 import { stateWord } from "#lib/commerce-cloud-manager/words";
 import { instanceUrls, parseInstanceUrl } from "#lib/instance/context/url";
+
+import type { Check } from "@adobe/aio-cli-lib-commerce/output";
+import type { Session } from "#lib/auth/session";
+import type { Tenant } from "#lib/commerce-cloud-manager/types";
 
 /** The checks `doctor` runs, all of them by default. */
 export const CHECKS = ["graphql", "rest", "admin"] as const;

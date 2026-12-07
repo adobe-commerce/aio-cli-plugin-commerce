@@ -11,15 +11,14 @@
  */
 
 import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
-import type { Cell } from "@adobe/aio-cli-lib-commerce/output";
 import { Flags } from "@oclif/core";
 
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import {
   PRODUCT_WORDS,
-  STATES,
   productWord,
+  STATES,
   stateWord,
 } from "#lib/commerce-cloud-manager/words";
 import { InstanceCommand } from "#lib/instance/command";
@@ -27,6 +26,8 @@ import { readAliases } from "#lib/instance/context/aliases";
 import { readSavedInstance } from "#lib/instance/context/store";
 import { instanceUrls } from "#lib/instance/context/url";
 import { nextStep } from "#lib/instance/next";
+
+import type { Cell } from "@adobe/aio-cli-lib-commerce/output";
 
 // A state in the color of what it means: ready, failed, gone, or on its way.
 const stateCell = (state: string) => {

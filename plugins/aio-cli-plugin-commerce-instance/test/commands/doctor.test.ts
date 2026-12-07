@@ -13,8 +13,9 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { runCli, runScenario } from "#test/fixtures/cli.test-utils";
-import type { Scenario } from "#test/fixtures/cli.test-utils";
 import { tenant } from "#test/fixtures/commerce-cloud-manager.fixture";
+
+import type { Scenario } from "#test/fixtures/cli.test-utils";
 
 const paas = ["https://shop.example.com"];
 

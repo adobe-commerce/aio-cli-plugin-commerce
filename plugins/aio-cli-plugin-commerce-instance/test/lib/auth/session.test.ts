@@ -15,6 +15,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { getOrgId } from "#lib/auth/session";
 import { runCli, runScenario } from "#test/fixtures/cli.test-utils";
+
 import type { Scenario } from "#test/fixtures/cli.test-utils";
 
 const listing = "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org";

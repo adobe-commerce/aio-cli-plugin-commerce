@@ -11,14 +11,15 @@
  */
 
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
-import type { Options } from "ky";
 
-import type { CommerceCloudManagerHttpClient } from "#lib/commerce-cloud-manager/http-client";
 import {
   listingSchema,
   metadataSchema,
   tenantSchema,
 } from "#lib/commerce-cloud-manager/schema";
+
+import type { Options } from "ky";
+import type { CommerceCloudManagerHttpClient } from "#lib/commerce-cloud-manager/http-client";
 import type { CreateInput } from "#lib/commerce-cloud-manager/types";
 
 /** Lists the tenants owned by an organization, including pending ones without URLs. */

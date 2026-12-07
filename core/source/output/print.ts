@@ -10,16 +10,16 @@
  * governing permissions and limitations under the License.
  */
 
-import type { Readable, Writable } from "node:stream";
-
 import { log as clackLog } from "@clack/prompts";
-import type { LogMessageOptions } from "@clack/prompts";
 
-import type { Row } from "#errors";
 import { formatChecks } from "#output/checks";
-import type { Check } from "#output/checks";
 import { cleanText, formatRows, formatText, widthOf } from "#output/format";
 import { createSpinner } from "#output/spinner";
+
+import type { Readable, Writable } from "node:stream";
+import type { LogMessageOptions } from "@clack/prompts";
+import type { Row } from "#errors";
+import type { Check } from "#output/checks";
 import type { Paint, Token } from "#output/style";
 
 /** A stream a command writes to. A terminal sets `isTTY` and `columns`. */

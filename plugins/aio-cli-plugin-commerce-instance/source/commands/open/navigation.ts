@@ -13,9 +13,10 @@
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import { getCliEnv } from "@adobe/aio-lib-env";
 
-import type { Tenant } from "#lib/commerce-cloud-manager/types";
 import { stateWord } from "#lib/commerce-cloud-manager/words";
 import { followStep } from "#lib/instance/next";
+
+import type { Tenant } from "#lib/commerce-cloud-manager/types";
 
 /** The Experience Cloud URL of a ready instance's Commerce Admin. */
 export const adminDestination = (tenant: Tenant) => {

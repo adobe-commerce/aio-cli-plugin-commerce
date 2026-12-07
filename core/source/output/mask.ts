@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import type { JsonValue, Jsonifiable } from "type-fest";
+import type { Jsonifiable, JsonValue } from "type-fest";
 
 /** The keys whose values never reach the output, in any letter case. */
 export const SECRET_KEYS = [

@@ -12,19 +12,20 @@
 
 import { isDeepStrictEqual } from "node:util";
 
-import { HttpResponse, http } from "msw";
+import { http, HttpResponse } from "msw";
 import {
   array,
   boolean,
+  nullable,
+  number,
   object,
   optional,
   parse,
   picklist,
   record,
   string,
-  number,
-  nullable,
 } from "valibot";
+
 import type { InferOutput } from "valibot";
 
 const routeSchema = object({

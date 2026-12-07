@@ -11,9 +11,10 @@
  */
 
 import { Logger } from "tslog";
-import type { ILogObj } from "tslog";
 
 import { BEARER_TOKEN, MASK, SECRET_KEYS } from "#output/mask";
+
+import type { ILogObj } from "tslog";
 import type { OutputStream } from "#output/print";
 
 // Above tslog's highest level (fatal, 6): tslog then skips every call before reading its arguments,

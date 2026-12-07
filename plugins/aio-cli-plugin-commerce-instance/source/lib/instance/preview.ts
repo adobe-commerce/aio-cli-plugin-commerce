@@ -13,8 +13,9 @@
 import { homedir } from "node:os";
 import path from "node:path";
 
-import type { Tenant } from "#lib/commerce-cloud-manager/types";
 import { parseInstanceUrl } from "#lib/instance/context/url";
+
+import type { Tenant } from "#lib/commerce-cloud-manager/types";
 
 /** The org and instance a change acts on. */
 interface Target {

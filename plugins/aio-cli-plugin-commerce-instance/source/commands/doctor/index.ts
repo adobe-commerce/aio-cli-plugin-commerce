@@ -14,7 +14,7 @@ import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 
 import { CHECKS, runDoctor } from "#commands/doctor/checks";
-import { InstanceCommand, instanceArgs } from "#lib/instance/command";
+import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import { resolveInstance } from "#lib/instance/context/resolve";
 
 /** Report bounded, read-only capability checks without repairs or side effects. */

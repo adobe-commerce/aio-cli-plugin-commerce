@@ -17,8 +17,9 @@ import {
 
 import { getOrgId } from "#lib/auth/session";
 import { INSTANCE_KEY } from "#lib/instance/context/store";
-import type { SavedInstance } from "#lib/instance/context/store";
 import { parseInstanceUrl } from "#lib/instance/context/url";
+
+import type { SavedInstance } from "#lib/instance/context/store";
 
 /** What a plugin passes to the `commerce:instance:bind` hook. */
 export interface InstanceBindOptions {
