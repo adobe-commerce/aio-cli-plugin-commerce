@@ -4,9 +4,18 @@
   "baseBranch": "main",
   "changelog": [
     "@changesets/changelog-github",
-    { "repo": "adobe-commerce/aio-cli-plugin-commerce" }
+    {
+      "repo": "adobe-commerce/aio-cli-plugin-commerce"
+    }
   ],
   "commit": false,
   "format": false,
-  "privatePackages": { "version": false, "tag": false }
+  "privatePackages": {
+    "version": false,
+    "tag": false
+  },
+  "snapshot": {
+    "useCalculatedVersion": true,
+    "prereleaseTemplate": "{tag}-{datetime}"
+  }
 }

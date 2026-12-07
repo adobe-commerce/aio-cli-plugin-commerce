@@ -33,7 +33,7 @@ Each command family is an oclif plugin in `plugins/`, next to the facade, or in 
 
 ## Changesets
 
-A pull request that affects users needs a changeset that names each public package it changes, as [CONTRIBUTING.md](CONTRIBUTING.md#changesets) describes. Releases follow [MAINTAINING.md](MAINTAINING.md).
+A pull request that affects users needs a changeset that names each public package it changes, as [CONTRIBUTING.md](CONTRIBUTING.md#changesets) describes. Releases, and alpha snapshots from the Publish Alpha workflow, follow [MAINTAINING.md](MAINTAINING.md).
 
 ## Rules the linter won't catch
 

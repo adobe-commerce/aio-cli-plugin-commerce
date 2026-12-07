@@ -1,0 +1,66 @@
+name: Publish Alpha
+
+# Run by hand on any branch. Publishes a snapshot of every package with pending changesets, and
+# of the packages that depend on them, under the `alpha` dist-tag, such as
+# 1.0.0-alpha-20261207120344. All packages of one run share the timestamp, and each depends on
+# the others' snapshot versions. The snapshot versions are never committed.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  publish:
+    name: Publish alpha snapshot
+    if: github.repository == 'adobe-commerce/aio-cli-plugin-commerce'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Fails when no changeset is pending: there is nothing to snapshot.
+      - name: Apply snapshot versions
+        run: pnpm changeset version --snapshot alpha
+        env:
+          # The changelog generator reads commit and pull request info from GitHub.
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Build
+        run: pnpm build
+
+      - name: Pack packages
+        run: pnpm run pack
+
+      # Fails when a dependent's range misses the snapshot version of a package it depends on.
+      - name: Smoke install
+        run: pnpm smoke
+
+      # changeset publish sends each package to the registry in its publishConfig.registry, and to
+      # npmjs when there is none. Each registry a package names needs its own token line here.
+      - name: Publish alpha snapshot
+        run: |
+          echo "//registry.npmjs.org/:_authToken=\${NODE_AUTH_TOKEN}" >> "$HOME/.npmrc"
+          pnpm changeset publish --tag alpha --no-git-tag
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: "true"
