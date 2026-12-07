@@ -15,6 +15,7 @@ import {
   boolean,
   looseObject,
   nullish,
+  number,
   optional,
   picklist,
   string,
@@ -41,8 +42,21 @@ export const tenantSchema = looseObject({
   projectCode: nullish(string()),
 });
 
-/** Validate the owner-scoped collection, including pending instances. */
-export const listingSchema = looseObject({ tenants: array(tenantSchema) });
+const creditSchema = looseObject({
+  product: string(),
+  environment: string(),
+  used: number(),
+  total: number(),
+});
+
+/**
+ * Validate the owner-scoped collection, including pending instances, and the organization's
+ * credits by product and environment when CCM sends them.
+ */
+export const listingSchema = looseObject({
+  tenants: array(tenantSchema),
+  credits: nullish(array(creditSchema)),
+});
 
 const availabilitySchema = looseObject({
   code: string(),

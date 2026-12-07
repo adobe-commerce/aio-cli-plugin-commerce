@@ -12,12 +12,13 @@
 
 import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 
+import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import { productWord } from "#lib/commerce-cloud-manager/words";
 import { InstanceCommand } from "#lib/instance/command";
 import { nextStep } from "#lib/instance/next";
 
-/** Read creation capabilities for the current organization. */
+/** Read creation capabilities and credits for the current organization. */
 export default class CreateOptions extends InstanceCommand<
   typeof CreateOptions
 > {
@@ -26,35 +27,76 @@ export default class CreateOptions extends InstanceCommand<
   static override summary =
     "Show the options the organization can create instances with";
   static override description =
-    "Each row is a region or a data pack, with the products and the environments it offers.";
+    "Each row is a region, product and environment that create accepts, with the cloud providers and data packs it offers, and the credits left for that product and environment when Commerce Cloud Manager reports them.";
   static override examples = ["<%= config.bin %> <%= command.id %>"];
 
   override async run() {
-    const metadata = await createCommerceCloudManagerClient({
-      auth: this.session,
-    }).getMetadata();
+    const client = createCommerceCloudManagerClient({ auth: this.session });
 
-    const entries = [
-      ...metadata.regions.map((region) => ["region", region] as const),
-      ...metadata.availableDataPacks.map(
-        (pack) => ["data-pack", pack] as const
-      ),
-    ];
+    const [metadata, { credits }] = await Promise.all([
+      client.getMetadata(),
+      client.listTenants({ ownerId: getOrgId() }),
+    ]);
+
+    const reported = credits ?? [];
+
+    const rows = metadata.regions.flatMap((region) =>
+      region.products.flatMap((product) =>
+        region.environments.map((environment) => {
+          const offers = (entry: {
+            products: string[];
+            environments: string[];
+          }) =>
+            entry.products.includes(product) &&
+            entry.environments.includes(environment);
+
+          const credit = reported.find(
+            (entry) =>
+              entry.product === product && entry.environment === environment
+          );
+
+          return [
+            region.code,
+            productWord(product),
+            environment.toLowerCase(),
+            region.cloudProviders
+              .filter(offers)
+              .map(({ code }) => code.toLowerCase())
+              .join(","),
+            metadata.availableDataPacks
+              .filter(offers)
+              .map(({ code }) => code)
+              .join(","),
+            ...(reported.length === 0
+              ? []
+              : [
+                  credit === undefined
+                    ? ""
+                    : `${credit.total - credit.used} of ${credit.total} left`,
+                ]),
+          ];
+        })
+      )
+    );
 
     this.output.table(
-      ["KIND", "CODE", "PRODUCTS", "ENVIRONMENTS"],
-      entries.map(([kind, entry]) => [
-        kind,
-        entry.code,
-        entry.products.map((product) => productWord(product)).join(","),
-        entry.environments.join(",").toLowerCase(),
-      ])
+      [
+        "REGION",
+        "PRODUCT",
+        "ENVIRONMENT",
+        "CLOUD PROVIDERS",
+        "DATA PACKS",
+        ...(reported.length === 0 ? [] : ["CREDITS"]),
+      ],
+      rows
     );
 
     this.output.log.info(
       nextStep("Create an instance.", ["commerce", "instance", "create"])
     );
 
-    return metadata;
+    return reported.length === 0
+      ? metadata
+      : { ...metadata, credits: reported };
   }
 }

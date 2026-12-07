@@ -13,8 +13,81 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { runCli } from "#test/fixtures/cli.test-utils";
+import { tenant } from "#test/fixtures/commerce-cloud-manager.fixture";
+
+const listingWithCredits = {
+  method: "get" as const,
+  url: "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org",
+  responses: [
+    {
+      status: 200,
+      text: JSON.stringify({
+        tenants: [tenant],
+        credits: [
+          {
+            product: "COMMERCE_AS_A_CLOUD_SERVICE",
+            environment: "SANDBOX",
+            used: 2,
+            total: 5,
+          },
+        ],
+      }),
+    },
+  ],
+};
 
 describe("create options command", () => {
+  it("shows each region, product and environment with its cloud providers, data packs and credits", () => {
+    const { code, stdout } = runCli("create options", [], {
+      json: false,
+      routes: [listingWithCredits],
+    });
+
+    expect({ code, stdout }).toStrictEqual({
+      code: 0,
+      stdout: [
+        "NA\taccs\tsandbox\taws,azure\tSAMPLE\t3 of 5 left",
+        "NA\taccs\tproduction\taws\t\t",
+        "NA\taco\tsandbox\taws\t\t",
+        "NA\taco\tproduction\taws\t\t",
+        "",
+      ].join("\n"),
+    });
+  });
+
+  it("leaves the credits column out when Commerce Cloud Manager sends none", () => {
+    const { code, stdout } = runCli("create options", [], { json: false });
+
+    expect({ code, stdout }).toStrictEqual({
+      code: 0,
+      stdout: [
+        "NA\taccs\tsandbox\taws,azure\tSAMPLE",
+        "NA\taccs\tproduction\taws\t",
+        "NA\taco\tsandbox\taws\t",
+        "NA\taco\tproduction\taws\t",
+        "",
+      ].join("\n"),
+    });
+  });
+
+  it("returns the credits used and total by product and environment", () => {
+    expect(
+      runCli("create options", [], { routes: [listingWithCredits] })
+    ).toMatchObject({
+      code: 0,
+      output: {
+        credits: [
+          {
+            product: "COMMERCE_AS_A_CLOUD_SERVICE",
+            environment: "SANDBOX",
+            used: 2,
+            total: 5,
+          },
+        ],
+      },
+    });
+  });
+
   it("validates untrusted metadata responses", () => {
     expect(
       runCli("create options", [], {
