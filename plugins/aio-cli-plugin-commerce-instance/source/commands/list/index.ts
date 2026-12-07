@@ -119,7 +119,7 @@ export default class List extends InstanceCommand<typeof List> {
         instance.name,
         stateCell(instance.state),
         instance.product,
-        instance.baseUrl ?? "",
+        instance.baseUrl ?? "none",
         instance.aliases.join(","),
         instance.selected ? { text: "yes", token: "success" } : "no",
       ])
