@@ -72,4 +72,6 @@ Users change them under the `commerce` key of aio's theme file, `theme.json` in 
 { "commerce": { "command": "magenta", "muted": "#888888" } }
 ```
 
+A table cell given a token shows in its color, and the columns stay aligned.
+
 There is no color off a terminal, with `NO_COLOR`, or with `AIO_DISABLE_THEME`. `FORCE_COLOR` forces color. Help output stays plain.

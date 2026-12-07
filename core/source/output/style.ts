@@ -24,7 +24,7 @@ const DEFAULT_COLORS = {
 };
 
 /** A color token: what a piece of text is, not which color it has. */
-type Token = keyof typeof DEFAULT_COLORS;
+export type Token = keyof typeof DEFAULT_COLORS;
 
 const themeSchema = v.object({
   commerce: v.partial(

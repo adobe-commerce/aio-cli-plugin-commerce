@@ -42,10 +42,18 @@ export class Report extends CommerceCommand<typeof Report> {
     switch (this.flags.view) {
       case "table": {
         output.table(
-          ["NAME", "STATE"],
+          ["NAME", "STATE", "NOTES"],
           [
-            ["alpha", "READY"],
-            [`beta\u001B[31m${String.fromCodePoint(0x20_2e)}`, "IN_PROGRESS"],
+            [
+              "alpha",
+              { text: "READY", token: "success" },
+              "word ".repeat(20).trim(),
+            ],
+            [
+              `beta\u001B[31m${String.fromCodePoint(0x20_2e)}`,
+              "IN_PROGRESS",
+              "short",
+            ],
           ]
         );
 

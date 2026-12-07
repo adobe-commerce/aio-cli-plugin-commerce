@@ -18,6 +18,8 @@ import { runCommand } from "#test/fixtures/run-command";
 
 const CYAN = "\u001B[36m";
 const MAGENTA = "\u001B[35m";
+const GREEN = "\u001B[32m";
+const DEFAULT_COLOR = "\u001B[39m";
 const RIGHT_TO_LEFT_OVERRIDE = String.fromCodePoint(0x20_2e);
 
 describe("the output", () => {
@@ -25,17 +27,28 @@ describe("the output", () => {
     vi.unstubAllEnvs();
   });
 
-  it("prints a table with a header on a terminal, and tab-separated rows without one elsewhere", async () => {
+  it("prints a table with a header and lines cut at 80 columns on a terminal, and tab-separated rows without one elsewhere", async () => {
     const terminal = await runCommand(Report, ["--view=table"], {
       stdoutTerminal: true,
     });
 
     const piped = await runCommand(Report, ["--view=table"]);
 
-    expect(terminal.stdout.split("\n")[0]).toMatch(/^NAME\s+STATE$/u);
+    expect(terminal.stdout).toBe(
+      [
+        "NAME   STATE        NOTES",
+        `alpha  READY        ${"word ".repeat(12)}`,
+        "beta   IN_PROGRESS  short",
+        "",
+      ].join("\n")
+    );
 
     expect(piped.stdout).toBe(
-      ["alpha\tREADY", "beta\tIN_PROGRESS", ""].join("\n")
+      [
+        `alpha\tREADY\t${"word ".repeat(20).trim()}`,
+        "beta\tIN_PROGRESS\tshort",
+        "",
+      ].join("\n")
     );
   });
 
@@ -235,6 +248,16 @@ describe("the output", () => {
       const run = await runCommand(Report, ["--view=markup"]);
 
       expect(run.rawStderr).not.toContain(`${CYAN}aio commerce instance list`);
+    });
+
+    it("paints a table cell in its token's color, without its padding", async () => {
+      const run = await runCommand(Report, ["--view=table"], {
+        stdoutTerminal: true,
+      });
+
+      expect(run.rawStdout).toContain(
+        `alpha  ${GREEN}READY${DEFAULT_COLOR}        word`
+      );
     });
 
     it("strips escape sequences and bidi marks from values a service sent", async () => {

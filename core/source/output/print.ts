@@ -11,7 +11,6 @@
  */
 
 import type { Readable, Writable } from "node:stream";
-import { stripVTControlCharacters } from "node:util";
 
 import { log as clackLog } from "@clack/prompts";
 import type { LogMessageOptions } from "@clack/prompts";
@@ -21,7 +20,7 @@ import { formatChecks } from "#output/checks";
 import type { Check } from "#output/checks";
 import { cleanText, formatRows, formatText, widthOf } from "#output/format";
 import { createSpinner } from "#output/spinner";
-import type { Paint } from "#output/style";
+import type { Paint, Token } from "#output/style";
 
 /** A stream a command writes to. A terminal sets `isTTY` and `columns`. */
 export type OutputStream = Writable & { columns?: number; isTTY?: boolean };
@@ -32,6 +31,15 @@ export interface CommandStreams {
   stdout: OutputStream;
   stderr: OutputStream;
 }
+
+/** Text, in the color of one of core's tokens when it has one. */
+interface ColoredText {
+  text: string;
+  token?: Token;
+}
+
+/** A table cell: plain text, or text in the color of one of core's tokens. */
+type Cell = string | ColoredText;
 
 // The columns of clack's symbol or guide and the two spaces before each line.
 const RAIL_WIDTH = 3;
@@ -45,8 +53,6 @@ interface OutputSetup {
   interactive: boolean;
   paint: { stdout: Paint; stderr: Paint };
 }
-
-const visibleWidth = (text: string) => stripVTControlCharacters(text).length;
 
 /**
  * Creates the output of a command: messages on stderr, results on stdout. Under `--json`
@@ -114,19 +120,25 @@ export const createOutput = ({
      * row with its cells separated by tabs, for `cut` and `awk`.
      *
      * @param columns - The header of each column.
-     * @param rows - The cells of each row, in column order.
+     * @param rows - The cells of each row, in column order. A cell with a token shows in its color.
      */
-    table: (
-      columns: readonly string[],
-      rows: readonly (readonly string[])[]
-    ) => {
+    table: (columns: readonly string[], rows: readonly (readonly Cell[])[]) => {
       const cells = rows.map((row) =>
-        row.map((cell) => cleanText(cell).replaceAll(/\s+/gu, " "))
+        row.map((cell) => {
+          const { text, token } =
+            // oxlint-disable-next-line anti-slop/no-runtime-typeof -- It tells the two kinds of `Cell` apart, not input of an unknown shape.
+            typeof cell === "string" ? { text: cell, token: undefined } : cell;
+
+          return { text: cleanText(text).replaceAll(/\s+/gu, " "), token };
+        })
       );
+
+      const painted = ({ text, token }: ColoredText) =>
+        token === undefined ? text : paint.stdout(token, text);
 
       if (stdout.isTTY !== true) {
         for (const row of cells) {
-          print(row.join("\t"));
+          print(row.map(painted).join("\t"));
         }
 
         return;
@@ -134,20 +146,33 @@ export const createOutput = ({
 
       const widths = columns.map((column, index) =>
         Math.max(
-          visibleWidth(column),
-          ...cells.map((row) => visibleWidth(row[index] ?? ""))
+          column.length,
+          ...cells.map((row) => row[index]?.text.length ?? 0)
         )
       );
 
-      const line = (row: readonly string[]) =>
-        row
-          .map((cell, index) =>
-            index === row.length - 1 ? cell : cell.padEnd(widths[index] ?? 0)
-          )
-          .join("  ")
-          .slice(0, widthOf(stdout));
+      // Cuts the plain text at the terminal's width, then paints what is left of each cell.
+      const line = (row: readonly ColoredText[]) => {
+        let room = widthOf(stdout);
+        let text = "";
 
-      print(paint.stdout("muted", line(columns)));
+        for (const [index, cell] of row.entries()) {
+          const padded =
+            index === row.length - 1
+              ? cell.text
+              : `${cell.text.padEnd(widths[index] ?? 0)}  `;
+
+          const shown = padded.slice(0, room);
+          const value = shown.slice(0, cell.text.length);
+
+          text += `${painted({ text: value, token: cell.token })}${shown.slice(value.length)}`;
+          room -= shown.length;
+        }
+
+        return text;
+      };
+
+      print(paint.stdout("muted", line(columns.map((text) => ({ text })))));
 
       for (const row of cells) {
         print(line(row));
