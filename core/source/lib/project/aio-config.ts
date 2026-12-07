@@ -22,16 +22,6 @@ import { invalidProjectFile, readOptionalFile } from "#lib/project/files";
 const LOCAL_FILE = ".aio";
 
 /**
- * The methods of aio's config used here, which the vendor types don't declare. They don't use
- * `this`, so the parsed copy calls them as aio does.
- */
-const configSchema = v.object({ get: v.function(), set: v.function() });
-
-/** A value of aio's config from one file, which skips the `AIO_*` variables. */
-const getFrom = (key: string, source: "local" | "global") =>
-  v.parse(configSchema, config).get(key, source);
-
-/**
  * Runs `action` with aio's config loaded for `root`, which aio takes from the current folder.
  * The folder and the config are restored after, and so are the variables that loading the
  * project's dot-env file added.
@@ -64,7 +54,7 @@ const inProject = <T>(root: string, action: () => T) => {
 export const readAioConfig = (root: string, key: string) =>
   inProject(root, () =>
     (["local", "global"] as const)
-      .map((source) => ({ source, value: getFrom(key, source) }))
+      .map((source) => ({ source, value: config.get(key, source) }))
       .find(({ value }) => value !== undefined && value !== null)
   );
 
@@ -87,7 +77,7 @@ export const writeAioConfig = async (
 
   inProject(root, () => {
     // aio reads a file it can't parse as no values.
-    const parsed = v.is(v.looseObject({}), getFrom("", "local"));
+    const parsed = v.is(v.looseObject({}), config.get("", "local"));
 
     if (content !== undefined && content.trim() !== "" && !parsed) {
       throw invalidProjectFile(
@@ -96,6 +86,6 @@ export const writeAioConfig = async (
       );
     }
 
-    v.parse(configSchema, config).set(key, value, true);
+    config.set(key, value, true);
   });
 };

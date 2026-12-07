@@ -11,7 +11,6 @@
  */
 
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
 import {
   chmod,
   readFile,
@@ -23,6 +22,8 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 
+import * as v from "valibot";
+
 import { CommandError } from "#lib/errors";
 
 /** The permission bits of a file mode, without the file type. */
@@ -33,8 +34,18 @@ const PERMISSIONS = 0o1000;
  *
  * @param file - The file.
  */
-export const readOptionalFile = async (file: string) =>
-  existsSync(file) ? await readFile(file, "utf-8") : undefined;
+export const readOptionalFile = async (file: string) => {
+  try {
+    return await readFile(file, "utf-8");
+  } catch (error) {
+    if (v.is(v.object({ code: v.literal("ENOENT") }), error)) {
+      // oxlint-disable-next-line unicorn/no-useless-undefined -- consistent-return needs a value here.
+      return undefined;
+    }
+
+    throw error;
+  }
+};
 
 /**
  * Writes a file through a temp file in its folder and a rename, so no reader sees half of it. An

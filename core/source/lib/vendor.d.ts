@@ -11,8 +11,23 @@
  */
 
 declare module "@adobe/aio-lib-core-config" {
-  /** The part of aio's config the tests use to point aio at a temporary file. */
-  const config: { reload: () => void };
+  /** The part of aio's config core uses. It loads the files when imported. */
+  const config: {
+    /** Loads the files again, such as after a change of the current folder. */
+    reload: () => void;
+    /**
+     * A value of the config. `local` reads only the current folder's `.aio`, `global` only the
+     * user's config, `env` only the `AIO_*` variables; without a source, all of them merged.
+     */
+    // oxlint-disable-next-line anti-slop/no-unknown-returns -- The files hold any JSON or YAML.
+    get: (key: string, source?: "local" | "global" | "env") => unknown;
+    /** Sets a value in the current folder's `.aio` when `local` is true, else in the user's config. */
+    set: (
+      key: string,
+      value: import("type-fest").JsonValue,
+      local?: boolean
+    ) => void;
+  };
 
   export default config;
 }
