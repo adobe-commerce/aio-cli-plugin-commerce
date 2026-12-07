@@ -22,14 +22,14 @@ aio commerce instance info --json
       "baseUrl": "https://na1.api.commerce.adobe.com/NF6nRGbRhapozwbctLKHVm",
       "type": "saas",
       "tenantId": "NF6nRGbRhapozwbctLKHVm",
-      "region": "na1",
-      "environment": "prod"
+      "region": "na",
+      "environment": "production"
     }
   }
 }
 ```
 
-`use` reads `type`, `tenantId`, `region` and `environment` from the base URL; no flag sets them. A host under `api.commerce.adobe.com` is SaaS: `<region>.api.commerce.adobe.com` for production, or `<region>-qa`, `<region>-stage` or `<region>-sandbox` in place of `<region>`, where a region is two letters and a number, such as `na1`. Any other host is PaaS. A PaaS entry holds only `orgId`, `baseUrl` and `type: "paas"`, and `use --json` and `where --json` print it that way. A default saved before these fields existed fails with `invalid-context` until you select it again.
+`use` reads `type` and `tenantId` from the base URL, and a SaaS instance's `region` and `environment` from its Commerce Cloud Manager record; no flag sets them. A host under `api.commerce.adobe.com` is SaaS, with any single name in front of it, such as `na1` or `eu1-production`. Any other host is PaaS. A PaaS entry holds only `orgId`, `baseUrl` and `type: "paas"`, and `use --json` and `where --json` print it that way. A default saved before these fields existed fails with `invalid-context` until you select it again.
 
 The IMS organization comes from global `console.org.code`, not the numeric Developer Console `console.org.id`; it is not another Commerce selection. Changing organizations makes the old instance default unusable until you select an instance for the new organization. Local `.aio` values and environment overrides do not replace these two global selections.
 
@@ -41,11 +41,11 @@ For commands targeting an existing instance, resolution is:
 
 An invalid, inaccessible, deleted, or organization-mismatched default fails rather than silently selecting something else. An explicit instance overrides that default without changing it. `use` without an instance always opens the selector, even if a default exists. In automation, name the instance explicitly or save a default first.
 
-`<instance>` is a base URL or an alias saved on this computer. Anything else, such as a tenant ID or a name, fails with `invalid-instance`, exit code 2. REST resource URLs and GraphQL endpoint URLs are not base URLs. A SaaS base URL is the host followed by exactly one path segment, the tenant id. A SaaS URL with another host shape fails with `invalid-saas-host`, and one without a single tenant id segment fails with `invalid-saas-tenant`, both with exit code 2. Use the root reported by `list`, preserving its tenant/path prefix. HTTPS is required except for HTTP loopback development. Credentials, query strings, and fragments are prohibited in base URLs; trailing slashes are normalized.
+`<instance>` is a base URL or an alias saved on this computer. Anything else, such as a tenant ID or a name, fails with `invalid-instance`, exit code 2. REST resource URLs and GraphQL endpoint URLs are not base URLs. A SaaS base URL is the host followed by exactly one path segment, the tenant id. A SaaS URL with more than one name in front of `api.commerce.adobe.com`, or none, fails with `invalid-saas-host`, and one without a single tenant id segment fails with `invalid-saas-tenant`, both with exit code 2. Use the root reported by `list`, preserving its tenant/path prefix. HTTPS is required except for HTTP loopback development. Credentials, query strings, and fragments are prohibited in base URLs; trailing slashes are normalized.
 
 An alias names an instance on this computer. `alias <instance> <name>` saves one without selecting the instance, `use <instance> --alias <name>` saves one with the selection, and `alias <name> --remove` removes one. Aliases live in aio's global configuration, never in a project's `.aio`, and `list` shows the aliases of each instance.
 
-`where` is entirely local: it does not authenticate, prompt, connect, or write. It reports the stored organization, selected organization, relationship status, and locally derived endpoints. These endpoints are not remotely verified.
+`where` is entirely local: it does not authenticate, prompt, connect, or write. It reports the organization, the saved instance and whether they match. It shows no endpoints, since an instance's URLs come from Commerce Cloud Manager.
 
 ## Commands
 
@@ -53,8 +53,8 @@ Every instance command documented here accepts `--json`. Existing-instance comma
 
 | Command | Purpose and additional flags |
 | --- | --- |
-| `instance list` / `instance ls` | Current-org CCM instances; `--product`, `--state`. Pending resources remain visible even without URLs. |
-| `instance info` | Every fact about one SaaS instance: its CCM record, environment, region, URLs, aliases and selection; `--follow`, `--timeout`. |
+| `instance list` / `instance ls` | Current-org CCM instances; `--product`, `--state`. A pending instance shows the base URL it gets from its cell. |
+| `instance info` | Every fact about one SaaS instance: its CCM record, environment, region, base, Admin, GraphQL and API URLs, aliases and selection. For Adobe Commerce Optimizer the Admin URL is its Studio and the API URL its catalog; `--follow`, `--timeout`. |
 | `instance create options` | Each region, product and environment the organization can create instances with, the cloud providers and data packs it offers, and the credits left when Commerce Cloud Manager reports them. |
 | `instance use` | Save an explicit instance or interactively select an accessible CCM instance; `--alias`, `--dry-run`. |
 | `instance alias` | Name an instance with an alias on this computer, or remove one with `--remove`; `--dry-run`. |
@@ -82,19 +82,19 @@ Deletion asks to confirm the instance's name and base URL, No by default; a No e
 
 Without `--follow`, acceptance does not mean the operation is complete. Creation follows until `ready`; deletion follows until deprovisioning or the exact previously authorized resource disappears after accepted deletion. `info --follow` observes the selected tenant's status without submitting a mutation. The default timeout is `5m`; units are `ms`, `s`, `m`, and `h`. `--timeout` requires `--follow`.
 
-A timeout stops observation, not the server operation. It returns the latest instance, `completed: false` and `timedOut: true`, with exit 4 rather than an error envelope. Outside `--json`, stderr names the command that continues following. If provisioning has not advertised a URL yet, use `list --json` to locate the reported canonical ID and retrieve its URL before resuming `info --follow`. Never resubmit creation merely because observation timed out.
+A timeout stops observation, not the server operation. It returns the latest instance, `completed: false` and `timedOut: true`, with exit 4 rather than an error envelope. Outside `--json`, stderr names the command that continues following. A new instance has its base URL from its creation, so the command that continues following names it by that URL. Never resubmit creation merely because observation timed out.
 
 Following redraws the current state and last-check time on a terminal. Without a terminal, it prints state changes and a heartbeat after 30 quiet seconds. Progress goes to stderr; under `--json` there is none, and stdout holds only the final document. Each poll read retries a network error and HTTP 429, 500, 502, 503 or 504 for about 30 seconds, following `Retry-After` up to 7 seconds per wait; other failures stop immediately. No mutation is retried. Ctrl-C while following exits 130 and names the tenant ID and the command that continues on stderr; at a prompt, it exits 130 without an error.
 
-Creation never changes the saved default. Deleting the saved instance clears its selection: the global one, or the binding in the current folder's `.aio` when the instance came from there. A pending instance has its base URL from its creation, so it can be named, selected and aliased; IDs are reported but are not selectors.
+Creation never changes the saved default. Deleting the saved instance clears its selection: the global one, or the binding in the current folder's `.aio` when the instance came from there. A new instance has its base URL from its creation, so even a pending one can be named, selected and aliased; IDs are reported but are not selectors.
 
 ### Products, PaaS, and diagnostics
 
 CCM discovery, creation, deletion, and resource details apply to managed SaaS instances; CCM does not enumerate or manage PaaS. An explicit PaaS URL can be saved with `use`. Integration/OAuth 1.0 authentication is not supported.
 
-`open` supports ready Adobe Commerce as a Cloud Service instances advertising Commerce Admin. It does not substitute Optimizer Studio, Admin Console, or a guessed PaaS admin URL.
+`open` opens the Commerce Admin of a ready Adobe Commerce as a Cloud Service instance. It does not open Optimizer Studio, Admin Console, or a guessed PaaS admin URL.
 
-`doctor` uses a read-only storefront GraphQL `storeConfig` query (`__typename` for Optimizer), REST store-configuration, and unauthenticated HEAD probes against advertised admin endpoints. Admin redirects are reported as reachable without following them; this is not an authenticated Admin authorization check. SaaS probes require matching advertised capabilities. Unsupported product capabilities and the unavailable public assets-health API are reported as `skipped`, with the reason as the check's `message`, not as passed health checks. A failed check makes the command exit 1, and `--json` still prints the checks. No guest carts, configuration changes, repairs, or internal health APIs are used.
+`doctor` uses a read-only storefront GraphQL `storeConfig` query (`__typename` for Optimizer), REST store-configuration, and an unauthenticated HEAD request to the Admin URL of an Adobe Commerce as a Cloud Service instance. Admin redirects are reported as reachable without following them; this is not an authenticated Admin authorization check. A SaaS instance must be ready, or `doctor` fails with `instance-not-ready`, as `open` does. Checks a product doesn't have are reported as `skipped`, with the reason as the check's `message`, not as passed health checks. A failed check makes the command exit 1, and `--json` still prints the checks. No guest carts, configuration changes, repairs, or internal health APIs are used.
 
 ## Automation and output
 
@@ -116,7 +116,7 @@ JSON errors have a stable envelope; optional `details` carry sanitized response 
 }
 ```
 
-Exit codes: `0` success, `1` operational/authentication/remote failure, `2` usage or missing required input, `3` not found, `4` follow timeout, `130` interruption. A single status read that is still pending exits 0, and `open` on an instance that isn't ready exits 1. `where` reports missing selection with a successful `not-selected` result. An empty successful listing is distinct from an API error.
+Exit codes: `0` success, `1` operational/authentication/remote failure, `2` usage or missing required input, `3` not found, `4` follow timeout, `130` interruption. A single status read that is still pending exits 0, and `open` and `doctor` on an instance that isn't ready exit 1. `where` reports missing selection with a successful `not-selected` result. An empty successful listing is distinct from an API error.
 
 Native oclif JSON output contains one document on stdout. Without `--json`, results go to stdout as rows or a table (tab-separated off a terminal), and human errors go to stderr without their `details`. `--verbose` or `DEBUG` enables masked tslog diagnostics on stderr.
 

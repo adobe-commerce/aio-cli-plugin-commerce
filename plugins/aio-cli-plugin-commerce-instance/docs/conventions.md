@@ -5,10 +5,10 @@ Every `aio commerce` plugin follows the [CLI conventions](../../../core/CONVENTI
 ## Selection
 
 - This plugin owns the instance selection. The order it resolves an instance in, and the `commerce:instance:resolve` hook that other plugins run, are in section 6 of the conventions.
-- The global selection is `commerce.instance` in aio's global config. Only `use` writes it, and `delete` clears it when it deletes that instance. An app project's binding is the same entry in the project's `.aio`, which only the `commerce:instance:bind` hook writes and clears, for the commands of other plugins such as `aio commerce app associate`. The entry and how it is read are defined in `source/lib/instance/context/store.ts`.
-- The base URL decides everything else in the entry, as `source/lib/instance/context/url.ts` reads it, so no flag sets the other fields. An entry saved before a field existed is invalid until the instance is selected again.
+- The global selection is `commerce.instance` in aio's global config. Only `use` writes it, and `delete` clears it when it deletes that instance. An app project's binding is the same entry in the project's `.aio`, which the `commerce:instance:bind` hook writes and clears for the commands of other plugins such as `aio commerce app associate`, and which `delete` clears when it deletes that instance. The entry and how it is read are defined in `source/lib/instance/context/store.ts`.
+- The base URL decides the instance's type and tenant id, as `source/lib/instance/context/url.ts` reads it. A SaaS instance's region and environment come from its Commerce Cloud Manager record when `use` or the bind hook saves it. No flag sets these fields. An entry saved before a field existed is invalid until the instance is selected again.
 - An alias names an instance's base URL on this computer. Aliases live in aio's global config, never in a project's `.aio`, and are defined in `source/lib/instance/context/aliases.ts`. A command turns an alias into its base URL before it reads anything else.
-- An instance's base, Admin, GraphQL and REST URLs are built from its Commerce Cloud Manager record, as `source/lib/instance/context/url.ts` builds them. An instance has them from its creation, so a pending instance can be named, selected and aliased.
+- An instance's base, Admin, GraphQL and API URLs are the ones Commerce Cloud Manager sends once the instance is ready, and are built from its cell code before that, as `source/lib/instance/context/url.ts` builds them. A pending instance can be named, selected and aliased. An instance with neither has no URLs, and no command can name it.
 
 ## Lifecycle
 
@@ -24,7 +24,7 @@ These add to section 9 of the conventions.
 | environment | `sandbox` or `production`, the kind of instance `create` makes. | type |
 | product | `accs` (Adobe Commerce as a Cloud Service) or `aco` (Adobe Commerce Optimizer). `source/lib/commerce-cloud-manager/words.ts` maps them to Commerce Cloud Manager's names. | saas, optimizer |
 
-The `environment` field of a saved SaaS instance is the service environment of its host, not this noun.
+Regions, environments, cloud providers, products and states are short lowercase words in flags, human output and `--json` alike, as `source/lib/commerce-cloud-manager/words.ts` maps Commerce Cloud Manager's values, so a value read from `--json` can be passed back to a flag.
 
 Verbs: `alias` names an instance on this computer, `open` opens the instance's Admin in the browser, and `where` shows the selection without connecting. `create options` shows what `create` accepts.
 
