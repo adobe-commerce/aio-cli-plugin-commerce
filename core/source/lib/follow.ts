@@ -13,7 +13,7 @@
 import { clearScreenDown, moveCursor } from "node:readline";
 import timers from "node:timers/promises";
 
-import { CommandError, classifyError } from "#lib/errors";
+import { CommandError } from "#lib/errors";
 import type { OutputStream } from "#lib/output";
 import { formatCommand, widthOf } from "#lib/style";
 import type { Paint } from "#lib/style";
@@ -44,6 +44,30 @@ interface Progress {
   beat?: () => void;
 }
 
+/**
+ * How ky retries a failing request of a read, as its `retry` option. ky doubles its wait from 0.3 s
+ * up to `backoffLimit`, and waits a service's `Retry-After` up to `maxRetryAfter`.
+ */
+interface RetryBudget {
+  limit: number;
+  backoffLimit: number;
+  maxRetryAfter: number;
+  /** A read is safe to repeat, so a POST that reads, such as a sync, is retried too. */
+  methods: string[];
+}
+
+/**
+ * What a follow passes to each read, in the shape of ky's options: the signal that stops the
+ * follow, the retries of a failing request and the hook that shows each retry as progress.
+ */
+interface ReadOptions {
+  signal: AbortSignal;
+  retry: RetryBudget;
+  hooks: {
+    beforeRetry: ((state: { error: Error; retryCount: number }) => void)[];
+  };
+}
+
 /** An asynchronous operation a command follows until it ends. */
 export interface FollowOperation<S> {
   /** The operation's id, named when following stops. */
@@ -63,10 +87,15 @@ export interface FollowOperation<S> {
   /** How long to wait between two reads. */
   intervalMs: number;
   /**
-   * Reads the current state. Core retries an error the command reports as `retryable`, up to three
-   * times in a row, after its `retryAfterMs` or a growing delay. Any other error ends the follow.
+   * Reads the current state. It passes `options` to its ky request, so ky retries a failure that
+   * can pass later and the follow shows each retry. An error it throws ends the follow.
    */
-  read: (signal: AbortSignal) => Promise<S>;
+  read: (options: ReadOptions) => Promise<S>;
+  /**
+   * The retries of each read, about 30 s of them by default. A background process passes
+   * {@link BACKGROUND_RETRY}.
+   */
+  retry?: RetryBudget;
   /** Whether the operation ended in this state. It throws the operation's error when it failed. */
   isDone: (state: S) => boolean;
 }
@@ -79,7 +108,7 @@ interface FollowContext {
   /** Whether someone watches stderr: a terminal, outside CI. */
   live: boolean;
   timeoutMs: number | undefined;
-  /** The command's mapper of service errors, which tells whether a failed read may be retried. */
+  /** The command's mapper of service errors, which names the failure a retry follows. */
   mapError?: (error: Error) => CommandError | undefined;
 }
 
@@ -95,8 +124,25 @@ const GLYPHS: Record<
 };
 
 const HEARTBEAT_MS = 30_000;
-const RETRY_LIMIT = 3;
-const MAX_RETRY_DELAY_MS = 30_000;
+
+/** About 30 s of failing attempts: waits of 0.3, 0.6, 1.2, 2.4 and 4.8 s, then 7 s three times. */
+const FOREGROUND_RETRY: RetryBudget = {
+  limit: 8,
+  backoffLimit: 7000,
+  maxRetryAfter: 7000,
+  methods: ["get", "post"],
+};
+
+/**
+ * The retries of a read in a background process that follows an operation: about 5 minutes of
+ * failing attempts, with waits that grow from 0.3 s to 30 s.
+ */
+export const BACKGROUND_RETRY: RetryBudget = {
+  limit: 16,
+  backoffLimit: 30_000,
+  maxRetryAfter: 30_000,
+  methods: ["get", "post"],
+};
 
 const clock = () => new Date().toTimeString().slice(0, 8);
 
@@ -236,6 +282,27 @@ export const followOperation = async <S>(
     : createProgress(context, operation.activity);
 
   const timeoutMs = context.timeoutMs ?? operation.timeoutMs;
+  const retry = operation.retry ?? FOREGROUND_RETRY;
+
+  const options: ReadOptions = {
+    signal: controller.signal,
+    retry,
+    hooks: {
+      beforeRetry: [
+        ({ error, retryCount }) => {
+          progress?.retry({
+            reason: CommandError.from(error, context.mapError).message.replace(
+              /\.$/u,
+              ""
+            ),
+            attempt: retryCount,
+            limit: retry.limit,
+          });
+        },
+      ],
+    },
+  };
+
   let latest = operation.initial;
   let stopped: "timeout" | "interrupt" | undefined;
 
@@ -264,46 +331,10 @@ export const followOperation = async <S>(
 
   progress?.show(operation.describe(latest));
 
-  let failures = 0;
-
   try {
     for (;;) {
-      try {
-        // oxlint-disable-next-line no-await-in-loop -- Each read waits for the one before it.
-        latest = await operation.read(controller.signal);
-      } catch (error) {
-        const reported = classifyError(error, context.mapError);
-
-        if (
-          controller.signal.aborted ||
-          reported?.retryable !== true ||
-          failures === RETRY_LIMIT
-        ) {
-          throw error;
-        }
-
-        failures += 1;
-
-        progress?.retry({
-          reason: reported.message.replace(/\.$/u, ""),
-          attempt: failures,
-          limit: RETRY_LIMIT,
-        });
-
-        // oxlint-disable-next-line no-await-in-loop -- A retry waits before the next read.
-        await timers.setTimeout(
-          Math.min(
-            reported.retryAfterMs ?? 1000 * 2 ** (failures - 1),
-            MAX_RETRY_DELAY_MS
-          ),
-          undefined,
-          { signal: controller.signal }
-        );
-
-        continue;
-      }
-
-      failures = 0;
+      // oxlint-disable-next-line no-await-in-loop -- Each read waits for the one before it.
+      latest = await operation.read(options);
 
       progress?.show(operation.describe(latest));
 

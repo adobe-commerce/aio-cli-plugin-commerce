@@ -100,11 +100,11 @@ export const followTenant = (
             "--follow",
           ],
     intervalMs: POLL_INTERVAL_MS,
-    read: async (signal) => {
+    read: async (readOptions) => {
       try {
         return await client.getTenant(
           { ownerId: initial.ownerId, tenantId: initial.tenantId },
-          { signal }
+          readOptions
         );
       } catch (error) {
         // A deleted instance reads as DEPROVISIONED.

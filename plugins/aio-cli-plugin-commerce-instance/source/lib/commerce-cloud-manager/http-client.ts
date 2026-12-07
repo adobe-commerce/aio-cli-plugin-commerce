@@ -69,7 +69,7 @@ export class CommerceCloudManagerHttpClient implements KyHttpClient {
       prefix: `${this.baseUrl}/api/v1`,
       hooks: { beforeRequest: [buildAuthHook(params.auth)] },
       redirect: "error",
-      // The follow loop owns read retries; a mutation is never replayed.
+      // Only a follow's reads retry, with the options core gives them; a mutation is never replayed.
       retry: 0,
       timeout: 30_000,
     });

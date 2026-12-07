@@ -16,4 +16,6 @@ export { CommandError } from "#lib/errors";
 
 export { commerceFlags } from "#lib/flags";
 
+export { BACKGROUND_RETRY } from "#lib/follow";
+
 export type { FollowOperation } from "#lib/follow";

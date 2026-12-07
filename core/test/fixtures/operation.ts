@@ -14,8 +14,9 @@ import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import type { FollowOperation } from "@adobe/aio-cli-lib-commerce";
 
 /**
- * op-1, read once a second. Each read returns the next `--state`, or fails with a retryable error
- * for `retry`. After the last one it is `done`, fails, or stays `running` with `hang`.
+ * op-1, read once a second. Each read returns the next `--state`. For `retry`, it reports a retry
+ * as ky would and returns the state after it. After the last one it is `done`, fails, or stays
+ * `running` with `hang`.
  */
 export const operation = (
   flags: { state: string[]; end: string },
@@ -39,15 +40,15 @@ export const operation = (
     resume: ["aio", "op", "get", "op-1", "--follow"],
     timeoutMs,
     intervalMs: 1000,
-    read: async () => {
-      const state = states.shift();
+    read: async ({ hooks }) => {
+      let state = states.shift();
 
       if (state === "retry") {
-        throw new CommandError({
-          code: "busy",
-          message: "The service is busy.",
-          retryable: true,
-        });
+        for (const hook of hooks.beforeRetry) {
+          hook({ error: new Error("The service is busy."), retryCount: 1 });
+        }
+
+        state = states.shift();
       }
 
       if (state === undefined && flags.end === "fail") {

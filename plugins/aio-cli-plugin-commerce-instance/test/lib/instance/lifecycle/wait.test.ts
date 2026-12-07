@@ -101,7 +101,7 @@ describe("lifecycle observation", () => {
     });
   });
 
-  it("stops after three consecutive read retries and preserves service codes", () => {
+  it("ends the follow after eight retries of a read and keeps the service's code", () => {
     const result = runCli("get", [...target, "--follow"], {
       clock: true,
       routes: [
@@ -142,10 +142,10 @@ describe("lifecycle observation", () => {
 
     expect(
       result.requests.match(/GET .*\/tenants\/[^/]+\/owner\//gu)
-    ).toHaveLength(5);
+    ).toHaveLength(10);
   });
 
-  it("resets the consecutive retry budget after a successful read", () => {
+  it("gives each read its own retries", () => {
     expect(
       runCli("get", [...target, "--follow", "--timeout", "2m"], {
         clock: true,
@@ -195,15 +195,18 @@ describe("lifecycle observation", () => {
   it.each<FixtureRoute["responses"][number]>([
     { status: 429, headers: { "retry-after": "0" } },
     { status: 200, networkError: true },
-  ])("retries transient external read failures", (failure) => {
-    expect(
-      runCli("get", [...target, "--follow"], {
-        clock: true,
-        routes: [
-          { method: "get", url: detail, responses: [pending, failure, ready] },
-        ],
-      })
-    ).toMatchObject({ code: 0, output: { completed: true } });
+  ])("retries a read that can pass later and shows the retry", (failure) => {
+    const result = runCli("get", [...target, "--follow"], {
+      clock: true,
+      json: false,
+      routes: [
+        { method: "get", url: detail, responses: [pending, failure, ready] },
+      ],
+    });
+
+    expect(result.code).toBe(0);
+
+    expect(result.stderr).toContain("(1 of 8)");
   });
 
   it("can follow accepted deletion of an instance that was already in ERROR", () => {
