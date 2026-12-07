@@ -21,10 +21,9 @@ pnpm install
 pnpm check
 pnpm build
 pnpm run pack
-pnpm smoke
 ./plugins/aio-cli-plugin-commerce/bin/dev.js commerce --help
 ```
 
-`pnpm run pack` writes the tarballs of the four published packages to `.local-testing/`. Each plugin's tarball gets its oclif manifest, and the checkout's copy is removed afterwards. `pnpm smoke` installs those tarballs together with npm into a temporary folder and runs a command of each family. `aio plugins install` can't install the facade's tarball before the other three packages are on a registry, because npm looks for them there.
+`pnpm run pack` writes the tarballs of the four published packages to `.local-testing/`. Each plugin's tarball gets its oclif manifest, and the checkout's copy is removed afterwards. `aio plugins install` can't install the facade's tarball before the other three packages are on a registry, because npm looks for them there.
 
 Tests isolate home/configuration and use synthetic credentials with intercepted HTTP requests. They do not verify live SaaS/PaaS permissions or provision resources. Use an authorized environment for any separate live compatibility checks.

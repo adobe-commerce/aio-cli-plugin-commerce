@@ -237,9 +237,6 @@ importers:
       '@oclif/core':
         specifier: 'catalog:'
         version: 4.14.0
-      valibot:
-        specifier: 'catalog:'
-        version: 1.5.0(typescript@7.0.2)
     devDependencies:
       '@aio-cli-plugin-commerce/config-typescript':
         specifier: workspace:*

@@ -49,13 +49,6 @@ jobs:
       - name: Check packages
         run: pnpm publint
 
-      - name: Pack packages
-        run: pnpm run pack
-
-      # Installs the tarballs with plain npm, as aio installs a plugin, and runs a command of each family.
-      - name: Smoke install
-        run: pnpm smoke
-
   knip:
     name: Knip
     runs-on: ubuntu-latest

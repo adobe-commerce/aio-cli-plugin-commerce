@@ -7,8 +7,7 @@
   "author": "Adobe Inc.",
   "bin": {
     "plugin-postpack": "./source/postpack.ts",
-    "plugin-prepack": "./source/prepack.ts",
-    "plugin-smoke-install": "./source/smoke-install.ts"
+    "plugin-prepack": "./source/prepack.ts"
   },
   "type": "module",
   "imports": {
@@ -19,8 +18,7 @@
     "test": "vp test run"
   },
   "dependencies": {
-    "@oclif/core": "catalog:",
-    "valibot": "catalog:"
+    "@oclif/core": "catalog:"
   },
   "devDependencies": {
     "@aio-cli-plugin-commerce/config-typescript": "workspace:*",

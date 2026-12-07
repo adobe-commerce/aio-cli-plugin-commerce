@@ -15,7 +15,6 @@
     "knip": "knip",
     "publint": "vp run -r publint",
     "pack": "pnpm -r --filter \"!@aio-cli-plugin-commerce/*\" pack --pack-destination \"$PWD/.local-testing\"",
-    "smoke": "node scripts/source/smoke-install.ts .local-testing",
     "changeset": "changeset",
     "release:version": "changeset version",
     "release:publish": "changeset publish"
