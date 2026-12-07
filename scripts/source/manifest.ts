@@ -15,12 +15,10 @@ import path from "node:path";
 
 import { Plugin, settings } from "@oclif/core";
 
-import { listPackedPlugins } from "#plugins";
-
 const manifestFile = "oclif.manifest.json";
 
-/** Builds a plugin's manifest from its commands, as `oclif manifest` does, and writes it into its folder. */
-const writeManifest = async ({ root }: { root: string }) => {
+/** Builds the manifest of the plugin in `root` from its commands, as `oclif manifest` does, and writes it into its folder. */
+export const writeManifest = async (root: string) => {
   // UPSTREAM: oclif 4.14 looks up each command's TypeScript source through the tsconfig when NODE_ENV is development or test; the tarball holds only dist.
   settings.enableAutoTranspile = false;
 
@@ -40,16 +38,7 @@ const writeManifest = async ({ root }: { root: string }) => {
   );
 };
 
-/** Writes the oclif manifest of the package in `packageRoot` and of every plugin it bundles. */
-export const writeManifests = async (packageRoot: string) => {
-  const plugins = await listPackedPlugins(packageRoot);
-
-  await Promise.all(plugins.map(writeManifest));
-};
-
-/** Removes the manifests that {@link writeManifests} wrote. */
-export const removeManifests = async (packageRoot: string) => {
-  for (const plugin of await listPackedPlugins(packageRoot)) {
-    rmSync(path.join(plugin.root, manifestFile), { force: true });
-  }
+/** Removes the manifest that {@link writeManifest} wrote. */
+export const removeManifest = (root: string) => {
+  rmSync(path.join(root, manifestFile), { force: true });
 };

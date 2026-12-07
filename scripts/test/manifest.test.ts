@@ -15,46 +15,35 @@ import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { removeManifests, writeManifests } from "#manifest";
-import { createWorkspace } from "#test/fixtures/workspace";
+import { removeManifest, writeManifest } from "#manifest";
+import { createPlugin } from "#test/fixtures/plugin";
 
-let workspace = { root: "", bundledRoot: "" };
+let root = "";
 
-const manifestFile = (pluginRoot: string) =>
-  path.join(pluginRoot, "oclif.manifest.json");
+const manifestFile = () => path.join(root, "oclif.manifest.json");
 
-describe("plugin manifests", () => {
+describe("plugin manifest", () => {
   beforeEach(() => {
-    workspace = createWorkspace();
+    root = createPlugin();
   });
 
   afterEach(() => {
-    rmSync(workspace.root, { recursive: true });
+    rmSync(root, { recursive: true });
   });
 
-  it("writes the manifest of the package and of every plugin it bundles", async () => {
-    await writeManifests(workspace.root);
+  it("writes the manifest of the plugin's own commands", async () => {
+    await writeManifest(root);
 
-    expect(
-      JSON.parse(readFileSync(manifestFile(workspace.root), "utf-8"))
-    ).toMatchObject({
+    expect(JSON.parse(readFileSync(manifestFile(), "utf-8"))).toMatchObject({
       commands: { hello: { relativePath: ["commands", "hello.js"] } },
     });
-
-    expect(
-      JSON.parse(readFileSync(manifestFile(workspace.bundledRoot), "utf-8"))
-    ).toMatchObject({
-      commands: { bye: { relativePath: ["commands", "bye.js"] } },
-    });
   });
 
-  it("removes the manifests it wrote", async () => {
-    await writeManifests(workspace.root);
+  it("removes the manifest it wrote", async () => {
+    await writeManifest(root);
 
-    await removeManifests(workspace.root);
+    removeManifest(root);
 
-    expect(existsSync(manifestFile(workspace.root))).toBeFalsy();
-
-    expect(existsSync(manifestFile(workspace.bundledRoot))).toBeFalsy();
+    expect(existsSync(manifestFile())).toBeFalsy();
   });
 });

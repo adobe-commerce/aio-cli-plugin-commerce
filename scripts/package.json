@@ -18,8 +18,7 @@
     "test": "vp test run"
   },
   "dependencies": {
-    "@oclif/core": "catalog:",
-    "valibot": "catalog:"
+    "@oclif/core": "catalog:"
   },
   "devDependencies": {
     "@aio-cli-plugin-commerce/config-typescript": "workspace:*",
