@@ -10,7 +10,7 @@ When a rule changes, change it here, not in a copy. This package implements the 
 
 - Every command that reads or changes something has `--json`. Each command opts in with oclif's `static enableJsonFlag = true`; `run()` returns the result that is printed.
 - A mutation result has one `outcome` field: a past-tense verb (`created`, `deleted`), `unchanged`, `accepted`, `started` or `planned`. The state of a run goes in `run.status`. A result also carries `timedOut` when it followed an operation, and `target` and `next` where they apply.
-- A check command returns `{ "checks": [...] }`, each check with `name`, `status` (`passed`, `failed`, `skipped` or `warning`) and an optional `message` and `remediation`. Its exit code stays the result: 1 when a check failed.
+- A check command returns `{ "checks": [...] }`, each check with `name`, `status` (`passed`, `failed`, `skipped` or `warning`) and an optional `message`, `remediation` and `next`, the commands that fix what the check found, each with its `label` and its `command` as argv. Its exit code stays the result: 1 when a check failed.
 - Without `--json`, a command never prints JSON. It prints the human view of its result (section 7).
 
 ## 2. Exit codes and errors
@@ -39,7 +39,7 @@ When a rule changes, change it here, not in a copy. This package implements the 
 - Prompts only fill a missing required input (such as the instance) or confirm a destructive step (deleting or detaching something). `-y, --yes` accepts confirmations only, never missing input or browser authorization.
 - A confirmation names the action, its target and its effects, and adds `This cannot be undone.` when the step is irreversible. It defaults to No. A severe step may ask the user to type the target's name instead.
 - No and Ctrl-C end the same way: exit 130, `Canceled. Nothing was changed.` on stderr, no JSON document.
-- No terminal and a missing input: exit 2, `missing-input`, naming every missing flag in one error (`details.missing`), before any write or install. The `next` command shows the flags to add.
+- No terminal and a missing input: exit 2, `missing-input`, naming every missing flag in one error (`details.missing`), before any write or install. The `next` command shows the flags to add. A flag that takes several values counts as given once it has one.
 - No terminal and no `-y` on a destructive step: exit 2, `confirmation-required`. The error names the action and the target, its `next` commands go on their own lines (a command that approves what was reviewed, such as `--plan <id>`, first, then `--dry-run` where the command has it, then `--yes`), and the JSON `details` carry `action`, `target`, `effects` and the command's own data, such as the `planId`.
 - A destructive command with no terminal needs its target in argv. It never acts on a saved default.
 - Prompts use `@clack/prompts`: `autocomplete` for selectors (it filters as you type), `confirm` for confirmations, `text` for typed input.
@@ -80,7 +80,7 @@ When a rule changes, change it here, not in a copy. This package implements the 
 
 - Results go to stdout as plain text: a table, detail rows, a bare id or a body as the service sent it. On a terminal a table has a header and aligned columns; elsewhere it has no header and tab-separated, unpadded, untruncated columns. A mutation prints a receipt on a terminal and only the new resource's id elsewhere.
 - Messages, prompts and progress go to stderr through clack. Nothing else writes to stdout or stderr: no `console.*`, no oclif `this.log` or `this.warn`, no consola. Core's renderers and its follow progress are the only direct writers.
-- Slow work before a result, such as service calls that a report waits for, shows a spinner on stderr that names its phase, only where a prompt could run, and clears it before the result. A list inside a message, or inside a check's message, has one item per indented line, with no bullets or tree glyphs.
+- Slow work before a result, such as service calls that a report waits for, shows a spinner on stderr that names its phase, only where a prompt could run, and clears it before the result. A list inside a message, or inside a check's message, has one item per indented line, with no bullets or tree glyphs. A check prints its message and remediation indented under its name, every line of them, then its `next` commands under their labels as an error does.
 - Prose wraps between words at the terminal width, 80 columns when it is unknown or below 20. A URL, path, id, command or JSON block is never broken.
 - In a message, backticks mark a command. A command on its own line shows in the command color without its backticks; ids, versions and URLs stay in the normal color. Text a service returned is cleaned of escape, control and bidi characters before it prints.
 - Colors come from core's tokens (`command`, `success`, `warning`, `error`, `muted`), which users can change under `commerce` in aio's `theme.json`. Color never carries meaning alone. There is no color off a terminal, with `NO_COLOR`, or with `AIO_DISABLE_THEME`; `FORCE_COLOR` forces it. Help stays plain text.
