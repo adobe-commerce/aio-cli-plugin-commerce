@@ -10,8 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
+import { CommandError } from "@adobe/aio-cli-lib-commerce/errors";
 import config from "@adobe/aio-lib-core-config";
-import { CommandError } from "@aio-cli-plugin-commerce/core/errors";
 import {
   literal,
   nonEmpty,

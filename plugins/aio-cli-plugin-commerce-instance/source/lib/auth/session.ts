@@ -10,14 +10,14 @@
  * governing permissions and limitations under the License.
  */
 
-import config from "@adobe/aio-lib-core-config";
-import { getCliEnv } from "@adobe/aio-lib-env";
 import {
   createTokenReader,
   readContextName,
-} from "@aio-cli-plugin-commerce/core/auth";
-import { CommandError, EXIT_CODES } from "@aio-cli-plugin-commerce/core/errors";
-import type { PromptContext } from "@aio-cli-plugin-commerce/core/prompts";
+} from "@adobe/aio-cli-lib-commerce/auth";
+import { CommandError, EXIT_CODES } from "@adobe/aio-cli-lib-commerce/errors";
+import type { PromptContext } from "@adobe/aio-cli-lib-commerce/prompts";
+import config from "@adobe/aio-lib-core-config";
+import { getCliEnv } from "@adobe/aio-lib-env";
 import {
   nonEmpty,
   object,

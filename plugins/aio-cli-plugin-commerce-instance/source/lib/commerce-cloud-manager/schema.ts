@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { jsonSchema } from "@aio-cli-plugin-commerce/core/json";
+import { jsonSchema } from "@adobe/aio-cli-lib-commerce/json";
 import {
   array,
   boolean,

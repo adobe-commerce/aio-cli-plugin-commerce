@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { silentLog } from "@aio-cli-plugin-commerce/core/output/log";
+import { silentLog } from "@adobe/aio-cli-lib-commerce/output/log";
 
 import { createSession } from "#lib/auth/session";
 

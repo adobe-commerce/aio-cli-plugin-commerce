@@ -10,8 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
+import { CommandError, EXIT_CODES } from "@adobe/aio-cli-lib-commerce/errors";
 import { getCliEnv } from "@adobe/aio-lib-env";
-import { CommandError, EXIT_CODES } from "@aio-cli-plugin-commerce/core/errors";
 
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
 import { normalizeBaseUrl } from "#lib/instance/context/url";

@@ -14,7 +14,7 @@ import {
   DEFAULT_FOLLOW_TIMEOUT_MS,
   dryRunFlag,
   followFlags,
-} from "@aio-cli-plugin-commerce/core/flags";
+} from "@adobe/aio-cli-lib-commerce/flags";
 import { Flags } from "@oclif/core";
 
 import { creationInput } from "#commands/create/input";

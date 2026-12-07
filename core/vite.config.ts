@@ -13,6 +13,16 @@
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
+  pack: {
+    dts: true,
+    // One module per source file, so each subpath export maps to one file in dist.
+    entry: ["./source/**/*.ts", "!./source/**/*.d.ts"],
+    failOnWarn: "ci-only",
+    format: "esm",
+    outDir: "./dist",
+    platform: "node",
+    unbundle: true,
+  },
   test: {
     dir: "./test",
   },

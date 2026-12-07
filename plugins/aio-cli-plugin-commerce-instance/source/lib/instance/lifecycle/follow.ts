@@ -10,8 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
-import { isLiveTerminal } from "@aio-cli-plugin-commerce/core/output/streams";
-import type { Output } from "@aio-cli-plugin-commerce/core/output/streams";
+import { isLiveTerminal } from "@adobe/aio-cli-lib-commerce/output/streams";
+import type { Output } from "@adobe/aio-cli-lib-commerce/output/streams";
 import { spinner } from "@clack/prompts";
 
 import type { CommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";

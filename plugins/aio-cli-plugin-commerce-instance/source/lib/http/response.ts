@@ -10,9 +10,9 @@
  * governing permissions and limitations under the License.
  */
 
-import { jsonSchema } from "@aio-cli-plugin-commerce/core/json";
-import type { Json } from "@aio-cli-plugin-commerce/core/json";
-import { MASK } from "@aio-cli-plugin-commerce/core/mask";
+import { jsonSchema } from "@adobe/aio-cli-lib-commerce/json";
+import type { Json } from "@adobe/aio-cli-lib-commerce/json";
+import { MASK } from "@adobe/aio-cli-lib-commerce/mask";
 import * as v from "valibot";
 
 const arraySchema = v.array(jsonSchema);

@@ -1,10 +1,24 @@
 {
-  "name": "@aio-cli-plugin-commerce/core",
+  "name": "@adobe/aio-cli-lib-commerce",
   "version": "0.0.0",
-  "private": true,
   "description": "The base of every aio commerce plugin: the CLI conventions as code",
+  "keywords": [
+    "adobe-commerce",
+    "adobe-io",
+    "aio",
+    "oclif"
+  ],
   "license": "Apache-2.0",
   "author": "Adobe Inc.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/adobe-commerce/aio-cli-plugin-commerce.git",
+    "directory": "core"
+  },
+  "files": [
+    "CONVENTIONS.md",
+    "dist"
+  ],
   "type": "module",
   "imports": {
     "#*": "./source/*.ts",
@@ -13,28 +27,36 @@
   "exports": {
     "./*": "./source/*.ts"
   },
+  "publishConfig": {
+    "exports": {
+      "./*": {
+        "types": "./dist/*.d.mts",
+        "default": "./dist/*.mjs"
+      }
+    },
+    "access": "public"
+  },
   "scripts": {
+    "build": "vp pack",
+    "publint": "publint --pack pnpm",
     "test": "vp test run"
+  },
+  "dependencies": {
+    "@adobe/aio-lib-ims": "catalog:",
+    "@clack/prompts": "catalog:",
+    "@oclif/core": "catalog:",
+    "fast-wrap-ansi": "catalog:",
+    "tslog": "catalog:",
+    "valibot": "catalog:"
   },
   "devDependencies": {
     "@adobe/aio-lib-core-config": "catalog:",
-    "@adobe/aio-lib-ims": "catalog:",
     "@aio-cli-plugin-commerce/config-typescript": "workspace:*",
-    "@clack/prompts": "catalog:",
-    "@oclif/core": "catalog:",
     "@types/node": "catalog:",
-    "fast-wrap-ansi": "catalog:",
-    "tslog": "catalog:",
-    "valibot": "catalog:",
+    "publint": "^0.3.25",
     "vite-plus": "catalog:"
   },
-  "peerDependencies": {
-    "@adobe/aio-lib-core-config": "^5.0.1",
-    "@adobe/aio-lib-ims": "^8.1.2",
-    "@clack/prompts": "^1.9.0",
-    "@oclif/core": "^4.14.0",
-    "fast-wrap-ansi": "^0.2.2",
-    "tslog": "^5.5.0",
-    "valibot": "^1.5.0"
+  "engines": {
+    "node": "^22.23.4 || ^24.22.1 || ^26.12.1"
   }
 }

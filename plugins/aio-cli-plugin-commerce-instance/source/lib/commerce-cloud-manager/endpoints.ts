@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommandError } from "@aio-cli-plugin-commerce/core/errors";
+import { CommandError } from "@adobe/aio-cli-lib-commerce/errors";
 import type { Options } from "ky";
 
 import type { CommerceCloudManagerHttpClient } from "#lib/commerce-cloud-manager/http-client";

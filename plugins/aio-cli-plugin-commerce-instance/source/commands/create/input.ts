@@ -10,12 +10,12 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommandError, EXIT_CODES } from "@aio-cli-plugin-commerce/core/errors";
+import { CommandError, EXIT_CODES } from "@adobe/aio-cli-lib-commerce/errors";
 import {
   answerOrExit,
   requireInput,
-} from "@aio-cli-plugin-commerce/core/prompts";
-import type { PromptContext } from "@aio-cli-plugin-commerce/core/prompts";
+} from "@adobe/aio-cli-lib-commerce/prompts";
+import type { PromptContext } from "@adobe/aio-cli-lib-commerce/prompts";
 import { autocomplete, text } from "@clack/prompts";
 import { picklist, safeParse } from "valibot";
 

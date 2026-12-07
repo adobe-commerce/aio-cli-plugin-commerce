@@ -88,25 +88,16 @@ importers:
         version: 1.0.14
 
   core:
-    devDependencies:
-      '@adobe/aio-lib-core-config':
-        specifier: 'catalog:'
-        version: 5.0.1
+    dependencies:
       '@adobe/aio-lib-ims':
         specifier: 'catalog:'
         version: 8.1.2
-      '@aio-cli-plugin-commerce/config-typescript':
-        specifier: workspace:*
-        version: link:../configs/typescript
       '@clack/prompts':
         specifier: 'catalog:'
         version: 1.9.0
       '@oclif/core':
         specifier: 'catalog:'
         version: 4.14.0
-      '@types/node':
-        specifier: 'catalog:'
-        version: 24.19.4
       fast-wrap-ansi:
         specifier: 'catalog:'
         version: 0.2.2
@@ -116,6 +107,19 @@ importers:
       valibot:
         specifier: 'catalog:'
         version: 1.5.0(typescript@7.0.2)
+    devDependencies:
+      '@adobe/aio-lib-core-config':
+        specifier: 'catalog:'
+        version: 5.0.1
+      '@aio-cli-plugin-commerce/config-typescript':
+        specifier: workspace:*
+        version: link:../configs/typescript
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.19.4
+      publint:
+        specifier: ^0.3.25
+        version: 0.3.25
       vite-plus:
         specifier: 'catalog:'
         version: 1.8.0(@types/node@24.19.4)(@vitest/ui@5.1.1)(jiti@2.7.0)(jsdom@25.0.1)(msw@2.15.0(@types/node@24.19.4)(typescript@7.0.2))(oxlint-tsgolint@7.0.2008)(publint@0.3.25)(typescript@7.0.2)(yaml@2.9.1)
@@ -141,6 +145,9 @@ importers:
 
   plugins/aio-cli-plugin-commerce-instance:
     dependencies:
+      '@adobe/aio-cli-lib-commerce':
+        specifier: workspace:^
+        version: link:../../core
       '@adobe/aio-commerce-lib-api':
         specifier: 1.5.2-alpha-20261204152333
         version: 1.5.2-alpha-20261204152333(typescript@7.0.2)
@@ -153,27 +160,18 @@ importers:
       '@adobe/aio-lib-env':
         specifier: 'catalog:'
         version: 3.0.1
-      '@adobe/aio-lib-ims':
-        specifier: 'catalog:'
-        version: 8.1.2
       '@clack/prompts':
         specifier: 'catalog:'
         version: 1.9.0
       '@oclif/core':
         specifier: 'catalog:'
         version: 4.14.0
-      fast-wrap-ansi:
-        specifier: 'catalog:'
-        version: 0.2.2
       ky:
         specifier: ^2.2.0
         version: 2.2.0
       open:
         specifier: ^11.0.4
         version: 11.0.4
-      tslog:
-        specifier: 'catalog:'
-        version: 5.5.0
       valibot:
         specifier: 'catalog:'
         version: 1.5.0(typescript@7.0.2)
@@ -181,9 +179,6 @@ importers:
       '@aio-cli-plugin-commerce/config-typescript':
         specifier: workspace:*
         version: link:../../configs/typescript
-      '@aio-cli-plugin-commerce/core':
-        specifier: workspace:*
-        version: link:../../core
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.4

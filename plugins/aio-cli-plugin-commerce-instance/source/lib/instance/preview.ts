@@ -17,7 +17,7 @@ import type {
   Preview,
   PreviewChange,
   PreviewTarget,
-} from "@aio-cli-plugin-commerce/core/preview";
+} from "@adobe/aio-cli-lib-commerce/preview";
 
 import type { CreateInput, Tenant } from "#lib/commerce-cloud-manager/types";
 

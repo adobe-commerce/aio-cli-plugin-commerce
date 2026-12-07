@@ -12,9 +12,9 @@
 
 import { readFile } from "node:fs/promises";
 
+import { CommandError, EXIT_CODES } from "@adobe/aio-cli-lib-commerce/errors";
 import { AdobeCommerceHttpClient } from "@adobe/aio-commerce-lib-api";
 import { getForwardedImsAuthProvider } from "@adobe/aio-commerce-lib-auth";
-import { CommandError, EXIT_CODES } from "@aio-cli-plugin-commerce/core/errors";
 import ky from "ky";
 import * as v from "valibot";
 

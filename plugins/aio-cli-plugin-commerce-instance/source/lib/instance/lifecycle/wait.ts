@@ -12,7 +12,7 @@
 
 import timers from "node:timers/promises";
 
-import { CommandError, EXIT_CODES } from "@aio-cli-plugin-commerce/core/errors";
+import { CommandError, EXIT_CODES } from "@adobe/aio-cli-lib-commerce/errors";
 
 import type { CommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import type { Tenant } from "#lib/commerce-cloud-manager/types";

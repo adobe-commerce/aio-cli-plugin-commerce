@@ -10,18 +10,18 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommandError } from "@aio-cli-plugin-commerce/core/errors";
+import { CommandError } from "@adobe/aio-cli-lib-commerce/errors";
 import {
   DEFAULT_FOLLOW_TIMEOUT_MS,
   dryRunFlag,
   followFlags,
   yesFlag,
-} from "@aio-cli-plugin-commerce/core/flags";
+} from "@adobe/aio-cli-lib-commerce/flags";
 import {
   answerOrExit,
   requireConfirmation,
-} from "@aio-cli-plugin-commerce/core/prompts";
-import type { PromptContext } from "@aio-cli-plugin-commerce/core/prompts";
+} from "@adobe/aio-cli-lib-commerce/prompts";
+import type { PromptContext } from "@adobe/aio-cli-lib-commerce/prompts";
 import { confirm } from "@clack/prompts";
 
 import { getOrgId } from "#lib/auth/session";

@@ -10,8 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommerceCommand } from "@aio-cli-plugin-commerce/core/command";
-import { renderPreview } from "@aio-cli-plugin-commerce/core/preview";
+import { CommerceCommand } from "@adobe/aio-cli-lib-commerce/command";
+import { renderPreview } from "@adobe/aio-cli-lib-commerce/preview";
 import { Flags } from "@oclif/core";
 import type { Command } from "@oclif/core";
 
