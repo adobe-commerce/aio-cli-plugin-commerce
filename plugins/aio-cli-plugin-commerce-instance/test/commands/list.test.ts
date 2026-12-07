@@ -36,14 +36,18 @@ const scenarios: Scenario[] = [
     },
   },
   {
-    name: "listing marks the saved instance",
+    name: "listing marks the saved instance and shows its aliases",
     steps: [
-      { command: "use", args: [tenant.serviceURLs.rest] },
+      { command: "use", args: [tenant.serviceURLs.rest, "--alias", "prod"] },
       { command: "list", args: [] },
     ],
     expected: {
       code: 0,
-      output: { instances: [{ tenantId: tenant.tenantId, selected: true }] },
+      output: {
+        instances: [
+          { tenantId: tenant.tenantId, selected: true, aliases: ["prod"] },
+        ],
+      },
     },
   },
 ];

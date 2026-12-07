@@ -22,6 +22,7 @@ import {
   stateWord,
 } from "#lib/commerce-cloud-manager/words";
 import { InstanceCommand } from "#lib/instance/command";
+import { readAliases } from "#lib/instance/context/aliases";
 import { readSavedInstance } from "#lib/instance/context/store";
 import { tenantBaseUrl } from "#lib/instance/context/url";
 import { nextStep } from "#lib/instance/next";
@@ -58,6 +59,7 @@ export default class List extends InstanceCommand<typeof List> {
     const { flags, output } = this;
     const orgId = getOrgId();
     const saved = readSavedInstance(process.cwd());
+    const aliases = [...readAliases()];
 
     const { tenants } = await createCommerceCloudManagerClient({
       auth: this.session,
@@ -75,18 +77,22 @@ export default class List extends InstanceCommand<typeof List> {
         return {
           ...tenant,
           baseUrl,
+          aliases: aliases.flatMap(([name, aliased]) =>
+            aliased === baseUrl ? [name] : []
+          ),
           selected: saved?.orgId === orgId && saved.baseUrl === baseUrl,
         };
       })
       .toSorted((a, b) => a.name.localeCompare(b.name));
 
     output.table(
-      ["NAME", "STATE", "PRODUCT", "BASE URL", "SELECTED"],
+      ["NAME", "STATE", "PRODUCT", "BASE URL", "ALIASES", "SELECTED"],
       instances.map((instance) => [
         instance.name,
         stateWord(instance.state),
         productWord(instance.product),
         instance.baseUrl ?? "",
+        instance.aliases.join(","),
         instance.selected ? "yes" : "no",
       ])
     );

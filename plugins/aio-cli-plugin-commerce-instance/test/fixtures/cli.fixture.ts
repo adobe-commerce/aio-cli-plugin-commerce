@@ -20,6 +20,7 @@ import { flush } from "@oclif/core/flush";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 
+import Alias from "#commands/alias/index";
 import Create from "#commands/create/index";
 import Delete from "#commands/delete/index";
 import Doctor from "#commands/doctor/index";
@@ -146,6 +147,7 @@ if (requestLog !== undefined) {
 server.listen({ onUnhandledRequest: "error" });
 
 const commands = new Map<string, Command.Class>([
+  ["alias", Alias],
   ["create", Create],
   ["delete", Delete],
   ["doctor", Doctor],

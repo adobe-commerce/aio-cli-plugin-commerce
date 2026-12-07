@@ -43,6 +43,8 @@ An invalid, inaccessible, deleted, or organization-mismatched default fails rath
 
 `<instance>` is a base URL or an alias saved on this computer. Anything else, such as a tenant ID or a name, fails with `invalid-instance`, exit code 2. REST resource URLs and GraphQL endpoint URLs are not base URLs. A SaaS base URL is the host followed by exactly one path segment, the tenant id. A SaaS URL with another host shape fails with `invalid-saas-host`, and one without a single tenant id segment fails with `invalid-saas-tenant`, both with exit code 2. Use the root reported by `list`, preserving its tenant/path prefix. HTTPS is required except for HTTP loopback development. Credentials, query strings, and fragments are prohibited in base URLs; trailing slashes are normalized.
 
+An alias names an instance on this computer. `alias <instance> <name>` saves one without selecting the instance, `use <instance> --alias <name>` saves one with the selection, and `alias <name> --remove` removes one. Aliases live in aio's global configuration, never in a project's `.aio`, and `list` shows the aliases of each instance.
+
 `where` is entirely local: it does not authenticate, prompt, connect, or write. It reports the stored organization, selected organization, relationship status, and locally derived endpoints. These endpoints are not remotely verified.
 
 ## Commands
@@ -54,7 +56,8 @@ Every instance command documented here accepts `--json`. Existing-instance comma
 | `instance list` / `instance ls` | Current-org CCM instances; `--product`, `--state`. Pending resources remain visible even without URLs. |
 | `instance get` | Details for the authorized CCM instance matching the selected URL; `--follow`, `--timeout`. |
 | `instance metadata` | Available creation regions, products, environment types, and data packs. |
-| `instance use` | Save an explicit URL or interactively select an accessible CCM instance; `--dry-run`. |
+| `instance use` | Save an explicit instance or interactively select an accessible CCM instance; `--alias`, `--dry-run`. |
+| `instance alias` | Name an instance with an alias on this computer, or remove one with `--remove`; `--dry-run`. |
 | `instance where` | Inspect the stored selection and its organization relationship without connecting. |
 | `instance open` | Open supported Commerce Admin in Experience Cloud; `--json` returns its destination without opening a browser. |
 | `instance create` | Create one standalone SaaS instance; options below. |

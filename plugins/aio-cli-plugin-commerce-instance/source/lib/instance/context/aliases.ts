@@ -77,3 +77,51 @@ export const selectorUrl = (selector: string) => {
 
   return baseUrl;
 };
+
+/**
+ * Whether `name` can be an alias: letters, digits, dots, hyphens and underscores, so an alias never
+ * reads as a URL.
+ */
+export const isAliasName = (name: string) => /^[\w.-]+$/u.test(name);
+
+/**
+ * Saves `name` as an alias of the instance at `baseUrl` in aio's global config, in place of the
+ * instance it named before.
+ *
+ * @returns Whether it changed, and the base URL the alias named before, if any.
+ */
+export const saveAlias = (name: string, baseUrl: string) => {
+  const aliases = readAliases();
+  const previous = aliases.get(name) ?? null;
+
+  if (previous === baseUrl) {
+    return { outcome: "unchanged" as const, previous };
+  }
+
+  aliases.set(name, baseUrl);
+
+  config.set(ALIASES_KEY, Object.fromEntries(aliases), false);
+
+  return {
+    outcome: previous === null ? ("created" as const) : ("updated" as const),
+    previous,
+  };
+};
+
+/**
+ * Removes the alias `name` from aio's global config.
+ *
+ * @returns Whether it changed, and the base URL the alias named, if it existed.
+ */
+export const removeAlias = (name: string) => {
+  const aliases = readAliases();
+  const baseUrl = aliases.get(name) ?? null;
+
+  if (!aliases.delete(name)) {
+    return { outcome: "unchanged" as const, baseUrl };
+  }
+
+  config.set(ALIASES_KEY, Object.fromEntries(aliases), false);
+
+  return { outcome: "removed" as const, baseUrl };
+};

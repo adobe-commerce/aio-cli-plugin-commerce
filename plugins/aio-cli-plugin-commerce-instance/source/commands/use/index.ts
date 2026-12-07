@@ -11,8 +11,10 @@
  */
 
 import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
+import { Flags } from "@oclif/core";
 
 import { InstanceCommand, instanceArgs } from "#lib/instance/command";
+import { isAliasName, saveAlias } from "#lib/instance/context/aliases";
 import { askInstance, selectInstance } from "#lib/instance/context/resolve";
 import { setInstance } from "#lib/instance/context/store";
 import { nextStep } from "#lib/instance/next";
@@ -28,16 +30,24 @@ export default class Use extends InstanceCommand<typeof Use> {
   static override examples = [
     "<%= config.bin %> <%= command.id %>",
     "<%= config.bin %> <%= command.id %> <INSTANCE>",
-    "<%= config.bin %> <%= command.id %> <BASE_URL> --dry-run",
+    "<%= config.bin %> <%= command.id %> <INSTANCE> --alias <NAME>",
   ];
   static override args = instanceArgs;
   static override flags = {
     ...commerceFlags.json,
     ...commerceFlags.dryRun,
+    alias: Flags.string({
+      description:
+        "Also save this alias for the instance, as aio commerce instance alias does.",
+    }),
   };
 
   override async run() {
     const { args, flags, input, output } = this;
+
+    if (flags.alias !== undefined && !isAliasName(flags.alias)) {
+      input.require({}, [{ input: "alias", value: flags.alias }]);
+    }
 
     const target =
       args.instance === undefined
@@ -53,16 +63,31 @@ export default class Use extends InstanceCommand<typeof Use> {
             resource: "commerce.instance",
             summary: `Would save ${target.baseUrl} as the default instance.`,
           },
+          ...(flags.alias === undefined
+            ? []
+            : [
+                {
+                  action: "alias",
+                  resource: "commerce.aliases",
+                  id: flags.alias,
+                  summary: `Would save ${flags.alias} as an alias of ${target.baseUrl}.`,
+                },
+              ]),
         ],
       });
     }
 
     const { outcome, instance, previous } = setInstance(target.baseUrl);
 
+    if (flags.alias !== undefined) {
+      saveAlias(flags.alias, instance.baseUrl);
+    }
+
     output.receipt(instance.baseUrl, [
       ["Selected", target.tenant?.name ?? instance.baseUrl],
       ["Base URL", instance.baseUrl],
       ["Type", instance.type],
+      ...(flags.alias === undefined ? [] : [["Alias", flags.alias] as const]),
       ["Organization", instance.orgId],
       [
         "Previous",

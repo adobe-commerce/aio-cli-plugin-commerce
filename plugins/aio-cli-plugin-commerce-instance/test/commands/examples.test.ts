@@ -13,6 +13,7 @@
 import { Parser } from "@oclif/core";
 import { describe, expect, it } from "vite-plus/test";
 
+import Alias from "#commands/alias/index";
 import Create from "#commands/create/index";
 import Delete from "#commands/delete/index";
 import Doctor from "#commands/doctor/index";
@@ -24,6 +25,7 @@ import Use from "#commands/use/index";
 import Where from "#commands/where/index";
 
 const commands = [
+  Alias,
   Create,
   Delete,
   Doctor,

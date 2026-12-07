@@ -18,7 +18,7 @@ import { parseInstanceUrl } from "#lib/instance/context/url";
 
 /** The org and instance a change acts on. */
 interface Target {
-  orgId: string;
+  orgId?: string;
   baseUrl?: string;
   tenant?: Tenant;
   name?: string;
@@ -40,7 +40,7 @@ const globalConfigFile = () =>
  * @param local - Whether the change only writes aio's config file.
  */
 export const previewTarget = (target: Target, local = false) => ({
-  org: target.orgId,
+  org: target.orgId ?? null,
   instance: {
     id: target.tenant?.tenantId ?? null,
     name: target.tenant?.name ?? target.name ?? null,
