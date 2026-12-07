@@ -55,7 +55,7 @@ Every instance command documented here accepts `--json`. Existing-instance comma
 | --- | --- |
 | `instance list` / `instance ls` | Current-org CCM instances; `--product`, `--state`. Pending resources remain visible even without URLs. |
 | `instance info` | Every fact about one SaaS instance: its CCM record, environment, region, URLs, aliases and selection; `--follow`, `--timeout`. |
-| `instance create options` | The regions and data packs the organization can create instances in, with the products and environments each offers. |
+| `instance create options` | Each region, product and environment the organization can create instances with, the cloud providers and data packs it offers, and the credits left when Commerce Cloud Manager reports them. |
 | `instance use` | Save an explicit instance or interactively select an accessible CCM instance; `--alias`, `--dry-run`. |
 | `instance alias` | Name an instance with an alias on this computer, or remove one with `--remove`; `--dry-run`. |
 | `instance where` | Inspect the stored selection and its organization relationship without connecting. |
@@ -76,7 +76,7 @@ aio commerce instance create --name optimizer --product aco --environment sandbo
 aio commerce instance delete https://na1.api.commerce.adobe.com/NF6nRGbRhapozwbctLKHVm --yes --follow --json
 ```
 
-Creation supports `--name`, `--product`, `-e, --environment sandbox|production` (alias `--env`), `--region`, `--data-pack`, `--description`, `--follow`, `--timeout`, and `--dry-run`. The default product is `accs`, Adobe Commerce as a Cloud Service; `aco`, Adobe Commerce Optimizer, is also supported. Product, environment, region and data pack compatibility is validated against what `create options` shows. Missing name, environment, or region can be prompted only under the interaction conditions above; all must be supplied otherwise. `-y` accepts a confirmation, never missing input.
+Creation supports `--name`, `--product`, `-e, --environment sandbox|production` (alias `--env`), `--region`, `--cloud-provider aws|azure` (`aws` by default), `--data-pack`, `--description`, `--follow`, `--timeout`, and `--dry-run`. The default product is `accs`, Adobe Commerce as a Cloud Service; `aco`, Adobe Commerce Optimizer, is also supported. Product, environment, region, cloud provider and data pack compatibility is validated against what `create options` shows. Missing name, environment, or region can be prompted only under the interaction conditions above; all must be supplied otherwise. `-y` accepts a confirmation, never missing input.
 
 Deletion asks to confirm the instance's name and base URL, No by default; a No exits 130 and changes nothing. Automation must pass `--yes`; it bypasses confirmation, not authorization or protection rules. Project-owned instances cannot be deleted with this standalone command.
 
@@ -86,7 +86,7 @@ A timeout stops observation, not the server operation. It returns the latest ins
 
 Following redraws the current state and last-check time on a terminal. Without a terminal, it prints state changes and a heartbeat after 30 quiet seconds. Progress goes to stderr; under `--json` there is none, and stdout holds only the final document. Each poll read retries a network error and HTTP 429, 500, 502, 503 or 504 for about 30 seconds, following `Retry-After` up to 7 seconds per wait; other failures stop immediately. No mutation is retried. Ctrl-C while following exits 130 and names the tenant ID and the command that continues on stderr; at a prompt, it exits 130 without an error.
 
-Creation never changes the saved default. Deleting the saved instance clears its selection: the global one, or the binding in the current folder's `.aio` when the instance came from there. Pending instances without a base URL can be observed through `list`; IDs are reported but are not selectors.
+Creation never changes the saved default. Deleting the saved instance clears its selection: the global one, or the binding in the current folder's `.aio` when the instance came from there. A pending instance has its base URL from its creation, so it can be named, selected and aliased; IDs are reported but are not selectors.
 
 ### Products, PaaS, and diagnostics
 
