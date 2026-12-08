@@ -142,23 +142,15 @@ export default class Delete extends InstanceCommand<typeof Delete> {
 
       clearInstance(saved.source);
 
-      if (saved.source === "local") {
-        output.log.info(
-          `${instance.name} was the instance .aio selected, so .aio no longer selects it.`
-        );
-        output.next({
-          label: "To bind the app project to another instance, run",
-          command: ["aio", "commerce", "app", "associate"],
-        });
-      } else {
-        output.log.info(
-          `${instance.name} was the selected instance, so the selection is cleared.`
-        );
-        output.next({
-          label: "To select another instance, run",
-          command: ["aio", "commerce", "instance", "use", "<instance>"],
-        });
-      }
+      output.log.info(
+        saved.source === "local"
+          ? `${instance.name} was the instance .aio selected, so .aio no longer selects it.`
+          : `${instance.name} was the selected instance, so the selection is cleared.`
+      );
+      output.next({
+        label: "To select another instance, run",
+        command: ["aio", "commerce", "instance", "use", "<instance>"],
+      });
     }
 
     if (!flags.follow) {
