@@ -18,6 +18,7 @@ import { Crash } from "#test/fixtures/commands/crash";
 import { Echo } from "#test/fixtures/commands/echo";
 import { Fail } from "#test/fixtures/commands/fail";
 import { Greet } from "#test/fixtures/commands/greet";
+import { Request } from "#test/fixtures/commands/request";
 import { Stop } from "#test/fixtures/commands/stop";
 
 const runCommand = createCommandRunner({
@@ -66,6 +67,18 @@ describe("the base command", () => {
 
     expect(run.json).toMatchObject({ timeoutMs: 90_000 });
   });
+
+  it.each([
+    [[], 15_000],
+    [["--timeout=2m"], 120_000],
+  ])(
+    "parses a request's --timeout %j as a duration without --follow",
+    async (argv, timeoutMs) => {
+      const run = await runCommand(Request, [...argv, "--json"]);
+
+      expect(run.json).toStrictEqual({ timeoutMs });
+    }
+  );
 
   it.each([
     [["--json"]],

@@ -86,6 +86,19 @@ export const commerceFlags = {
     }),
     timeout: timeout([]),
   },
+  /**
+   * `--timeout` for a command that waits for one answer instead of following an operation, such
+   * as a single request: how long it waits, as a duration. It needs no `--follow`.
+   * @param defaultMs - How long it waits without the flag, in milliseconds.
+   */
+  requestTimeout: (defaultMs: number) => ({
+    timeout: Flags.custom<number>({
+      default: defaultMs,
+      description: `How long to wait for an answer, such as 30s or 2m (default: ${defaultMs / 1000}s).`,
+      helpValue: "<duration>",
+      parse: parseDuration,
+    })(),
+  }),
   /** `--dry-run`. */
   dryRun: {
     "dry-run": Flags.boolean({
