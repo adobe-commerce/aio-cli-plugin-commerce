@@ -23,6 +23,34 @@ export interface Instance {
   orgId: string;
 }
 
+/**
+ * The rows that name the instance a command acts on, for the command's context: its name when it
+ * has one, its base URL as a link, and how the command came to act on it.
+ *
+ * @param instance - The instance's name, its base URL, and the source as people read it, such as
+ * "saved default".
+ *
+ * @example
+ * output.context(instanceContext({ baseUrl, source: "saved default" }));
+ */
+export const instanceContext = ({
+  name,
+  baseUrl,
+  source,
+}: {
+  name?: string;
+  baseUrl: string;
+  source: string;
+}) => {
+  const rows: Row[] = [
+    ...(name === undefined ? [] : [["Instance", name] as const]),
+    ["Base URL", { text: baseUrl, href: baseUrl }],
+    ["Source", source],
+  ];
+
+  return rows;
+};
+
 /** What a `--dry-run` acts on. A command that only changes local files sets `file` too. */
 interface PreviewTarget {
   /** The organization, or `null` for a change that acts on none, such as one to local files only. */

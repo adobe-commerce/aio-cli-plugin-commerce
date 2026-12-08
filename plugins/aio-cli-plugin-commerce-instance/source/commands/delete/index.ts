@@ -15,6 +15,7 @@ import {
   commerceFlags,
   readSelectedOrg,
 } from "@adobe/aio-cli-lib-commerce";
+import { instanceContext } from "@adobe/aio-cli-lib-commerce/output";
 
 import { toInstance, toProductName } from "#lib/ccm/words";
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
@@ -26,7 +27,7 @@ import {
   readDeletedTenant,
 } from "#lib/instance/lifecycle/wait";
 import { previewTarget, REMOTE_NOTE } from "#lib/instance/preview";
-import { instanceRows, linkUrl } from "#lib/instance/rows";
+import { instanceRows } from "#lib/instance/rows";
 
 /** Delete one checked managed instance, and clear the selection that names it. */
 export default class Delete extends InstanceCommand<typeof Delete> {
@@ -96,13 +97,15 @@ export default class Delete extends InstanceCommand<typeof Delete> {
     }
 
     output.context([
-      ["Instance", instance.name],
-      ["Base URL", linkUrl(baseUrl)],
+      ...instanceContext({
+        name: instance.name,
+        baseUrl,
+        source: SOURCES[source],
+      }),
       ["Environment", instance.type],
       ["Instance ID", instance.tenantId],
       ["Product", toProductName(instance.product)],
       ["Organization", instance.ownerId],
-      ["Source", SOURCES[source]],
     ]);
 
     await this.confirm({

@@ -11,6 +11,7 @@
  */
 
 import { CommandError, readSelectedOrg } from "@adobe/aio-cli-lib-commerce";
+import { instanceContext } from "@adobe/aio-cli-lib-commerce/output";
 import { autocomplete } from "@clack/prompts";
 
 import { aliasUrl } from "#lib/instance/context/aliases";
@@ -145,9 +146,12 @@ const readSaved = ({ output, diagnostics }: Resolver) => {
       baseUrl: saved.baseUrl,
       source: saved.source,
     });
-    output.context([
-      ["Instance", `${saved.baseUrl} (${SOURCES[saved.source]})`],
-    ]);
+    output.context(
+      instanceContext({
+        baseUrl: saved.baseUrl,
+        source: SOURCES[saved.source],
+      })
+    );
   }
 
   return saved;

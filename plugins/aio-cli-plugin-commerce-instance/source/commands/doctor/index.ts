@@ -11,13 +11,13 @@
  */
 
 import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
+import { instanceContext } from "@adobe/aio-cli-lib-commerce/output";
 import { Flags } from "@oclif/core";
 
 import { CHECKS, runDoctor } from "#commands/doctor/checks";
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import { resolveInstance, SOURCES } from "#lib/instance/context/resolve";
 import { requireReady } from "#lib/instance/lifecycle/wait";
-import { linkUrl } from "#lib/instance/rows";
 
 /** Report bounded, read-only capability checks without repairs or side effects. */
 export default class Doctor extends InstanceCommand<typeof Doctor> {
@@ -60,15 +60,13 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
       requireReady(target.tenant);
     }
 
-    output.context([
-      ...(target.tenant === undefined
-        ? []
-        : [["Instance", target.tenant.name] as const]),
-      ["Base URL", linkUrl(target.baseUrl)],
-      ...(target.source === "local" || target.source === "global"
-        ? [["Source", SOURCES[target.source]] as const]
-        : []),
-    ]);
+    output.context(
+      instanceContext({
+        name: target.tenant?.name,
+        baseUrl: target.baseUrl,
+        source: SOURCES[target.source],
+      })
+    );
 
     const result = await runDoctor(
       { ...target, session: this.session, diagnostics: this.diagnostics },
