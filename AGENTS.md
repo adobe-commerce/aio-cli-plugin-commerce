@@ -8,12 +8,12 @@
 - The root scripts run across the workspace: `pnpm check` (format check, lint and type check of the whole repo, then every package's tests), `pnpm test` and `pnpm build`. `pnpm check` must exit 0 before every commit. Check the exit code, not the test count.
 - `pnpm exec vp fmt <files>` formats; `pnpm exec vp test run <path>` in a package runs some of its tests.
 - `pnpm build` writes each package's build to its `dist/`. `./plugins/aio-cli-plugin-commerce/bin/dev.js commerce ...` runs the CLI from those builds, with core from its source and the app plugin from `node_modules`.
-- `pnpm run pack` writes the tarballs of the four public packages to `.local-testing/`. Each plugin's prepack writes its oclif manifest, and its postpack removes it.
+- `pnpm run pack` writes the tarballs of the public packages to `.local-testing/`. Each plugin's prepack writes its oclif manifest, and its postpack removes it.
 - `aio plugins install` can't install the facade's tarball on its own: npm takes the packages it depends on from the registry, so they must be published there first. Never use `aio plugins link`.
 
 ## Packages
 
-Four packages are published to npm, each with its own version and changelog:
+These packages are published to npm, each with its own version and changelog:
 
 | Folder | Package |
 | --- | --- |
@@ -55,7 +55,7 @@ A pull request that affects users needs a changeset that names each public packa
 
 ## Lint limits (@interfere/landmines)
 
-`vite.config.ts` turns on most `@interfere/landmines` rules. The ones you will hit: at most 500 lines per file, 6 exports per module and 20 files per directory, no test doubles, and strict msw handlers. Split a module or fix the test rather than turning a rule off.
+`vite.config.ts` turns on most `@interfere/landmines` rules and sets their limits. The ones you will hit cap the lines of a file and the files of a directory, ban test doubles and require strict msw handlers. Split a module or fix the test rather than turning a rule off.
 
 Every source file starts with the Adobe Apache 2.0 license header, after the shebang if there is one. `pnpm exec vp lint --fix` adds it to new files with the current year. Keep the year of existing headers.
 
