@@ -10,6 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
+import { text } from "node:stream/consumers";
+
 import { isCancel } from "@clack/prompts";
 
 import { CommandError } from "#errors";
@@ -64,9 +66,24 @@ export type InvalidValue = {
   allowed?: readonly string[];
 };
 
+/** The one line ending {@link createInput}'s `read` drops from the end of stdin. */
+const TRAILING_NEWLINE = /\r?\n$/u;
+
 /** Whether a clack prompt answered, rather than returned the symbol of Ctrl-C. */
 const isAnswer = <T>(answer: T): answer is Exclude<T, symbol> =>
   !isCancel(answer);
+
+/**
+ * Whether a prompt can run: stdin and stderr are terminals, `--json` is off and `CI` is unset.
+ *
+ * @param streams - The command's streams.
+ * @param json - Whether `--json` is on.
+ */
+export const canPrompt = (streams: CommandStreams, json: boolean) =>
+  !json &&
+  streams.stdin.isTTY === true &&
+  streams.stderr.isTTY === true &&
+  (process.env.CI ?? "") === "";
 
 /**
  * Creates the input of a command: prompts that read stdin and draw on stderr, and the error a
@@ -218,6 +235,28 @@ export const createInput = ({
       }
 
       return answer;
+    },
+    /**
+     * Reads stdin to its end, for an input given as `-`, without the one line ending at its end.
+     *
+     * @param input - The name of the flag or positional given as `-`. A flag's name has no dashes.
+     *
+     * @throws {CommandError} `missing-input`, exit 2, when stdin is a terminal, so nothing was piped.
+     */
+    read: async (input: string) => {
+      if (streams.stdin.isTTY === true) {
+        throw new CommandError({
+          code: "missing-input",
+          exit: "usage",
+          message: `Missing ${named(input)}: it is -, which reads it from stdin, and stdin is a terminal.`,
+          hint: "Pipe the value into the command, or give it in place of -.",
+          details: { missing: [input], invalid: [] },
+        });
+      }
+
+      const piped = await text(streams.stdin);
+
+      return piped.replace(TRAILING_NEWLINE, "");
     },
   };
 };

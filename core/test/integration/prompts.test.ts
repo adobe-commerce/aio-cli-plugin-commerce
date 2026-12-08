@@ -15,6 +15,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { Careless } from "#test/fixtures/commands/careless";
 import { Create } from "#test/fixtures/commands/create";
+import { Echo } from "#test/fixtures/commands/echo";
 import { Remove } from "#test/fixtures/commands/remove";
 
 const runCommand = createCommandRunner({
@@ -277,6 +278,33 @@ describe("prompts", () => {
       });
 
       expect(run.exitCode).toBe(130);
+    });
+  });
+
+  describe("read", () => {
+    it.each([
+      ["one line", "value\n", "value"],
+      [
+        "several lines, keeping all but the last line ending",
+        "a\nb\n\n",
+        "a\nb\n",
+      ],
+      ["a Windows line ending", "value\r\n", "value"],
+    ])("reads stdin to its end: %s", async (_case, stdin, value) => {
+      const run = await runCommand(Echo, ["key", "-", "--json"], { stdin });
+
+      expect(run.json).toStrictEqual({ values: [value] });
+    });
+
+    it("fails with missing-input, exit 2, when stdin is a terminal", async () => {
+      const run = await runCommand(Echo, ["key", "-", "--json"], {
+        terminal: true,
+      });
+
+      expect(run.exitCode).toBe(2);
+      expect(run.json).toMatchObject({
+        error: { code: "missing-input", details: { missing: ["value"] } },
+      });
     });
   });
 });

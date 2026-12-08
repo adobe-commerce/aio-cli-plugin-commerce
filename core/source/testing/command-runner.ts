@@ -48,6 +48,8 @@ interface RunOptions {
   stdoutTerminal?: boolean;
   /** Keys typed into stdin, such as `"\r"` to accept a prompt's default. */
   keys?: string;
+  /** Text piped into stdin, which then ends, for a command that reads stdin to its end. */
+  stdin?: string;
   /** The content of aio's `theme.json`. */
   theme?: Config["theme"];
   /** Other plugins oclif lists as installed, by name and version, such as `@adobe/aio-cli`. */
@@ -228,6 +230,10 @@ export const createCommandRunner = ({ root, hooks = {} }: RunnerOptions) => {
 
     if (options.keys !== undefined) {
       stdin.write(options.keys);
+    }
+
+    if (options.stdin !== undefined) {
+      stdin.end(options.stdin);
     }
 
     try {

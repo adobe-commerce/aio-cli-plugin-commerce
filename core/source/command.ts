@@ -22,7 +22,7 @@ import { classifyError, CommandError, EXIT_CODES, silentExit } from "#errors";
 import { DEFAULT_FOLLOW_TIMEOUT_MS } from "#flags";
 import { followOperation } from "#follow";
 import { runPluginHook } from "#hook";
-import { createInput, matchOptions, withoutOptions } from "#input";
+import { canPrompt, createInput, matchOptions, withoutOptions } from "#input";
 import { reportFailure, unexpectedFailure } from "#output/failure";
 import { renderPreview } from "#output/preview";
 import { createOutput } from "#output/print";
@@ -76,6 +76,8 @@ export abstract class CommerceCommand<
   protected flags!: CommandFlags<T>;
   /** Set by `init`. */
   protected args!: CommandArgs<T>;
+  /** Every positional word, the declared args first, for a command with `strict = false`. Set by `init`. */
+  protected positionals!: string[];
   /** Diagnostics on stderr with `--verbose` or `DEBUG`, secrets masked. Set by `init`. */
   protected diagnostics!: Diagnostics;
   /** The plugin's own secret keys, which diagnostics and error details mask too. */
@@ -112,11 +114,7 @@ export abstract class CommerceCommand<
     this.#verbose =
       argv.includes("--verbose") || (process.env.DEBUG ?? "") !== "";
 
-    const interactive =
-      !json &&
-      streams.stdin.isTTY === true &&
-      streams.stderr.isTTY === true &&
-      (process.env.CI ?? "") === "";
+    const interactive = canPrompt(streams, json);
 
     this.#streams = streams;
     this.#paint = createPaint(streams.stderr, this.config);
@@ -163,7 +161,7 @@ export abstract class CommerceCommand<
     let invalid: InvalidValue[] = [];
 
     try {
-      const { args, flags } = await this.parse({
+      const { args, argv, flags } = await this.parse({
         args: this.ctor.args,
         baseFlags: this.ctor.baseFlags,
         enableJsonFlag: this.ctor.enableJsonFlag,
@@ -177,6 +175,7 @@ export abstract class CommerceCommand<
       this.flags = matched.values as CommandFlags<T>;
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- oclif types the args it parsed from `this.ctor` loosely; they are the args of T.
       this.args = args as CommandArgs<T>;
+      this.positionals = argv.map(String);
     } catch (error) {
       // No `cause`: oclif's parse error holds the command and its config, which diagnostics would walk.
       throw new CommandError({

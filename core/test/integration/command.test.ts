@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { CallService } from "#test/fixtures/commands/call-service";
 import { Crash } from "#test/fixtures/commands/crash";
+import { Echo } from "#test/fixtures/commands/echo";
 import { Fail } from "#test/fixtures/commands/fail";
 import { Greet } from "#test/fixtures/commands/greet";
 import { Stop } from "#test/fixtures/commands/stop";
@@ -26,6 +27,12 @@ const runCommand = createCommandRunner({
 describe("the base command", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
+  });
+
+  it("keeps every positional word of a command with strict = false", async () => {
+    const run = await runCommand(Echo, ["key", "a", "b", "--json"]);
+
+    expect(run.json).toStrictEqual({ values: ["a", "b"] });
   });
 
   it("prints only the result under --json, on one line off a terminal, and hands nothing to the launcher", async () => {
