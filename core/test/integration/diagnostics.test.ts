@@ -57,4 +57,22 @@ describe("request diagnostics", () => {
 
     expect(verbose.stderr).not.toContain("request-token");
   });
+
+  it("masks a secret key's value in an error body that isn't JSON", async () => {
+    server.use(
+      http.get(
+        "https://service.example.com/status",
+        () => HttpResponse.text("token=body-token", { status: 401 }),
+        { once: true }
+      )
+    );
+
+    const run = await runCommand(ReadStatus, [
+      "--token=request-token",
+      "--json",
+      "--verbose",
+    ]);
+
+    expect(run.stderr).not.toContain("body-token");
+  });
 });

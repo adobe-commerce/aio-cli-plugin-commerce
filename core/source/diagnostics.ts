@@ -13,7 +13,7 @@
 import { Logger } from "tslog";
 import * as v from "valibot";
 
-import { BEARER_TOKEN, MASK, SECRET_KEYS } from "#output/mask";
+import { BEARER_TOKEN, MASK, SECRET_KEYS, SECRET_PAIR } from "#output/mask";
 
 import type { ILogObj } from "tslog";
 import type { OutputStream } from "#output/print";
@@ -51,7 +51,8 @@ export const createDiagnostics = (options: {
       caseInsensitive: true,
       keys: [...SECRET_KEYS, ...(options.secretKeys ?? [])],
       placeholder: MASK,
-      regex: [BEARER_TOKEN],
+      // Bearer first, or the pair would mask only the word Bearer in `authorization: Bearer <token>`.
+      regex: [BEARER_TOKEN, SECRET_PAIR],
     },
   });
 

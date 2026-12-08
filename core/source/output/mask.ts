@@ -33,6 +33,12 @@ export const SECRET_KEYS = [
 /** A bearer token inside any text, such as a header copied into an error message. */
 export const BEARER_TOKEN = /Bearer\s+[^\s"\\]+/giu;
 
+/** The value of a secret key in any text, as `key=value` or `key: value`, such as in an error body. */
+export const SECRET_PAIR = new RegExp(
+  `(?<=\\b(?:${SECRET_KEYS.join("|")})["']?\\s*[=:]\\s*["']?)[^\\s"'&,;]+`,
+  "giu"
+);
+
 /** What a masked value prints as. */
 export const MASK = "[redacted]";
 
