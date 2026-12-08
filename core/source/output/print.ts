@@ -260,7 +260,7 @@ export const createOutput = ({
      * Shows a spinner on stderr that names the phase of slow work, and clears it when the work
      * ends. The work gets a function that renames the phase.
      */
-    spinner: createSpinner(stderr, interactive),
+    spinner: createSpinner(stderr, interactive, separate),
   };
 };
 

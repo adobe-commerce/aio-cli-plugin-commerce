@@ -29,9 +29,10 @@ const interrupted = () => {
  *
  * @param stderr - The stream it draws on.
  * @param interactive - Whether a prompt can run.
+ * @param separate - Writes a blank line when a prompt ended since the last output.
  */
 export const createSpinner =
-  (stderr: OutputStream, interactive: boolean) =>
+  (stderr: OutputStream, interactive: boolean, separate: () => boolean) =>
   async <T>(
     message: string,
     task: (phase: (message: string) => void) => Promise<T>
@@ -41,6 +42,8 @@ export const createSpinner =
         // Nothing shows the phase.
       });
     }
+
+    separate();
 
     const spin = clackSpinner({ output: stderr, withGuide: false });
 
