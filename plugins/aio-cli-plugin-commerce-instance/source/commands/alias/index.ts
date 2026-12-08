@@ -111,7 +111,7 @@ export default class Alias extends InstanceCommand<typeof Alias> {
 
     if (flags["dry-run"]) {
       return this.preview({
-        target: previewTarget({ baseUrl }, true),
+        target: previewTarget({ orgId: readSelectedOrg(), baseUrl }, true),
         changes: [
           {
             action: "alias",
@@ -174,7 +174,10 @@ export default class Alias extends InstanceCommand<typeof Alias> {
   private remove(name: string) {
     if (this.flags["dry-run"]) {
       return this.preview({
-        target: previewTarget({ baseUrl: readAliases().get(name) }, true),
+        target: previewTarget(
+          { orgId: readSelectedOrg(), baseUrl: readAliases().get(name) },
+          true
+        ),
         changes: [
           {
             action: "remove",

@@ -4,8 +4,9 @@
     "plugins/aio-cli-plugin-commerce": {
       "entry": ["bin/*.js"],
     },
+    // oclif loads the commands and hooks by path, as package.json names them.
     "plugins/aio-cli-plugin-commerce-instance": {
-      "entry": ["source/commands/**/index.ts"],
+      "entry": ["source/commands/**/index.ts", "source/hooks/*.ts"],
     },
     // The tests run these as child processes, by path.
     "core": {

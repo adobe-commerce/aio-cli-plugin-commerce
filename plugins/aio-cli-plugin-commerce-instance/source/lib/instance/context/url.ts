@@ -141,7 +141,7 @@ export const parseInstanceUrl = (value: string) => {
 };
 
 /** The Experience Cloud host of the aio CLI's environment. */
-export const getExperienceHost = () =>
+const getExperienceHost = () =>
   readCliEnv() === "stage"
     ? "experience-stage.adobe.com"
     : "experience.adobe.com";

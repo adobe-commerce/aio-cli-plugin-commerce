@@ -24,6 +24,7 @@ import * as v from "valibot";
 
 import { parseInstanceUrl } from "#lib/instance/context/url";
 
+import type { Instance } from "@adobe/aio-cli-lib-commerce";
 import type { Tenant } from "#lib/ccm/types";
 
 // The key of the saved instance in aio's config, global or in a project's `.aio`.
@@ -48,10 +49,8 @@ const savedSchema = v.variant("type", [
 ]);
 
 /** An instance `use` or the bind hook saves, with its Commerce Cloud Manager record when it is SaaS. */
-type Selected = { orgId: string; baseUrl: string } & (
-  | { type: "paas" }
-  | { type: "saas"; tenantId: string; tenant: Tenant }
-);
+type Selected = Instance &
+  ({ type: "paas" } | { type: "saas"; tenantId: string; tenant: Tenant });
 
 // The entry aio's config holds for an instance. A SaaS instance's region and environment come from
 // its record.
