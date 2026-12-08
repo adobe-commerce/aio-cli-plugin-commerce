@@ -141,7 +141,7 @@ export default class Create extends InstanceCommand<typeof Create> {
     });
 
     const again = {
-      label: "Run this again without prompts.",
+      label: "To skip the prompts next time, run",
       command: [
         "aio",
         "commerce",
@@ -173,9 +173,7 @@ export default class Create extends InstanceCommand<typeof Create> {
         output.next(again);
       }
 
-      const { label, command } = followStep(submitted, "ready");
-
-      output.next({ label: `${label}.`, command });
+      output.next(followStep(submitted, "ready", "option"));
 
       return { outcome: "accepted", instance: toInstance(submitted) };
     }
@@ -194,7 +192,7 @@ export default class Create extends InstanceCommand<typeof Create> {
 
     if (!followed.timedOut && baseUrl !== null) {
       output.next({
-        label: "Select it for the commands that follow.",
+        label: "To select it for the commands that follow, run",
         command: ["aio", "commerce", "instance", "use", baseUrl],
       });
     }

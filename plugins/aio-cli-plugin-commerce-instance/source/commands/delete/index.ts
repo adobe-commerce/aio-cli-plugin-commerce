@@ -130,7 +130,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
           `${instance.name} was the instance bound in .aio, so the binding is removed.`
         );
         output.next({
-          label: "Bind the app project to another one.",
+          label: "To bind the app project to another instance, run",
           command: ["aio", "commerce", "app", "associate"],
         });
       } else {
@@ -138,7 +138,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
           `${instance.name} was the selected instance, so the selection is cleared.`
         );
         output.next({
-          label: "Select another one.",
+          label: "To select another instance, run",
           command: ["aio", "commerce", "instance", "use"],
         });
       }
@@ -151,9 +151,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
       output.receipt(state.tenantId, instanceRows(state));
 
       if (!deleted) {
-        const { label, command } = followStep(state, "gone");
-
-        output.next({ label: `${label}.`, command });
+        output.next(followStep(state, "gone", "option"));
       }
 
       return {

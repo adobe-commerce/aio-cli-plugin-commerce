@@ -131,12 +131,12 @@ export default class List extends InstanceCommand<typeof List> {
     if (instances.length === 0) {
       output.log.info(`No instances found in ${orgId}.`);
       output.next({
-        label: "Create one.",
+        label: "To create one, run",
         command: ["aio", "commerce", "instance", "create"],
       });
     } else if (!instances.some((instance) => instance.selected)) {
       output.next({
-        label: "Select the instance that commands use.",
+        label: "To select the instance that commands use, run",
         command: ["aio", "commerce", "instance", "use"],
       });
     }

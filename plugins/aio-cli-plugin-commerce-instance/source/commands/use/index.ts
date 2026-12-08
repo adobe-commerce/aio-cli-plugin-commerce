@@ -102,7 +102,7 @@ export default class Use extends InstanceCommand<typeof Use> {
     ]);
 
     output.next({
-      label: "Check that it answers.",
+      label: "To check that it answers, run",
       command: ["aio", "commerce", "instance", "doctor"],
     });
 

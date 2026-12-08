@@ -108,8 +108,11 @@ export const followTenant = (
     describe: (tenant) => [
       `${tenant.name} (${tenant.tenantId}) is ${tenant.state}.`,
     ],
-    resume: followStep(initial, operation === "delete" ? "gone" : "ready")
-      .command,
+    resume: followStep(
+      initial,
+      operation === "delete" ? "gone" : "ready",
+      "option"
+    ).command,
     intervalMs: POLL_INTERVAL_MS,
     read: async (readOptions) =>
       operation === "delete"
@@ -146,6 +149,6 @@ export const requireReady = (tenant: Tenant) => {
     code: "instance-not-ready",
     message: `${tenant.name} is not ready.`,
     rows: [["State", tenant.state]],
-    next: [followStep(tenant, "ready")],
+    next: [followStep(tenant, "ready", "fix")],
   });
 };

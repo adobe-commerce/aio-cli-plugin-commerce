@@ -95,7 +95,7 @@ export default class CreateOptions extends InstanceCommand<
     );
 
     this.output.next({
-      label: "Create an instance.",
+      label: "To create an instance, run",
       command: ["aio", "commerce", "instance", "create"],
     });
 

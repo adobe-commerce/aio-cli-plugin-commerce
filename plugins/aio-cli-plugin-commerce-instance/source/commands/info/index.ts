@@ -137,12 +137,10 @@ export default class Info extends InstanceCommand<typeof Info> {
 
     if (!flags.follow) {
       if (["NOT_READY", "IN_PROGRESS"].includes(instance.state)) {
-        const { label, command } = followStep(followed.state, "ready");
-
-        output.next({ label: `${label}.`, command });
+        output.next(followStep(followed.state, "ready", "option"));
       } else if (instance.state === "READY") {
         output.next({
-          label: "Open its Admin.",
+          label: "To open its Admin, run",
           command: ["aio", "commerce", "instance", "open", baseUrl],
         });
       }

@@ -237,7 +237,7 @@ export const resolveTenant = async (
       message: `${instance.baseUrl} is a PaaS instance, which Commerce Cloud Manager doesn't manage.`,
       next: [
         {
-          label: "Check it",
+          label: "To check that it answers, run",
           command: ["aio", "commerce", "instance", "doctor", instance.baseUrl],
         },
       ],

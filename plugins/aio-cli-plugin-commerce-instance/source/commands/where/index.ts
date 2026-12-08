@@ -57,7 +57,7 @@ export default class Where extends InstanceCommand<typeof Where> {
     } else if (status === "not-selected") {
       this.output.log.info("No instance is selected.");
       this.output.next({
-        label: "Select one.",
+        label: "To select one, run",
         command: ["aio", "commerce", "instance", "use"],
       });
     } else if (status === "org-mismatch") {

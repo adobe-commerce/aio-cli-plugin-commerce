@@ -20,17 +20,30 @@ import type { Tenant } from "#lib/ccm/types";
  *
  * @param tenant - The instance as CCM returned it.
  * @param until - The state the step waits for.
+ * @param tone - `fix` for an error's recovery, worded as an order, or `option` for a suggestion.
  */
-export const followStep = (tenant: Tenant, until: "ready" | "gone") => {
+export const followStep = (
+  tenant: Tenant,
+  until: "ready" | "gone",
+  tone: "fix" | "option"
+) => {
   const { baseUrl } = instanceUrls(tenant);
 
-  return baseUrl === null
-    ? {
-        label: "See its state in the instance list",
-        command: ["aio", "commerce", "instance", "list"],
-      }
-    : {
-        label: `Follow it until it is ${until}`,
-        command: ["aio", "commerce", "instance", "info", baseUrl, "--follow"],
-      };
+  if (baseUrl === null) {
+    return {
+      label:
+        tone === "fix"
+          ? "See its state in the instance list"
+          : "To see its state in the instance list, run",
+      command: ["aio", "commerce", "instance", "list"],
+    };
+  }
+
+  return {
+    label:
+      tone === "fix"
+        ? `Follow it until it is ${until}`
+        : `To follow it until it is ${until}, run`,
+    command: ["aio", "commerce", "instance", "info", baseUrl, "--follow"],
+  };
 };
