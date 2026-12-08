@@ -10,21 +10,9 @@
  * governing permissions and limitations under the License.
  */
 
-import { formatCommand } from "@adobe/aio-cli-lib-commerce/output";
-
 import { instanceUrls } from "#lib/instance/context/url";
 
 import type { Tenant } from "#lib/ccm/types";
-
-/**
- * A next step for a message on stderr: what to do, then the command on its own line, which core
- * shows as a command.
- *
- * @param label - What the command does, as a sentence.
- * @param command - The words after `aio`.
- */
-export const nextStep = (label: string, command: readonly string[]) =>
-  `${label}\n\`${formatCommand(["aio", ...command])}\``;
 
 /**
  * The next step that follows an instance until it is ready or gone: `info --follow` by its base
@@ -32,8 +20,6 @@ export const nextStep = (label: string, command: readonly string[]) =>
  *
  * @param tenant - The instance as CCM returned it.
  * @param until - The state the step waits for.
- *
- * @returns What the step does and its words after `aio`.
  */
 export const followStep = (tenant: Tenant, until: "ready" | "gone") => {
   const { baseUrl } = instanceUrls(tenant);
@@ -41,10 +27,10 @@ export const followStep = (tenant: Tenant, until: "ready" | "gone") => {
   return baseUrl === null
     ? {
         label: "See its state in the instance list",
-        command: ["commerce", "instance", "list"],
+        command: ["aio", "commerce", "instance", "list"],
       }
     : {
         label: `Follow it until it is ${until}`,
-        command: ["commerce", "instance", "info", baseUrl, "--follow"],
+        command: ["aio", "commerce", "instance", "info", baseUrl, "--follow"],
       };
 };

@@ -10,6 +10,8 @@ The main entry point exports `readToken`, for code that runs without a command, 
 
 A table cell can be `{ text, token }` to show in that token's color, with the columns still aligned. `/output` exports the `Cell` type. A table on a terminal prints every cell in full and lets the terminal wrap a long line, and its columns stay aligned when a cell holds wide characters, such as Japanese.
 
+`this.output.next` prints a step the user can take next on stderr: a blank line, then its label and its command, with no guide line above them.
+
 The `details.service` of a `CommandError` can be copied into the details of a new one.
 
 When the dot-env file can't be read or written, `invalid-project-file` keeps the system's reason, such as `permission denied (EACCES)`, without the file's path.

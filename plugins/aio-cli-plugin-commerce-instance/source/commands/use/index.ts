@@ -21,7 +21,6 @@ import {
 } from "#lib/instance/context/aliases";
 import { askInstance, findInstance } from "#lib/instance/context/resolve";
 import { setInstance } from "#lib/instance/context/store";
-import { nextStep } from "#lib/instance/next";
 import { previewTarget } from "#lib/instance/preview";
 
 /** Save a URL-only global default, or preview the exact configuration change. */
@@ -101,9 +100,10 @@ export default class Use extends InstanceCommand<typeof Use> {
       ],
     ]);
 
-    output.log.info(
-      nextStep("Check that it answers.", ["commerce", "instance", "doctor"])
-    );
+    output.next({
+      label: "Check that it answers.",
+      command: ["aio", "commerce", "instance", "doctor"],
+    });
 
     return { outcome, instance, previous };
   }

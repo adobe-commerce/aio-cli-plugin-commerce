@@ -15,7 +15,6 @@ import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient, offers } from "#lib/ccm/api-client";
 import { InstanceCommand } from "#lib/instance/command";
-import { nextStep } from "#lib/instance/next";
 
 import type { Availability } from "#lib/ccm/types";
 
@@ -95,9 +94,10 @@ export default class CreateOptions extends InstanceCommand<
       })
     );
 
-    this.output.log.info(
-      nextStep("Create an instance.", ["commerce", "instance", "create"])
-    );
+    this.output.next({
+      label: "Create an instance.",
+      command: ["aio", "commerce", "instance", "create"],
+    });
 
     return showCredits ? { ...metadata, credits: reported } : metadata;
   }

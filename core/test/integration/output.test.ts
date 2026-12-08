@@ -119,6 +119,17 @@ describe("the output", () => {
     expect(JSON.parse(json.stdout)).toStrictEqual({ view: "log" });
   });
 
+  it("prints a next step after a blank line, with no guide line above it", async () => {
+    const run = await runCommand(Report, ["--view=log"]);
+    const lines = run.stderr.split("\n");
+
+    const command = lines.findIndex((line) =>
+      line.endsWith("aio commerce instance doctor")
+    );
+
+    expect(lines[command - 2]).toBe("");
+  });
+
   it("shows a command on its own line without backticks, and keeps inline backticks", async () => {
     const run = await runCommand(Report, ["--view=markup"]);
 

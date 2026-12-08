@@ -136,6 +136,11 @@ export class Report extends CommerceCommand<typeof Report> {
       default: {
         output.log.info("logged");
 
+        output.next({
+          label: "Check it",
+          command: ["aio", "commerce", "instance", "doctor"],
+        });
+
         output.print("printed");
       }
     }

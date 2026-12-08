@@ -16,7 +16,6 @@ import * as v from "valibot";
 
 import { InstanceCommand } from "#lib/instance/command";
 import { readSavedInstance } from "#lib/instance/context/store";
-import { nextStep } from "#lib/instance/next";
 
 /** Inspect global selection without authentication or network access. */
 export default class Where extends InstanceCommand<typeof Where> {
@@ -49,17 +48,25 @@ export default class Where extends InstanceCommand<typeof Where> {
     ]);
 
     if (orgId === null) {
-      this.output.log.warn(
-        `aio has no organization selected. ${nextStep("Select one.", ["console", "org", "select"])}`
-      );
+      this.output.log.warn("aio has no organization selected.");
+      this.output.next({
+        label: "Select one.",
+        command: ["aio", "console", "org", "select"],
+      });
     } else if (status === "not-selected") {
-      this.output.log.info(
-        `No instance is selected. ${nextStep("Select one.", ["commerce", "instance", "use"])}`
-      );
+      this.output.log.info("No instance is selected.");
+      this.output.next({
+        label: "Select one.",
+        command: ["aio", "commerce", "instance", "use"],
+      });
     } else if (status === "org-mismatch") {
       this.output.log.warn(
-        `The selected instance belongs to another organization. ${nextStep("Select one of this organization.", ["commerce", "instance", "use"])}`
+        "The selected instance belongs to another organization."
       );
+      this.output.next({
+        label: "Select one of this organization.",
+        command: ["aio", "commerce", "instance", "use"],
+      });
     }
 
     return { orgId, instance, status };

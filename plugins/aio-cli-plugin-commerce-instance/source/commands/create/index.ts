@@ -20,7 +20,7 @@ import { toInstance, toWord } from "#lib/ccm/words";
 import { InstanceCommand } from "#lib/instance/command";
 import { instanceUrls } from "#lib/instance/context/url";
 import { followTenant } from "#lib/instance/lifecycle/wait";
-import { followStep, nextStep } from "#lib/instance/next";
+import { followStep } from "#lib/instance/next";
 import { previewTarget, REMOTE_NOTE } from "#lib/instance/preview";
 import { instanceRows } from "#lib/instance/rows";
 
@@ -140,36 +140,42 @@ export default class Create extends InstanceCommand<typeof Create> {
       input: request,
     });
 
-    const again = nextStep("Run this again without prompts.", [
-      "commerce",
-      "instance",
-      "create",
-      "--name",
-      request.name,
-      "--product",
-      flags.product,
-      "--environment",
-      words.environment,
-      "--region",
-      words.region,
-      "--cloud-provider",
-      words.cloudProvider,
-      ...(words.dataPack === undefined ? [] : ["--data-pack", words.dataPack]),
-      ...(request.description === undefined
-        ? []
-        : ["--description", request.description]),
-    ]);
+    const again = {
+      label: "Run this again without prompts.",
+      command: [
+        "aio",
+        "commerce",
+        "instance",
+        "create",
+        "--name",
+        request.name,
+        "--product",
+        flags.product,
+        "--environment",
+        words.environment,
+        "--region",
+        words.region,
+        "--cloud-provider",
+        words.cloudProvider,
+        ...(words.dataPack === undefined
+          ? []
+          : ["--data-pack", words.dataPack]),
+        ...(request.description === undefined
+          ? []
+          : ["--description", request.description]),
+      ],
+    };
 
     if (!flags.follow) {
       output.receipt(submitted.tenantId, instanceRows(submitted));
 
       if (prompted) {
-        output.log.info(again);
+        output.next(again);
       }
 
       const { label, command } = followStep(submitted, "ready");
 
-      output.log.info(nextStep(`${label}.`, command));
+      output.next({ label: `${label}.`, command });
 
       return { outcome: "accepted", instance: toInstance(submitted) };
     }
@@ -181,20 +187,16 @@ export default class Create extends InstanceCommand<typeof Create> {
     output.receipt(followed.state.tenantId, instanceRows(followed.state));
 
     if (prompted) {
-      output.log.info(again);
+      output.next(again);
     }
 
     const { baseUrl } = instanceUrls(followed.state);
 
     if (!followed.timedOut && baseUrl !== null) {
-      output.log.info(
-        nextStep("Select it for the commands that follow.", [
-          "commerce",
-          "instance",
-          "use",
-          baseUrl,
-        ])
-      );
+      output.next({
+        label: "Select it for the commands that follow.",
+        command: ["aio", "commerce", "instance", "use", baseUrl],
+      });
     }
 
     return {

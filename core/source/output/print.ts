@@ -14,12 +14,18 @@ import { log as clackLog } from "@clack/prompts";
 import stringWidth from "fast-string-width";
 
 import { formatChecks } from "#output/checks";
-import { cleanText, formatRows, formatText, widthOf } from "#output/format";
+import {
+  cleanText,
+  formatCommand,
+  formatRows,
+  formatText,
+  widthOf,
+} from "#output/format";
 import { createSpinner } from "#output/spinner";
 
 import type { Readable, Writable } from "node:stream";
 import type { LogMessageOptions } from "@clack/prompts";
-import type { Row } from "#errors";
+import type { NextCommand, Row } from "#errors";
 import type { Check } from "#output/checks";
 import type { Paint, Token } from "#output/style";
 
@@ -93,15 +99,31 @@ export const createOutput = ({
     }
   };
 
+  const log = {
+    error: level(clackLog.error),
+    info: level(clackLog.info),
+    message: level(clackLog.message),
+    step: level(clackLog.step),
+    success: level(clackLog.success),
+    warn: level(clackLog.warn),
+  };
+
   return {
     /** Messages for people on stderr, with clack's symbols and guide line. Silent under `--json`. */
-    log: {
-      error: level(clackLog.error),
-      info: level(clackLog.info),
-      message: level(clackLog.message),
-      step: level(clackLog.step),
-      success: level(clackLog.success),
-      warn: level(clackLog.warn),
+    log,
+    /**
+     * Prints a step the user can take next on stderr: a blank line, then its label and its command
+     * on its own line, with no guide line above them. Silent under `--json`.
+     *
+     * @param step - What the step does and the command's words, such as `["aio", "login"]`.
+     */
+    next: ({ label, command }: NextCommand) => {
+      if (!json) {
+        stderr.write("\n");
+        log.info.tight(
+          `${label}\n\`${formatCommand(command.map(cleanText))}\``
+        );
+      }
     },
     /**
      * Prints text as the command's result on stdout, as it is.

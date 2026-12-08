@@ -26,7 +26,6 @@ import { InstanceCommand } from "#lib/instance/command";
 import { readAliases } from "#lib/instance/context/aliases";
 import { readSavedInstance } from "#lib/instance/context/store";
 import { instanceUrls } from "#lib/instance/context/url";
-import { nextStep } from "#lib/instance/next";
 
 import type { Cell } from "@adobe/aio-cli-lib-commerce/output";
 
@@ -129,17 +128,16 @@ export default class List extends InstanceCommand<typeof List> {
     );
 
     if (instances.length === 0) {
-      output.log.info(
-        `No instances found in ${orgId}. ${nextStep("Create one.", ["commerce", "instance", "create"])}`
-      );
+      output.log.info(`No instances found in ${orgId}.`);
+      output.next({
+        label: "Create one.",
+        command: ["aio", "commerce", "instance", "create"],
+      });
     } else if (!instances.some((instance) => instance.selected)) {
-      output.log.info(
-        nextStep("Select the instance that commands use.", [
-          "commerce",
-          "instance",
-          "use",
-        ])
-      );
+      output.next({
+        label: "Select the instance that commands use.",
+        command: ["aio", "commerce", "instance", "use"],
+      });
     }
 
     return { instances };

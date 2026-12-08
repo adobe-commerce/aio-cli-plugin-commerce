@@ -20,7 +20,7 @@ import { resolveTenant, SOURCES } from "#lib/instance/context/resolve";
 import { readSavedInstance } from "#lib/instance/context/store";
 import { instanceUrls } from "#lib/instance/context/url";
 import { followTenant } from "#lib/instance/lifecycle/wait";
-import { followStep, nextStep } from "#lib/instance/next";
+import { followStep } from "#lib/instance/next";
 
 import type { Tenant } from "#lib/ccm/types";
 
@@ -132,11 +132,12 @@ export default class Info extends InstanceCommand<typeof Info> {
       if (["NOT_READY", "IN_PROGRESS"].includes(instance.state)) {
         const { label, command } = followStep(followed.state, "ready");
 
-        output.log.info(nextStep(`${label}.`, command));
+        output.next({ label: `${label}.`, command });
       } else if (instance.state === "READY") {
-        output.log.info(
-          nextStep("Open its Admin.", ["commerce", "instance", "open", baseUrl])
-        );
+        output.next({
+          label: "Open its Admin.",
+          command: ["aio", "commerce", "instance", "open", baseUrl],
+        });
       }
     }
 

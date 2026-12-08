@@ -19,7 +19,7 @@ import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import { resolveTenant, SOURCES } from "#lib/instance/context/resolve";
 import { clearInstance, readSavedInstance } from "#lib/instance/context/store";
 import { followTenant, readDeletedTenant } from "#lib/instance/lifecycle/wait";
-import { followStep, nextStep } from "#lib/instance/next";
+import { followStep } from "#lib/instance/next";
 import { previewTarget, REMOTE_NOTE } from "#lib/instance/preview";
 import { instanceRows } from "#lib/instance/rows";
 
@@ -125,11 +125,23 @@ export default class Delete extends InstanceCommand<typeof Delete> {
     ) {
       clearInstance(saved.source);
 
-      output.log.info(
-        saved.source === "local"
-          ? `${instance.name} was the instance bound in .aio, so the binding is removed. ${nextStep("Bind the app project to another one.", ["commerce", "app", "associate"])}`
-          : `${instance.name} was the selected instance, so the selection is cleared. ${nextStep("Select another one.", ["commerce", "instance", "use"])}`
-      );
+      if (saved.source === "local") {
+        output.log.info(
+          `${instance.name} was the instance bound in .aio, so the binding is removed.`
+        );
+        output.next({
+          label: "Bind the app project to another one.",
+          command: ["aio", "commerce", "app", "associate"],
+        });
+      } else {
+        output.log.info(
+          `${instance.name} was the selected instance, so the selection is cleared.`
+        );
+        output.next({
+          label: "Select another one.",
+          command: ["aio", "commerce", "instance", "use"],
+        });
+      }
     }
 
     if (!flags.follow) {
@@ -141,7 +153,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
       if (!deleted) {
         const { label, command } = followStep(state, "gone");
 
-        output.log.info(nextStep(`${label}.`, command));
+        output.next({ label: `${label}.`, command });
       }
 
       return {
