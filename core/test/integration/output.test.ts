@@ -102,22 +102,22 @@ describe("the output", () => {
       [
         "Project files",
         "✖ Drift           2 files differ",
-        "                    app.config.yaml",
-        "                    install.yaml",
-        "                  Fix with aio commerce app sync",
-        "✖ Encryption      the key is missing",
-        "                  Set one up with aio commerce app config encryption setup",
-        "                  Check it again with aio commerce app config encryption doctor",
-        "! Webpack         uses an old loader",
-        "                  Update it with aio commerce app sync",
+        "                    one.yaml",
+        "                    two.yaml",
+        "                  Fix with aio thing sync",
+        "✖ Key             the key is missing",
+        "                  Set one up with aio thing key setup",
+        "                  Check it again with aio thing key doctor",
+        "! Loader          uses an old loader",
+        "                  Update it with aio thing sync",
         "",
         "Services",
         "✖ API             401 Unauthorized",
-        "                  Check that your aio login has access to this instance.",
+        "                  Check that your login has access to the service.",
         "✔ GraphQL         answered in 180 ms",
-        "– ライフサイクル  skipped, the app is not installed",
+        "– ライフサイクル  skipped, the thing is not set up",
         "",
-        "3 failed, 1 passed, 1 warning, 1 skipped. 2 can be fixed with aio commerce app sync.",
+        "3 failed, 1 passed, 1 warning, 1 skipped. 2 can be fixed with aio thing sync.",
         "",
       ].join("\n")
     );
@@ -176,7 +176,7 @@ describe("the output", () => {
     const lines = run.stderr.split("\n");
 
     const command = lines.findIndex((line) =>
-      line.endsWith("aio commerce instance doctor")
+      line.endsWith("aio thing doctor")
     );
 
     expect(lines[command - 2]).toBe("");
@@ -187,13 +187,13 @@ describe("the output", () => {
 
     expect(run.stderr).toContain("`--name`");
 
-    expect(run.stderr).toMatch(/^\W*aio commerce instance list$/mu);
+    expect(run.stderr).toMatch(/^\W*aio thing list$/mu);
   });
 
   it("wraps prose without splitting a command in backticks", async () => {
     const run = await runCommand(Report, ["--view=markup"]);
 
-    expect(run.stderr).toContain("`aio commerce instance get --follow`");
+    expect(run.stderr).toContain("`aio thing get --follow`");
   });
 
   it("wraps a list item under its own indent", async () => {
@@ -217,7 +217,7 @@ describe("the output", () => {
         terminal: true,
       });
 
-      expect(run.stderr).toContain("Checking the association");
+      expect(run.stderr).toContain("Checking the thing");
 
       expect(run.stdout).toBe("printed\n");
     });
@@ -280,7 +280,7 @@ describe("the output", () => {
     it("paints a command line in the command color where colors are forced", async () => {
       const run = await runCommand(Report, ["--view=markup"]);
 
-      expect(run.rawStderr).toContain(`${CYAN}aio commerce instance list`);
+      expect(run.rawStderr).toContain(`${CYAN}aio thing list`);
     });
 
     it("takes the command color from the commerce key of aio's theme", async () => {
@@ -288,7 +288,7 @@ describe("the output", () => {
         theme: { commerce: { command: "magenta" } },
       });
 
-      expect(run.rawStderr).toContain(`${MAGENTA}aio commerce instance list`);
+      expect(run.rawStderr).toContain(`${MAGENTA}aio thing list`);
     });
 
     it("prints no color off a terminal", async () => {
@@ -316,7 +316,7 @@ describe("the output", () => {
 
       const run = await runCommand(Report, ["--view=markup"]);
 
-      expect(run.rawStderr).not.toContain(`${CYAN}aio commerce instance list`);
+      expect(run.rawStderr).not.toContain(`${CYAN}aio thing list`);
     });
 
     it("paints a table cell in its token's color, without its padding", async () => {

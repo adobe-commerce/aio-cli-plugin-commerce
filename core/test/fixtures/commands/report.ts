@@ -89,54 +89,36 @@ export class Report extends CommerceCommand<typeof Report> {
             label: "Drift",
             group: "Project files",
             status: "failed",
-            message: [
-              "2 files differ",
-              "  app.config.yaml",
-              "  install.yaml",
-            ].join("\n"),
+            message: ["2 files differ", "  one.yaml", "  two.yaml"].join("\n"),
             remediation: "Run sync.",
-            fix: { command: ["aio", "commerce", "app", "sync"] },
+            fix: { command: ["aio", "thing", "sync"] },
           },
           {
-            name: "encryption-key",
-            label: "Encryption",
+            name: "key",
+            label: "Key",
             group: "Project files",
             status: "failed",
             message: "the key is missing",
             next: [
               {
                 label: "Set one up",
-                command: [
-                  "aio",
-                  "commerce",
-                  "app",
-                  "config",
-                  "encryption",
-                  "setup",
-                ],
+                command: ["aio", "thing", "key", "setup"],
               },
               {
                 label: "Check it again.",
-                command: [
-                  "aio",
-                  "commerce",
-                  "app",
-                  "config",
-                  "encryption",
-                  "doctor",
-                ],
+                command: ["aio", "thing", "key", "doctor"],
               },
             ],
           },
           {
-            name: "webpack",
-            label: "Webpack",
+            name: "loader",
+            label: "Loader",
             group: "Project files",
             status: "warning",
             message: "uses an old loader",
             fix: {
               label: "Update it",
-              command: ["aio", "commerce", "app", "sync"],
+              command: ["aio", "thing", "sync"],
             },
           },
           {
@@ -145,8 +127,7 @@ export class Report extends CommerceCommand<typeof Report> {
             group: "Services",
             status: "failed",
             message: "401 Unauthorized",
-            remediation:
-              "Check that your aio login has access to this instance.",
+            remediation: "Check that your login has access to the service.",
             durationMs: 95,
           },
           {
@@ -162,7 +143,7 @@ export class Report extends CommerceCommand<typeof Report> {
             label: "ライフサイクル",
             group: "Services",
             status: "skipped",
-            message: "the app is not installed",
+            message: "the thing is not set up",
           },
         ]);
 
@@ -188,8 +169,8 @@ export class Report extends CommerceCommand<typeof Report> {
         output.log.info(
           [
             "Run `--name` or this:",
-            "`aio commerce instance list`",
-            "When the instance shows no state yet, run `aio commerce instance get --follow` and wait.",
+            "`aio thing list`",
+            "When the thing shows no state yet after a few minutes, run `aio thing get --follow` and wait.",
           ].join("\n")
         );
 
@@ -208,7 +189,7 @@ export class Report extends CommerceCommand<typeof Report> {
 
       case "spinner": {
         await output.spinner("Reading", async (phase) => {
-          phase("Checking the association");
+          phase("Checking the thing");
 
           await setTimeout(200);
         });
@@ -223,7 +204,7 @@ export class Report extends CommerceCommand<typeof Report> {
 
         output.next({
           label: "Check it",
-          command: ["aio", "commerce", "instance", "doctor"],
+          command: ["aio", "thing", "doctor"],
         });
 
         output.print("printed");
