@@ -30,6 +30,7 @@ import type { Tenant } from "#lib/ccm/types";
 const factsOf = (tenant: Tenant) => {
   const { baseUrl, adminUrl, experienceUrl, graphqlUrl, apiUrl } =
     instanceUrls(tenant);
+
   const saved = readSavedInstance(process.cwd());
 
   const selection =
