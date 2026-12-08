@@ -192,7 +192,7 @@ describe("saved instance", () => {
     expect(config.get("commerce.instance", "global")).toStrictEqual(instance);
   });
 
-  it("saves globally in a folder whose .aio selects another instance, naming that instance in a warning", () => {
+  it("saves globally in a folder whose .aio selects another instance, naming that instance in a warning and the selected one in the doctor step", () => {
     const { code, stdout, stderr, configChanged } = runScenario({
       local: true,
       steps: [
@@ -207,6 +207,10 @@ describe("saved instance", () => {
     });
 
     expect(stderr).toContain("https://local.example.com");
+
+    expect(stderr).toContain(
+      "aio commerce instance doctor https://shop.example.com"
+    );
   });
 
   it("selects a pending instance by the base URL of its cell", () => {

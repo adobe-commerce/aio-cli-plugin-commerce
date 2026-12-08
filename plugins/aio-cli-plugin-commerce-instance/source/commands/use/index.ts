@@ -124,16 +124,24 @@ export default class Use extends InstanceCommand<typeof Use> {
     ]);
 
     const local = readInstanceEntry("local");
+    const overridden = local !== null && local.baseUrl !== instance.baseUrl;
 
-    if (local !== null && local.baseUrl !== instance.baseUrl) {
+    if (overridden) {
       output.log.warn(
         `Commands run in this folder keep using ${local.baseUrl}, which ${path.join(process.cwd(), ".aio")} selects.`
       );
     }
 
+    // In this folder a bare doctor would check the .aio's instance, so name the selected one.
     output.next({
       label: "To check that it answers, run",
-      command: ["aio", "commerce", "instance", "doctor"],
+      command: [
+        "aio",
+        "commerce",
+        "instance",
+        "doctor",
+        ...(overridden ? [instance.baseUrl] : []),
+      ],
     });
 
     return { outcome, instance, previous };
