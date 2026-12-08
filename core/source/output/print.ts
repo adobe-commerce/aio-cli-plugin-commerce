@@ -222,9 +222,9 @@ export const createOutput = ({
       print(formatRows(rows, paint.stdout));
     },
     /**
-     * Prints checks as the command's result on stdout: a status word and the check's name per
-     * line, its message, remediation and next commands under it, then a line that counts each
-     * status.
+     * Prints checks as the command's result on stdout: per check, a status glyph, its label and
+     * what it found, then the commands that help when it failed or warns, grouped under headings
+     * when checks have a group, and a line that counts each status and the fixable checks.
      *
      * @param checks - The checks, in the order they ran.
      */

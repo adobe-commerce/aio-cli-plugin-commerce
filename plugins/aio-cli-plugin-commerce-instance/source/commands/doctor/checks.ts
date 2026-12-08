@@ -10,6 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
+import { STATUS_CODES } from "node:http";
+
 import { AdobeCommerceHttpClient } from "@adobe/aio-commerce-lib-api";
 import { getForwardedImsAuthProvider } from "@adobe/aio-commerce-lib-auth";
 import ky from "ky";
@@ -26,6 +28,12 @@ export const CHECKS = ["graphql", "api", "admin"] as const;
 
 type CheckName = (typeof CHECKS)[number];
 
+const LABELS: Record<CheckName, string> = {
+  graphql: "GraphQL",
+  api: "API",
+  admin: "Admin",
+};
+
 interface Target {
   baseUrl: string;
   tenant?: Tenant;
@@ -34,7 +42,12 @@ interface Target {
 
 // A check the instance doesn't support is skipped, with the reason as its message.
 const unsupported = (name: CheckName, reason: string) =>
-  ({ name, status: "skipped", message: reason }) satisfies Check;
+  ({
+    name,
+    label: LABELS[name],
+    status: "skipped",
+    message: reason,
+  }) satisfies Check;
 
 const PROBE_TIMEOUT_MS = 15_000;
 
@@ -101,20 +114,20 @@ const graphQlFailure = (
   const remediation = "Check the instance's GraphQL configuration.";
 
   if (!result.success) {
-    return { reason: "The response is not a GraphQL result.", remediation };
+    return { reason: "not a GraphQL result", remediation };
   }
 
   const [first, ...others] = result.output.errors ?? [];
 
   if (first !== undefined) {
     return {
-      reason: `The response has ${others.length === 0 ? "a GraphQL error" : `${others.length + 1} GraphQL errors, the first`} saying "${first.message ?? ""}".`,
+      reason: `${others.length === 0 ? "a GraphQL error" : `${others.length + 1} GraphQL errors, the first`} saying "${first.message ?? ""}"`,
       remediation,
     };
   }
 
   return result.output.data === undefined || result.output.data === null
-    ? { reason: "The response has no data.", remediation }
+    ? { reason: "no data in the response", remediation }
     : undefined;
 };
 
@@ -149,7 +162,7 @@ const failureOf = ({
 }: v.InferOutput<typeof probeErrorSchema>) => {
   if (response !== undefined) {
     const { status } = response;
-    const reason = `The instance answered HTTP ${status}.`;
+    const reason = `${status} ${STATUS_CODES[status] ?? ""}`.trim();
 
     if (status === 401 || status === 403) {
       return {
@@ -169,21 +182,23 @@ const failureOf = ({
 
   return name === "TimeoutError"
     ? {
-        reason: `The instance didn't answer within ${PROBE_TIMEOUT_MS / 1000} seconds.`,
+        reason: `no answer within ${PROBE_TIMEOUT_MS / 1000} seconds`,
         remediation: "Check that the instance is reachable from this network.",
       }
     : {
-        reason: `The request failed. ${message}`,
+        reason: `the request failed, ${message}`,
         remediation: "Check the base URL and your connection.",
       };
 };
 
-// Runs a probe and reports it as the check `name`, passed or failed with the reason.
+// Runs a probe and reports it as the check `name`, passed with how fast it answered or failed with
+// the reason.
 const checked = async (
   name: CheckName,
-  scope: string,
+  answer: "answered" | "reachable",
   request: () => Promise<Failure | undefined>
 ) => {
+  const started = performance.now();
   let failure: Failure | undefined;
 
   try {
@@ -196,13 +211,24 @@ const checked = async (
     );
   }
 
+  const durationMs = Math.round(performance.now() - started);
+  const label = LABELS[name];
+
   return failure === undefined
-    ? ({ name, status: "passed", message: scope } satisfies Check)
+    ? ({
+        name,
+        label,
+        status: "passed",
+        message: `${answer} in ${durationMs} ms`,
+        durationMs,
+      } satisfies Check)
     : ({
         name,
+        label,
         status: "failed",
-        message: `${scope}. ${failure.reason}`,
+        message: failure.reason,
         remediation: failure.remediation,
+        durationMs,
       } satisfies Check);
 };
 
@@ -214,12 +240,12 @@ const probe = async (name: CheckName, target: Target) => {
       tenant === undefined ? undefined : instanceUrls(tenant).graphqlUrl;
 
     if (graphqlUrl === null) {
-      return unsupported(name, "The instance has no GraphQL URL to check.");
+      return unsupported(name, "the instance has no GraphQL URL");
     }
 
     return await checked(
       name,
-      `GraphQL ${storefrontQuery(target)}`,
+      "answered",
       async () => await probeGraphQl(target, graphqlUrl)
     );
   }
@@ -230,12 +256,12 @@ const probe = async (name: CheckName, target: Target) => {
   ) {
     return unsupported(
       name,
-      "Only Adobe Commerce as a Cloud Service instances have this check."
+      "only Adobe Commerce as a Cloud Service instances have it"
     );
   }
 
   if (name === "api") {
-    return await checked(name, "REST store configuration", async () => {
+    return await checked(name, "answered", async () => {
       await commerceClient(target).get("store/storeConfigs");
     });
   }
@@ -243,10 +269,10 @@ const probe = async (name: CheckName, target: Target) => {
   const adminUrl = tenant === undefined ? null : instanceUrls(tenant).adminUrl;
 
   if (adminUrl === null) {
-    return unsupported(name, "The instance has no Admin URL to check.");
+    return unsupported(name, "the instance has no Admin URL");
   }
 
-  return await checked(name, "Admin reachability", async () => {
+  return await checked(name, "reachable", async () => {
     await probeAdmin(adminUrl);
   });
 };

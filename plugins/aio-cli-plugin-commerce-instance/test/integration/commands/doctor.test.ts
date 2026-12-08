@@ -23,6 +23,9 @@ const saas = [tenant.serviceURLs.rest];
 
 const listing = "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org";
 
+// oxlint-disable-next-line typescript/no-unsafe-assignment -- vitest types its asymmetric matchers as any.
+const timed = { durationMs: expect.any(Number) };
+
 const scenarios: Scenario[] = [
   {
     name: "doctor performs read-only probes",
@@ -68,13 +71,13 @@ describe("doctor command", () => {
     });
   });
 
-  it("performs read-only probes and reports unsupported capabilities honestly", () => {
+  it("performs read-only probes, timing each, and reports unsupported capabilities honestly", () => {
     expect(runCli("doctor", paas)).toMatchObject({
       code: 0,
       output: {
         checks: [
-          { name: "graphql", status: "passed" },
-          { name: "api", status: "passed" },
+          { name: "graphql", status: "passed", ...timed },
+          { name: "api", status: "passed", ...timed },
           { name: "admin", status: "skipped" },
         ],
       },
@@ -197,10 +200,12 @@ describe("doctor command", () => {
 
     expect(result).toMatchObject({
       code: 1,
-      output: { checks: [{ name: "api", status: "failed" }] },
+      output: {
+        checks: [{ name: "api", status: "failed", ...timed }],
+      },
     });
 
-    expect(result.stdout).toContain("HTTP 404");
+    expect(result.stdout).toContain("404");
   });
 });
 

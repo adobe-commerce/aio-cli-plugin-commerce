@@ -27,6 +27,7 @@ export class Report extends CommerceCommand<typeof Report> {
         "table",
         "rows",
         "checks",
+        "passed-checks",
         "receipt",
         "markup",
         "list",
@@ -81,23 +82,98 @@ export class Report extends CommerceCommand<typeof Report> {
 
       case "checks": {
         output.checks([
-          { name: "rest", status: "passed" },
           {
-            name: "graphql",
+            name: "drift",
+            label: "Drift",
+            group: "Project files",
             status: "failed",
-            message: ["HTTP 500", "from the GraphQL endpoint"].join("\n"),
-            remediation: "Check the instance.",
+            message: [
+              "2 files differ",
+              "  app.config.yaml",
+              "  install.yaml",
+            ].join("\n"),
+            remediation: "Run sync.",
+            fix: { command: ["aio", "commerce", "app", "sync"] },
+          },
+          {
+            name: "encryption-key",
+            label: "Encryption",
+            group: "Project files",
+            status: "failed",
+            message: "the key is missing",
             next: [
               {
-                label: "Check it again",
-                command: ["aio", "commerce", "instance", "doctor"],
+                label: "Set one up",
+                command: [
+                  "aio",
+                  "commerce",
+                  "app",
+                  "config",
+                  "encryption",
+                  "setup",
+                ],
+              },
+              {
+                label: "Check it again.",
+                command: [
+                  "aio",
+                  "commerce",
+                  "app",
+                  "config",
+                  "encryption",
+                  "doctor",
+                ],
               },
             ],
           },
-          { name: "assets", status: "skipped" },
+          {
+            name: "webpack",
+            label: "Webpack",
+            group: "Project files",
+            status: "warning",
+            message: "uses an old loader",
+            fix: {
+              label: "Update it",
+              command: ["aio", "commerce", "app", "sync"],
+            },
+          },
+          {
+            name: "api",
+            label: "API",
+            group: "Services",
+            status: "failed",
+            message: "401 Unauthorized",
+            remediation:
+              "Check that your aio login has access to this instance.",
+            durationMs: 95,
+          },
+          {
+            name: "graphql",
+            label: "GraphQL",
+            group: "Services",
+            status: "passed",
+            message: "answered in 180 ms",
+            durationMs: 180,
+          },
+          {
+            name: "lifecycle",
+            label: "ライフサイクル",
+            group: "Services",
+            status: "skipped",
+            message: "the app is not installed",
+          },
         ]);
 
-        return this.failWith({ failed: 1 });
+        return this.failWith({ failed: 3 });
+      }
+
+      case "passed-checks": {
+        output.checks([
+          { name: "graphql", status: "passed" },
+          { name: "api", status: "passed", message: "answered in 95 ms" },
+        ]);
+
+        break;
       }
 
       case "receipt": {

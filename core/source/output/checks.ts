@@ -10,6 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
+import stringWidth from "fast-string-width";
+
 import { cleanText, formatCommand } from "#output/format";
 
 import type { NextCommand } from "#errors";
@@ -17,57 +19,130 @@ import type { Paint } from "#output/style";
 
 /** One check of a diagnosis, as `doctor` commands report it. */
 export interface Check {
+  /** The check's id, as `--json` reports it. */
   name: string;
+  /** What people read in place of the name. */
+  label?: string;
+  /** The heading the check prints under, such as the kind of thing it reads. */
+  group?: string;
   status: "passed" | "failed" | "skipped" | "warning";
-  /** What the check found. */
+  /** What the check found, or why it was skipped. */
   message?: string;
-  /** What to do when it did not pass. */
+  /** What to do when it did not pass and no command helps. */
   remediation?: string;
-  /** Commands that fix what it found, each printed under its label. */
+  /** Commands that help with what it found. */
   next?: readonly NextCommand[];
+  /** The command that fixes what the check found, which makes the check fixable. Its label is `Fix` by default. */
+  fix?: { label?: string; command: readonly string[] };
+  /** How long the check took, in milliseconds. */
+  durationMs?: number;
 }
 
-const STATUS_TOKENS = {
-  passed: "success",
-  failed: "error",
-  skipped: "muted",
-  warning: "warning",
+const GLYPHS = {
+  passed: ["✔", "success"],
+  failed: ["✖", "error"],
+  warning: ["!", "warning"],
+  skipped: ["–", "muted"],
 } as const;
 
-// The status word, padded to 8, and two spaces.
-const DETAIL_INDENT = " ".repeat(10);
+const SUMMARY_ORDER = ["failed", "passed", "warning", "skipped"] as const;
+
+const formatStep = ({ label, command }: NextCommand, paint: Paint) =>
+  `${label.replace(/[.:]$/u, "")} with ${paint("command", formatCommand(command.map(cleanText)))}`;
+
+const formatCheck = (check: Check, width: number, paint: Paint) => {
+  const label = check.label ?? check.name;
+  const [glyph, token] = GLYPHS[check.status];
+
+  let { message } = check;
+
+  if (check.status === "skipped") {
+    message = message === undefined ? "skipped" : `skipped, ${message}`;
+  }
+
+  const [finding, ...more] =
+    message === undefined ? [] : cleanText(message).split("\n");
+
+  const head = `${paint(token, glyph)} ${label}`;
+
+  const steps = [
+    ...(check.fix === undefined
+      ? []
+      : [{ label: check.fix.label ?? "Fix", command: check.fix.command }]),
+    ...(check.next ?? []),
+  ].map((step) => formatStep(step, paint));
+
+  const help =
+    steps.length > 0 || check.remediation === undefined
+      ? steps
+      : cleanText(check.remediation).split("\n");
+
+  // The glyph and a space, the label column and two spaces.
+  const indent = " ".repeat(width + 4);
+
+  return [
+    finding === undefined
+      ? head
+      : `${head}${" ".repeat(width - stringWidth(label))}  ${finding}`,
+    ...[
+      ...more,
+      ...(check.status === "failed" || check.status === "warning" ? help : []),
+    ].map((line) => `${indent}${line}`),
+  ];
+};
+
+const formatSummary = (checks: readonly Check[], paint: Paint) => {
+  const counts = SUMMARY_ORDER.flatMap((status) => {
+    const count = checks.filter((check) => check.status === status).length;
+
+    return count > 0 ? [`${count} ${status}`] : [];
+  });
+
+  const total =
+    checks.length > 1 && checks.every((check) => check.status === "passed")
+      ? `All ${checks.length} checks passed.`
+      : `${counts.join(", ")}.`;
+
+  const fixable = checks.flatMap(({ status, fix }) =>
+    fix !== undefined && (status === "failed" || status === "warning")
+      ? [formatCommand(fix.command.map(cleanText))]
+      : []
+  );
+
+  const [command] = fixable;
+
+  if (command === undefined) {
+    return total;
+  }
+
+  return fixable.every((other) => other === command)
+    ? `${total} ${fixable.length} can be fixed with ${paint("command", command)}.`
+    : `${total} ${fixable.length} can be fixed.`;
+};
 
 /**
- * Formats checks: a status word and the check's name per line, its message, remediation and next
- * commands under it, then a line that counts each status.
+ * Formats checks: per check, a status glyph, its label and what it found on one line, then, when
+ * it failed or warns, one line per command that helps, or its remediation when none does. Checks
+ * with a group print under its heading, a blank line between groups. A last line counts each
+ * status and the checks a command can fix.
  *
  * @param checks - The checks, in the order they ran.
  * @param paint - The painter of the stream the checks go to.
  */
 export const formatChecks = (checks: readonly Check[], paint: Paint) => {
-  const lines = checks.flatMap((check) => {
-    const details = [check.message, check.remediation]
-      .filter((detail) => detail !== undefined)
-      .flatMap((detail) => cleanText(detail).split("\n"));
+  const width = Math.max(
+    ...checks.map((check) => stringWidth(check.label ?? check.name))
+  );
 
-    const next = (check.next ?? []).flatMap(({ label, command }) => [
-      label,
-      paint("command", formatCommand(command.map(cleanText))),
-    ]);
+  const groups = [...new Set(checks.map((check) => check.group))].map(
+    (group) => {
+      const lines = checks
+        .filter((check) => check.group === group)
+        .flatMap((check) => formatCheck(check, width, paint));
 
-    return [
-      `${paint(STATUS_TOKENS[check.status], check.status.padEnd(8))}  ${check.name}`,
-      ...[...details, ...next].map((line) => `${DETAIL_INDENT}${line}`),
-    ];
-  });
-
-  const counts = (["passed", "failed", "warning", "skipped"] as const).flatMap(
-    (status) => {
-      const count = checks.filter((check) => check.status === status).length;
-
-      return count > 0 ? [`${count} ${status}`] : [];
+      return (group === undefined ? lines : [group, ...lines]).join("\n");
     }
   );
 
-  return [...lines, "", `${counts.join(", ")}.`].join("\n");
+  return [...groups, formatSummary(checks, paint)].join("\n\n");
 };

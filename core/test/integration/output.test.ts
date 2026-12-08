@@ -89,26 +89,48 @@ describe("the output", () => {
     ]);
   });
 
-  it("prints each check's status, and fails the command when one fails", async () => {
+  it("prints each check on one line with the commands that help a failed check or a warning, in groups, then counts each status and the fixable checks", async () => {
     const run = await runCommand(Report, ["--view=checks"]);
 
     expect(run.exitCode).toBe(1);
 
-    expect(run.stdout).toMatch(/passed\s+rest/u);
-
-    expect(run.stdout).toMatch(/failed\s+graphql/u);
-
-    expect(run.stdout).toMatch(/skipped\s+assets/u);
+    expect(run.stdout).toBe(
+      [
+        "Project files",
+        "✖ Drift           2 files differ",
+        "                    app.config.yaml",
+        "                    install.yaml",
+        "                  Fix with aio commerce app sync",
+        "✖ Encryption      the key is missing",
+        "                  Set one up with aio commerce app config encryption setup",
+        "                  Check it again with aio commerce app config encryption doctor",
+        "! Webpack         uses an old loader",
+        "                  Update it with aio commerce app sync",
+        "",
+        "Services",
+        "✖ API             401 Unauthorized",
+        "                  Check that your aio login has access to this instance.",
+        "✔ GraphQL         answered in 180 ms",
+        "– ライフサイクル  skipped, the app is not installed",
+        "",
+        "3 failed, 1 passed, 1 warning, 1 skipped. 2 can be fixed with aio commerce app sync.",
+        "",
+      ].join("\n")
+    );
   });
 
-  it("prints a check's message lines and next commands under its name", async () => {
-    const run = await runCommand(Report, ["--view=checks"]);
+  it("says when every check passed", async () => {
+    const run = await runCommand(Report, ["--view=passed-checks"]);
 
-    expect(run.stdout).toMatch(
-      /^ {10}HTTP 500\n {10}from the GraphQL endpoint$/mu
+    expect(run.stdout).toBe(
+      [
+        "✔ graphql",
+        "✔ api      answered in 95 ms",
+        "",
+        "All 2 checks passed.",
+        "",
+      ].join("\n")
     );
-
-    expect(run.stdout).toMatch(/^ {10}aio commerce instance doctor$/mu);
   });
 
   it("hands the result of a failed run to --json with exit 1", async () => {
@@ -116,7 +138,7 @@ describe("the output", () => {
 
     expect(run.exitCode).toBe(1);
 
-    expect(JSON.parse(run.stdout)).toStrictEqual({ failed: 1 });
+    expect(JSON.parse(run.stdout)).toStrictEqual({ failed: 3 });
   });
 
   it("prints a receipt's rows on a terminal and only the id elsewhere", async () => {
