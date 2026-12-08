@@ -171,9 +171,9 @@ describe("list command", () => {
 
     expect(table).toStrictEqual([
       ["", "NAME", "STATE", "PRODUCT", "URL", "ALIASES"],
-      ["", "optimizer", "READY", "ACO", studio],
-      ["", "pending", "IN_PROGRESS", "CATALOG_LITE", pending],
-      ["*", tenant.name, "READY", "ACCS", experience],
+      ["", "optimizer", "READY", "ACO", studio, "none"],
+      ["", "pending", "IN_PROGRESS", "CATALOG_LITE", pending, "none"],
+      ["*", tenant.name, "READY", "ACCS", experience, "none"],
     ]);
 
     expect(result.stdout).toContain(

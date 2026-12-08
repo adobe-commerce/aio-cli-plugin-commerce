@@ -145,7 +145,9 @@ export default class List extends InstanceCommand<typeof List> {
         stateCell(instance.state),
         toProductName(instance.product),
         linkUrl(ui ?? instance.baseUrl),
-        instance.aliases.join(","),
+        instance.aliases.length === 0
+          ? { text: "none", token: "muted" }
+          : instance.aliases.join(","),
       ]),
       { text: "*", marked: instances.map((instance) => instance.selected) }
     );

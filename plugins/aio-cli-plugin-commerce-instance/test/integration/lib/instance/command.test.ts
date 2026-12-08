@@ -28,7 +28,7 @@ describe("shared command runtime", () => {
           "READY",
           "ACCS",
           "https://experience.adobe.com/#/@org%40AdobeOrg/commerce/cloud-service/admin/tenant-code",
-          "",
+          "none",
         ].join("\t"),
         "",
       ].join("\n")
