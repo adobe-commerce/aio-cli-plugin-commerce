@@ -1,0 +1,218 @@
+/*
+ * Copyright 2026 Adobe. All rights reserved.
+ * This file is licensed to you under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License. You may obtain a copy
+ * of the License at http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTATIONS
+ * OF ANY KIND, either express or implied. See the License for the specific language
+ * governing permissions and limitations under the License.
+ */
+
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+import { Careless } from "#test/fixtures/commands/careless";
+import { Create } from "#test/fixtures/commands/create";
+import { Remove } from "#test/fixtures/commands/remove";
+import { runCommand } from "#test/utils/run-command";
+
+const ENTER = "\r";
+const CTRL_C = "\u0003";
+
+describe("prompts", () => {
+  beforeEach(() => {
+    vi.stubEnv("CI", undefined);
+
+    return () => {
+      vi.unstubAllEnvs();
+    };
+  });
+
+  describe("confirm", () => {
+    it.each([
+      ["no terminal", [], {}],
+      ["--json", ["--json"], { terminal: true }],
+    ])(
+      "offers the command's own next commands, then --dry-run and --yes, with exit 2 with %s",
+      async (_case, argv: string[], options) => {
+        const run = await runCommand(Remove, ["--json", ...argv], options);
+
+        expect(run.exitCode).toBe(2);
+
+        expect(JSON.parse(run.stdout)).toMatchObject({
+          error: {
+            code: "confirmation-required",
+            next: [
+              { argv: ["aio", "remove", "--plan", "plan-3"] },
+              { argv: ["aio", "remove", "--dry-run"] },
+              { argv: ["aio", "remove", "--yes"] },
+            ],
+            details: { planId: "plan-3", action: "delete", target: "alpha" },
+          },
+        });
+      }
+    );
+
+    it("asks nothing in CI", async () => {
+      vi.stubEnv("CI", "true");
+
+      const run = await runCommand(Remove, ["--json"], {
+        terminal: true,
+        keys: `y${ENTER}`,
+      });
+
+      expect(JSON.parse(run.stdout)).toMatchObject({
+        error: { code: "confirmation-required" },
+      });
+    });
+
+    it("goes ahead with --yes and asks nothing", async () => {
+      const run = await runCommand(Remove, ["--yes", "--json"]);
+
+      expect(JSON.parse(run.stdout)).toStrictEqual({ removed: true });
+    });
+
+    it("goes ahead when the person answers yes", async () => {
+      const run = await runCommand(Remove, [], {
+        terminal: true,
+        keys: `y${ENTER}`,
+      });
+
+      expect(run.exitCode).toBe(0);
+    });
+
+    it.each([
+      ["takes the default No", ENTER],
+      ["is interrupted", CTRL_C],
+    ])(
+      "ends with exit 130 and no document when the person %s",
+      async (_case, keys) => {
+        const run = await runCommand(Remove, [], { terminal: true, keys });
+
+        expect(run).toMatchObject({
+          exitCode: 130,
+          stdout: "",
+          launcherPrints: false,
+        });
+      }
+    );
+
+    it("goes ahead when the person types the name", async () => {
+      const run = await runCommand(Remove, ["--severe"], {
+        terminal: true,
+        keys: `alpha${ENTER}`,
+      });
+
+      expect(run.exitCode).toBe(0);
+    });
+
+    it("previews with --dry-run without asking", async () => {
+      const run = await runCommand(Remove, ["--dry-run", "--json"]);
+
+      expect(JSON.parse(run.stdout)).toMatchObject({
+        dryRun: true,
+        target: { instance: { id: "t-1" } },
+        changes: [{ action: "delete", id: "t-1", irreversible: true }],
+      });
+    });
+
+    it("prints the preview's target and changes on stdout", async () => {
+      const run = await runCommand(Remove, ["--dry-run"]);
+
+      expect(run.stdout).toContain("org@AdobeOrg");
+
+      expect(run.stdout).toContain("https://a.example.com");
+    });
+
+    it("refuses a command that confirms without declaring --yes", async () => {
+      const run = await runCommand(Careless, ["--json"]);
+
+      expect(JSON.parse(run.stdout)).toMatchObject({
+        error: { code: "unexpected-error" },
+      });
+    });
+  });
+
+  describe("inputs", () => {
+    it("lists every missing input with exit 2 when no prompt can run, and counts a multi-value flag as given", async () => {
+      const run = await runCommand(Create, ["--json", "--label=a"]);
+
+      expect(run.exitCode).toBe(2);
+
+      expect(JSON.parse(run.stdout)).toMatchObject({
+        error: {
+          code: "missing-input",
+          details: { missing: ["target", "name", "region"] },
+          next: [
+            {
+              argv: [
+                "aio",
+                "create",
+                "--label=a",
+                "<target>",
+                "--name",
+                "<name>",
+                "--region",
+                "<region>",
+              ],
+            },
+          ],
+        },
+      });
+    });
+
+    it("reports invalid values and missing inputs in one error with exit 2 when no prompt can run", async () => {
+      const run = await runCommand(Create, [
+        "--json",
+        "--label=a",
+        "--region=mars",
+      ]);
+
+      expect(run.exitCode).toBe(2);
+
+      expect(JSON.parse(run.stdout)).toMatchObject({
+        error: {
+          code: "invalid-input",
+          next: [],
+          details: {
+            missing: ["target", "name"],
+            invalid: [
+              { input: "region", value: "mars", allowed: ["eu", "na"] },
+            ],
+          },
+        },
+      });
+    });
+
+    it("reports invalid values on a terminal before it asks for the missing inputs", async () => {
+      const run = await runCommand(Create, ["--region=mars"], {
+        terminal: true,
+      });
+
+      expect(run.exitCode).toBe(2);
+
+      expect(run.stderr).toContain("--region");
+
+      expect(run.stderr).not.toContain("--name");
+    });
+
+    it("asks for the inputs the flags don't give", async () => {
+      const run = await runCommand(Create, ["--region=eu"], {
+        terminal: true,
+        keys: `alpha${ENTER}`,
+      });
+
+      expect(run).toMatchObject({ exitCode: 0, stdout: "alpha eu\n" });
+    });
+
+    it("ends with exit 130 when the person interrupts a prompt", async () => {
+      const run = await runCommand(Create, ["--region=eu"], {
+        terminal: true,
+        keys: CTRL_C,
+      });
+
+      expect(run.exitCode).toBe(130);
+    });
+  });
+});

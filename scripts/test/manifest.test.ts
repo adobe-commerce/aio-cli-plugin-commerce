@@ -16,7 +16,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { removeManifest, writeManifest } from "#manifest";
-import { createPlugin } from "#test/fixtures/plugin";
+import { createPlugin } from "#test/utils/plugin";
 
 let root = "";
 

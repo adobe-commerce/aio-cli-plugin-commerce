@@ -29,6 +29,6 @@ export default defineConfig({
   },
   test: {
     dir: "./test",
-    setupFiles: ["./test/fixtures/setup.test-utils.ts"],
+    setupFiles: ["./test/utils/setup.ts"],
   },
 });

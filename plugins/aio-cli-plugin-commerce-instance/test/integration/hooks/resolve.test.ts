@@ -1,0 +1,149 @@
+/*
+ * Copyright 2026 Adobe. All rights reserved.
+ * This file is licensed to you under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License. You may obtain a copy
+ * of the License at http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTATIONS
+ * OF ANY KIND, either express or implied. See the License for the specific language
+ * governing permissions and limitations under the License.
+ */
+
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+import config from "@adobe/aio-lib-core-config";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+
+import { runHook } from "#test/utils/hook";
+
+const globalInstance = {
+  orgId: "org@AdobeOrg",
+  baseUrl: "https://na1.api.commerce.adobe.com/global-tenant",
+  type: "saas",
+  tenantId: "global-tenant",
+  region: "na1",
+  environment: "prod",
+};
+
+const instanceVariables = {
+  AIO_COMMERCE_INSTANCE_ORGID: "env@AdobeOrg",
+  AIO_COMMERCE_INSTANCE_BASEURL: "https://env.example.com",
+  AIO_COMMERCE_INSTANCE_TYPE: "paas",
+};
+
+describe("commerce:instance:resolve", () => {
+  let root = "";
+
+  beforeEach(() => {
+    root = mkdtempSync(path.join(tmpdir(), "commerce-instance-hook-"));
+  });
+
+  afterEach(() => {
+    rmSync(root, { recursive: true });
+  });
+
+  const bindLocally = (instance: Record<string, string>) => {
+    writeFileSync(
+      path.join(root, ".aio"),
+      JSON.stringify({ commerce: { instance } })
+    );
+  };
+
+  it("returns the selector's instance over the saved ones", () => {
+    config.set("commerce.instance", globalInstance);
+
+    bindLocally({
+      orgId: "org@AdobeOrg",
+      baseUrl: "https://shop.example.com",
+      type: "paas",
+    });
+
+    expect(
+      runHook("commerce:instance:resolve", {
+        root,
+        selector: "https://eu1-stage.api.commerce.adobe.com/picked/",
+      })
+    ).toStrictEqual({
+      results: [
+        {
+          orgId: "org@AdobeOrg",
+          baseUrl: "https://eu1-stage.api.commerce.adobe.com/picked",
+          type: "saas",
+          tenantId: "picked",
+          source: "selector",
+        },
+      ],
+      errors: [],
+    });
+  });
+
+  it("returns the instance of an alias saved on this computer", () => {
+    config.set("commerce.aliases", {
+      picked: "https://eu1-stage.api.commerce.adobe.com/picked",
+    });
+
+    expect(
+      runHook("commerce:instance:resolve", { root, selector: "picked" })
+    ).toMatchObject({
+      results: [
+        {
+          baseUrl: "https://eu1-stage.api.commerce.adobe.com/picked",
+          source: "selector",
+        },
+      ],
+      errors: [],
+    });
+  });
+
+  it("returns the instance bound in the root's .aio over the global one", () => {
+    config.set("commerce.instance", globalInstance);
+
+    bindLocally({
+      orgId: "other@AdobeOrg",
+      baseUrl: "https://shop.example.com",
+      type: "paas",
+    });
+
+    expect(runHook("commerce:instance:resolve", { root })).toStrictEqual({
+      results: [
+        {
+          orgId: "other@AdobeOrg",
+          baseUrl: "https://shop.example.com",
+          type: "paas",
+          source: "local",
+        },
+      ],
+      errors: [],
+    });
+  });
+
+  it("returns the global selection whatever the AIO_* variables say", () => {
+    config.set("commerce.instance", globalInstance);
+
+    expect(
+      runHook("commerce:instance:resolve", { root }, instanceVariables)
+    ).toStrictEqual({
+      results: [{ ...globalInstance, source: "global" }],
+      errors: [],
+    });
+  });
+
+  it("returns nothing when no instance is selected", () => {
+    expect(runHook("commerce:instance:resolve", { root })).toStrictEqual({
+      results: [null],
+      errors: [],
+    });
+  });
+
+  it("fails with invalid-context on a saved entry that is not an instance", () => {
+    bindLocally({ orgId: "org@AdobeOrg", baseUrl: "https://shop.example.com" });
+
+    expect(runHook("commerce:instance:resolve", { root })).toStrictEqual({
+      results: [],
+      errors: [{ code: "invalid-context", exit: "failed" }],
+    });
+  });
+});
