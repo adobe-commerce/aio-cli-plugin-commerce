@@ -149,6 +149,7 @@ const readSaved = ({ output, diagnostics }: Resolver) => {
     });
     output?.context(
       instanceContext({
+        name: saved.type === "saas" ? saved.name : undefined,
         baseUrl: saved.baseUrl,
         source: SOURCES[saved.source],
       })

@@ -30,6 +30,7 @@ const instance = {
   baseUrl: "https://na1.api.commerce.adobe.com/tenant-code",
   type: "saas",
   tenantId: "tenant-code",
+  name: "test-instance",
   region: "NA",
   environment: "PRODUCTION",
 };
@@ -47,7 +48,7 @@ describe("commerce:instance:bind", () => {
     rmSync(root, { recursive: true });
   });
 
-  it("binds the instance in the root's .aio as use saves it, with its region and environment from Commerce Cloud Manager, keeping the rest of the file", () => {
+  it("binds the instance in the root's .aio as use saves it, with its name, region and environment from Commerce Cloud Manager, keeping the rest of the file", () => {
     writeFileSync(file, JSON.stringify({ project: { name: "app" } }));
 
     expect(

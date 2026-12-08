@@ -24,6 +24,7 @@ const globalInstance = {
   baseUrl: "https://na1.api.commerce.adobe.com/global-tenant",
   type: "saas",
   tenantId: "global-tenant",
+  name: "global-instance",
   region: "na1",
   environment: "prod",
 };
@@ -174,6 +175,17 @@ describe("commerce:instance:resolve", () => {
       runHook("commerce:instance:resolve", { root }, instanceVariables)
     ).toStrictEqual({
       results: [{ ...globalInstance, source: "global" }],
+      errors: [],
+    });
+  });
+
+  it("returns a SaaS instance saved before entries had a name", () => {
+    const { name, ...unnamed } = globalInstance;
+
+    config.set("commerce.instance", unnamed);
+
+    expect(runHook("commerce:instance:resolve", { root })).toStrictEqual({
+      results: [{ ...unnamed, source: "global" }],
       errors: [],
     });
   });

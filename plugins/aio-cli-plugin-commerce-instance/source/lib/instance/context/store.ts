@@ -38,6 +38,8 @@ const savedSchema = v.variant("type", [
     baseUrl: v.string(),
     type: v.literal("saas"),
     tenantId: v.string(),
+    // For display only. An entry saved before names were saved has none.
+    name: v.optional(v.string()),
     region: v.string(),
     environment: v.string(),
   }),
@@ -52,8 +54,8 @@ const savedSchema = v.variant("type", [
 type Selected = Instance &
   ({ type: "paas" } | { type: "saas"; tenantId: string; tenant: Tenant });
 
-// The entry aio's config holds for an instance. A SaaS instance's region and environment come from
-// its record.
+// The entry aio's config holds for an instance. A SaaS instance's name, region and environment come
+// from its record.
 const entryOf = (selected: Selected) => {
   const entry: v.InferOutput<typeof savedSchema> =
     selected.type === "paas"
@@ -63,6 +65,7 @@ const entryOf = (selected: Selected) => {
           baseUrl: selected.baseUrl,
           type: "saas",
           tenantId: selected.tenantId,
+          name: selected.tenant.name,
           region: selected.tenant.region,
           environment: selected.tenant.type,
         };

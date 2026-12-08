@@ -29,8 +29,9 @@ export interface InstanceBindOptions {
  * The `commerce:instance:bind` hook, which other plugins run to bind an instance to the `.aio` at
  * `root`, as `aio commerce instance use` saves it in aio's global config, or to clear that binding.
  * The organization is the one aio is logged in to. A SaaS instance is looked up in Commerce Cloud
- * Manager with aio's login, which the hook never starts, for its region and environment. Clearing
- * leaves a `.aio` that binds nothing as it is. With `DEBUG` set, it writes diagnostics on stderr.
+ * Manager with aio's login, which the hook never starts, for its name, region and environment.
+ * Clearing leaves a `.aio` that binds nothing as it is. With `DEBUG` set, it writes diagnostics on
+ * stderr.
  *
  * @param options - The root and the base URL, and the oclif config the hook runs with.
  *

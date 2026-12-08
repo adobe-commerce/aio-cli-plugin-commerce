@@ -50,7 +50,8 @@ export interface InstanceResolveOptions {
  *
  * @returns The instance as `aio commerce instance use` saves it, with `source` set to `selector`,
  * `local` or `global`, or `null` when no instance is selected. A saved SaaS instance has the region
- * and environment of its Commerce Cloud Manager record; an instance the selector names has none.
+ * and environment of its Commerce Cloud Manager record, and its `name` there for display unless it
+ * was saved before names were; an instance the selector names has none of these.
  * When the source is not `global`, `global` holds the global selection as saved, or `null` when
  * there is none or it is not an instance.
  *
