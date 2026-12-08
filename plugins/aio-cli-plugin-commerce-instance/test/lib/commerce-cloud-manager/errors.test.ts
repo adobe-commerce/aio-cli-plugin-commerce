@@ -36,9 +36,13 @@ describe("Commerce Cloud Manager errors", () => {
     }
   );
 
-  it("keeps the message of an error CCM sends as plain text", () => {
-    expect(
-      runCli(
+  it.each([
+    { type: "text/plain", kept: true },
+    { type: "text/html", kept: false },
+  ])(
+    "takes the message of a $type error body by its content type",
+    ({ type, kept }) => {
+      const result = runCli(
         "create",
         ["--name", "new", "--environment", "sandbox", "--region", "na"],
         {
@@ -50,28 +54,24 @@ describe("Commerce Cloud Manager errors", () => {
                 {
                   status: 400,
                   text: "No available AWS cell found in region NA",
-                  headers: { "content-type": "text/plain" },
+                  headers: { "content-type": type },
                 },
               ],
             },
           ],
         }
-      )
-    ).toMatchObject({
-      code: 1,
-      output: {
-        error: {
-          code: "ccm-rejected",
-          details: {
-            service: {
-              code: "400",
-              message: "No available AWS cell found in region NA",
-            },
-          },
-        },
-      },
-    });
-  });
+      );
+
+      expect(result).toMatchObject({
+        code: 1,
+        output: { error: { code: "ccm-rejected" } },
+      });
+
+      expect(
+        result.stdout.includes("No available AWS cell found in region NA")
+      ).toBe(kept);
+    }
+  );
 
   it("preserves deletion denial without retrying or its body", () => {
     const result = runCli("delete", [...target, "-y"], {
