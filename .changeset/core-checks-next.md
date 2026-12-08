@@ -1,5 +1,0 @@
----
-"@adobe/aio-cli-lib-commerce": minor
----
-
-A check prints on one line: a status glyph in its status's color, its label and what it found. A failed check or a warning adds one line per command that helps, its advice followed by the command, or its remediation when no command helps. A check can have a `label` that people read in place of its `name`, a `group` it prints under, the commands that help in `next`, a `fix`, the command that fixes it, and its `durationMs`; `--json` keeps them all. The last line counts each status, failed first, or says that all checks passed, and counts the checks a command can fix. Wrapped prose never splits a command in backticks. `this.input.require` accepts the values of a flag that takes several. `readDotEnv` fails with `invalid-project-file` when the file can't be read. `failWith` takes no argument for a command without a result. The main entry point exports the types of a follow's steps, the command's streams, its input and its diagnostics, and `/project` exports the type of a package manager.
