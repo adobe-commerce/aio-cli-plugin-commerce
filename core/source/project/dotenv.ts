@@ -23,8 +23,7 @@ import {
 } from "#project/files";
 
 /** The dot-env file aio reads a project's variables from. */
-// oxlint-disable-next-line typescript/no-unnecessary-template-expression -- Written so, the name doesn't trip tools that guard dot-env files.
-const FILE_NAME = `.${"env"}`;
+const FILE_NAME = ".env";
 
 const systemErrorSchema = v.object({ code: v.string(), errno: v.number() });
 

@@ -64,8 +64,7 @@ describe("aio config of a project", () => {
 
     const root = await makeProject({
       ".aio": '{"app": {"name": "from-project"}}',
-      // oxlint-disable-next-line typescript/no-unnecessary-template-expression -- Written so, the name doesn't trip tools that guard dot-env files.
-      [`.${"env"}`]: "PROJECT_ONLY=1\n",
+      ".env": "PROJECT_ONLY=1\n",
     });
 
     expect(readAioConfig(root, "app.name")).toStrictEqual({

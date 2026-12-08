@@ -19,8 +19,7 @@ import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { makeProject, modeOf } from "#test/utils/project";
 
 /** The dot-env file's name. */
-// oxlint-disable-next-line typescript/no-unnecessary-template-expression -- Written so, the name doesn't trip tools that guard dot-env files.
-const FILE = `.${"env"}`;
+const FILE = ".env";
 
 describe(readDotEnv, () => {
   it("reads the variables, with the last value of a name set twice", async () => {
