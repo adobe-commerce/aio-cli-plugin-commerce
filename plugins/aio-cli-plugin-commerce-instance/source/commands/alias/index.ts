@@ -134,11 +134,11 @@ export default class Alias extends InstanceCommand<typeof Alias> {
     output.receipt(name, [
       ["Alias", name],
       ["Base URL", linkUrl(baseUrl)],
-      [
-        "Previous",
-        outcome === "unchanged" ? "unchanged" : (previous ?? "none"),
-      ],
     ]);
+
+    if (outcome === "updated") {
+      output.log.warn(`${name} no longer names ${previous}.`);
+    }
 
     return { outcome, alias: name, baseUrl, previous };
   }
