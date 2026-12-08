@@ -127,7 +127,8 @@ export class Report extends CommerceCommand<typeof Report> {
             group: "Services",
             status: "failed",
             message: "401 Unauthorized",
-            remediation: "Check that your login has access to the service.",
+            possibleCauses: ["Does your login have access to the service?"],
+            remediation: "If it doesn't, ask for access.",
             durationMs: 95,
           },
           {

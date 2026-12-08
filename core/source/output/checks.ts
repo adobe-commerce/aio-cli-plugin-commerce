@@ -28,6 +28,11 @@ export interface Check {
   status: "passed" | "failed" | "skipped" | "warning";
   /** What the check found, or why it was skipped. */
   message?: string;
+  /**
+   * What may have caused a failure or a warning when the check can only guess, each a question
+   * printed under its line, before what helps.
+   */
+  possibleCauses?: readonly string[];
   /** What to do when it did not pass and no command helps. */
   remediation?: string;
   /** Commands that help with what it found. */
@@ -72,10 +77,12 @@ const formatCheck = (check: Check, width: number, paint: Paint) => {
     ...(check.next ?? []),
   ].map((step) => formatStep(step, paint));
 
-  const help =
-    steps.length > 0 || check.remediation === undefined
+  const help = [
+    ...(check.possibleCauses ?? []).map(cleanText),
+    ...(steps.length > 0 || check.remediation === undefined
       ? steps
-      : cleanText(check.remediation).split("\n");
+      : cleanText(check.remediation).split("\n")),
+  ];
 
   // The glyph and a space, the label column and two spaces.
   const indent = " ".repeat(width + 4);
