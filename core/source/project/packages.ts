@@ -12,10 +12,14 @@
 
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+import { readFileSync } from "node:fs";
+import { findPackageJSON } from "node:module";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 
-import { getPackageInfoSync } from "local-pkg";
 import { detect, getUserAgent, resolveCommand } from "package-manager-detector";
 import { satisfies, validRange } from "semver";
+import * as v from "valibot";
 
 import { CommandError } from "#errors";
 import { formatCommand } from "#output/format";
@@ -26,12 +30,9 @@ import type { Diagnostics } from "#diagnostics";
 
 const SUPPORTED_MANAGERS = ["npm", "pnpm", "yarn", "bun"] as const;
 
-// local-pkg's declaration types the path as any. It is a string, as its PackageInfo type says.
-const readPackageInfo: (
-  name: string,
-  options: { paths: string[] }
-) => { version?: string; packageJsonPath: string } | undefined =
-  getPackageInfoSync;
+const installedPackageSchema = v.looseObject({
+  version: v.optional(v.string()),
+});
 
 /** The file descriptor of this process's stderr. */
 const STDERR = 2;
@@ -276,11 +277,37 @@ export type PackageManager = Awaited<ReturnType<typeof getPackageManager>>;
  * or has no version.
  */
 export const findInstalledPackage = (from: string, name: string) => {
-  const info = readPackageInfo(name, { paths: [from] });
+  let packageJsonPath: string | undefined;
 
-  return info?.version === undefined
+  try {
+    // Node finds the package's root without its `exports`, which may leave out package.json.
+    packageJsonPath = findPackageJSON(
+      name,
+      pathToFileURL(`${path.resolve(from)}${path.sep}`)
+    );
+  } catch (error) {
+    if (
+      !(
+        error instanceof Error &&
+        "code" in error &&
+        error.code === "ERR_MODULE_NOT_FOUND"
+      )
+    ) {
+      throw error;
+    }
+  }
+
+  const version =
+    packageJsonPath === undefined
+      ? undefined
+      : v.parse(
+          installedPackageSchema,
+          JSON.parse(readFileSync(packageJsonPath, "utf-8"))
+        ).version;
+
+  return packageJsonPath === undefined || version === undefined
     ? undefined
-    : { version: info.version, packageJsonPath: info.packageJsonPath };
+    : { version, packageJsonPath };
 };
 
 /**

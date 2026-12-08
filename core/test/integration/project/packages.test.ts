@@ -278,15 +278,24 @@ describe("a package manager run under a spinner", () => {
 });
 
 describe(findInstalledPackage, () => {
-  it("resolves a package from the folder and the folders above it", async () => {
+  it("resolves a package from the folder and the folders above it, whatever its exports list", async () => {
     const root = await makeProject({
       "node_modules/zod/package.json": installed("zod", "3.2.1"),
+      "node_modules/@scope/bases/package.json": JSON.stringify({
+        name: "@scope/bases",
+        version: "1.0.0",
+        exports: { "./node.json": "./node.json" },
+      }),
       "src/index.ts": "",
     });
 
     expect(findInstalledPackage(path.join(root, "src"), "zod")).toStrictEqual({
       version: "3.2.1",
       packageJsonPath: path.join(root, "node_modules/zod/package.json"),
+    });
+
+    expect(findInstalledPackage(root, "@scope/bases")).toMatchObject({
+      version: "1.0.0",
     });
 
     expect(findInstalledPackage(root, "valibot-not-installed")).toBeUndefined();
