@@ -367,7 +367,9 @@ export abstract class CommerceCommand<
   /**
    * Follows an operation to its end, with progress on stderr. The timeout is `--timeout`, else 5
    * minutes, for a command that declares `commerceFlags.follow` or `followByDefault`, else the
-   * operation's own `timeoutMs`. When it passes, the command exits 4 after printing its result.
+   * operation's own `timeoutMs`. When it passes, the command exits 4 after printing its result, or
+   * 0 without `--timeout` when the operation names the log of a background process that keeps
+   * following it.
    *
    * @param operation - The operation, how to poll it and how to describe its states.
    *
@@ -397,7 +399,8 @@ export abstract class CommerceCommand<
       diagnostics: this.diagnostics,
     });
 
-    if (followed.timedOut) {
+    // A command without `--timeout`, such as a hook, succeeded once a background process keeps following.
+    if (followed.timedOut && (declared || operation.watcherLog === undefined)) {
       this.#exitAfterResult = EXIT_CODES["not-ready"];
     }
 

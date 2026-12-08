@@ -196,6 +196,16 @@ describe("following an operation", () => {
     expect(seconds).toBe(120);
   });
 
+  it("exits 0 at its own timeout when a background process keeps following", async () => {
+    const run = await settle(
+      runCommand(Hook, ["--end=hang", "--watcher", "--json"])
+    );
+
+    expect(run.exitCode).toBe(0);
+
+    expect(JSON.parse(run.stdout)).toMatchObject({ timedOut: true });
+  });
+
   it("reports a failed operation as the command's error", async () => {
     const run = await settle(
       runCommand(Watch, ["--follow", "--state=running", "--end=fail", "--json"])
