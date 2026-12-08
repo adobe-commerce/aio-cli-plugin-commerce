@@ -22,7 +22,7 @@ interface InputSetup {
   streams: CommandStreams;
   /** Whether a prompt can run. */
   interactive: boolean;
-  /** The words of the command as the user ran it, such as `["aio", "commerce", "instance", "get"]`. */
+  /** The words of the command as the user ran it, such as `["aio", "commerce", "thing", "sync"]`. */
   command: readonly string[];
   /** The names of the command's positionals. Every other input is a flag. */
   positionals: readonly string[];

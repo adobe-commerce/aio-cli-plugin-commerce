@@ -14,10 +14,8 @@ import type { Row } from "#errors";
 import type { Output } from "#output/print";
 
 /**
- * A Commerce instance, as every plugin means one: the base URL that selects it, whether it is SaaS
- * or PaaS, and the IMS organization it belongs to. The instance plugin's tenant is not this: it is
- * the Commerce Cloud Manager record of a SaaS instance, with its tenant id, name, state, region and
- * URLs, which only that plugin reads.
+ * A Commerce instance: the base URL that selects it, whether it is SaaS or PaaS, and the IMS
+ * organization it belongs to.
  */
 export interface Instance {
   baseUrl: string;
