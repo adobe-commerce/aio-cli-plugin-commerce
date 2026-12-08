@@ -31,6 +31,8 @@ const scenarios: Scenario[] = [
             tenantId: tenant.tenantId,
             environment: "PRODUCTION",
             baseUrl: tenant.serviceURLs.rest,
+            experienceUrl:
+              "https://experience.adobe.com/#/@org%40AdobeOrg/commerce/cloud-service/admin/tenant-code",
             selected: false,
           },
         ],
@@ -87,13 +89,77 @@ describe("list command", () => {
       code: 0,
       output: {
         instances: [
-          { name: "alpha", state: "IN_PROGRESS" },
+          { name: "alpha", state: "IN_PROGRESS", experienceUrl: null },
           { name: "zeta", state: "READY" },
         ],
       },
     });
 
     expect(result.requests).not.toContain("?");
+  });
+
+  it("links each base URL to the UI open opens, on a terminal that shows hyperlinks", () => {
+    const optimizer = "https://na1.api.commerce.adobe.com/optimizer-code";
+    const pending = "https://eu1-sandbox.api.commerce.adobe.com/pending-code";
+
+    const result = runCli("list", [], {
+      json: false,
+      env: {
+        TEST_STDOUT_TERMINAL: "true",
+        TERM_PROGRAM: "WezTerm",
+        CI: "",
+        NO_COLOR: "",
+      },
+      routes: [
+        {
+          method: "get",
+          url: listing,
+          responses: [
+            {
+              status: 200,
+              text: JSON.stringify({
+                tenants: [
+                  tenant,
+                  {
+                    ...tenant,
+                    name: "optimizer",
+                    code: "optimizer-code",
+                    product: "COMMERCE_OPTIMIZER",
+                    serviceURLs: {
+                      graphQL: `${optimizer}/graphql`,
+                      commerceOptimizerStudio:
+                        "https://experience.adobe.com/#/@org%40AdobeOrg/in:optimizer-code/commerce-optimizer-studio",
+                    },
+                  },
+                  {
+                    ...tenant,
+                    name: "pending",
+                    code: "pending-code",
+                    cellCode: "eu1-sandbox",
+                    state: "IN_PROGRESS",
+                    serviceURLs: {},
+                  },
+                ],
+              }),
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(result.code).toBe(0);
+
+    expect(result.stdout).toContain(
+      `\u001B]8;;https://experience.adobe.com/#/@org%40AdobeOrg/commerce/cloud-service/admin/tenant-code\u0007${tenant.serviceURLs.rest}\u001B]8;;\u0007`
+    );
+
+    expect(result.stdout).toContain(
+      `\u001B]8;;https://experience.adobe.com/#/@org%40AdobeOrg/in:optimizer-code/commerce-optimizer-studio\u0007${optimizer}\u001B]8;;\u0007`
+    );
+
+    expect(result.stdout).toContain(
+      `\u001B]8;;${pending}\u0007${pending}\u001B]8;;\u0007`
+    );
   });
 
   it("refuses a state it doesn't know before any request", () => {

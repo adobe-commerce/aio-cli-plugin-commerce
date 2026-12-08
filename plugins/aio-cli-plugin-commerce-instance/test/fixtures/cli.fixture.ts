@@ -137,6 +137,10 @@ if (
 
 server.use(...fixtureHandlers());
 
+if (process.env.TEST_STDOUT_TERMINAL === "true") {
+  process.stdout.isTTY = true;
+}
+
 const requestLog = process.env.TEST_REQUEST_LOG;
 
 if (requestLog !== undefined) {

@@ -16,12 +16,13 @@ import type { Row } from "@adobe/aio-cli-lib-commerce/output";
 import type { Tenant } from "#lib/ccm/types";
 
 /**
- * A URL as a value that links to it where the terminal shows hyperlinks, or `none` without one.
+ * A URL as a value that links where the terminal shows hyperlinks, or `none` without one.
  *
  * @param url - The URL, or null.
+ * @param href - Where it links to, the URL itself when it is left out or null.
  */
-export const linkUrl = (url: string | null) =>
-  url === null ? "none" : { text: url, href: url };
+export const linkUrl = (url: string | null, href?: string | null) =>
+  url === null ? "none" : { text: url, href: href ?? url };
 
 /**
  * The rows people read about an instance.

@@ -96,33 +96,40 @@ export default class List extends InstanceCommand<typeof List> {
       auth: this.session,
     }).listTenants({ ownerId: orgId });
 
-    const instances = tenants
+    const listed = tenants
       .filter(
         (tenant) =>
           (flags.product?.includes(toProductWord(tenant.product)) ?? true) &&
           (flags.state?.includes(toWord(tenant.state)) ?? true)
       )
+      .toSorted((a, b) => a.name.localeCompare(b.name))
       .map((tenant) => {
-        const { baseUrl } = instanceUrls(tenant);
+        const { baseUrl, adminUrl, experienceUrl } = instanceUrls(tenant);
 
         return {
-          ...toInstance(tenant),
-          baseUrl,
-          aliases: aliases.flatMap(([name, aliased]) =>
-            aliased === baseUrl ? [name] : []
-          ),
-          selected: saved?.orgId === orgId && saved.baseUrl === baseUrl,
+          instance: {
+            ...toInstance(tenant),
+            baseUrl,
+            experienceUrl,
+            aliases: aliases.flatMap(([name, aliased]) =>
+              aliased === baseUrl ? [name] : []
+            ),
+            selected: saved?.orgId === orgId && saved.baseUrl === baseUrl,
+          },
+          // The UI `open` opens, the Experience Cloud Admin or the Optimizer Studio.
+          ui: tenant.state === "READY" ? (experienceUrl ?? adminUrl) : null,
         };
-      })
-      .toSorted((a, b) => a.name.localeCompare(b.name));
+      });
+
+    const instances = listed.map(({ instance }) => instance);
 
     output.table(
-      ["NAME", "STATE", "PRODUCT", "BASE URL", "ALIASES", "SELECTED"],
-      instances.map((instance) => [
+      ["NAME", "STATE", "PRODUCT", "URL", "ALIASES", "SELECTED"],
+      listed.map(({ instance, ui }) => [
         instance.name,
         stateCell(instance.state),
         instance.product,
-        linkUrl(instance.baseUrl),
+        linkUrl(instance.baseUrl, ui),
         instance.aliases.join(","),
         instance.selected ? { text: "yes", token: "success" } : "no",
       ])
