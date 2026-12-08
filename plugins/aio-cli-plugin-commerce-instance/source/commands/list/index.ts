@@ -17,9 +17,9 @@ import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
 import {
   PRODUCT_WORDS,
-  productWord,
   STATES,
   toInstance,
+  toProductWord,
   toWord,
 } from "#lib/ccm/words";
 import { InstanceCommand } from "#lib/instance/command";
@@ -99,7 +99,7 @@ export default class List extends InstanceCommand<typeof List> {
     const instances = tenants
       .filter(
         (tenant) =>
-          (flags.product?.includes(productWord(tenant.product)) ?? true) &&
+          (flags.product?.includes(toProductWord(tenant.product)) ?? true) &&
           (flags.state?.includes(toWord(tenant.state)) ?? true)
       )
       .map((tenant) => {

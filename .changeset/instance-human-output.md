@@ -2,7 +2,7 @@
 "@adobe/aio-cli-plugin-commerce-instance": minor
 ---
 
-`list --product` takes `saas`, `optimizer` or `catalog` and `list --state` takes states as lowercase words, such as `ready` or `in-progress`, each several at once separated by commas. `create --product` takes `saas` or `optimizer`. Only flags take these words. Tables, detail rows and `--json` show products and states as Commerce Cloud Manager sends them. `ls` still works but is no longer listed.
+`list --state` takes states as lowercase words, such as `ready` or `in-progress`, several at once separated by commas. Only flags take these words. Tables, detail rows and `--json` show products and states as Commerce Cloud Manager sends them. `ls` still works but is no longer listed.
 
 `delete` on a terminal shows the instance, its base URL, product, organization and how it was chosen, and asks you to type its name. After deleting the saved instance it warns and names the command that selects another one. `use` shows the instance it replaced, and selecting the selected instance again changes nothing; its `--json` result is `{ outcome, instance, previous }`, with `outcome` `selected` or `unchanged`. `where` shows no REST or GraphQL URL, drops `endpoints` and `endpointsVerified` from `--json`, and warns when no organization or instance is selected or the instance belongs to another organization. `list`, `get`, `create`, `delete`, `use` and `metadata` name the command to run next on stderr.
 

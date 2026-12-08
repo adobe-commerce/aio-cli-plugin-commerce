@@ -29,7 +29,7 @@ const scenarios: Scenario[] = [
     steps: [
       {
         command: "doctor",
-        args: ["--checks", "graphql,api", "https://shop.example.com"],
+        args: ["--checks", "GraphQL,api", "https://shop.example.com"],
       },
     ],
     expected: {

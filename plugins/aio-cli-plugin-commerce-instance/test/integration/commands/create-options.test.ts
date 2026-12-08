@@ -55,8 +55,10 @@ describe("create options command", () => {
     });
   });
 
-  it("leaves the credits column out when Commerce Cloud Manager sends none", () => {
+  it("leaves the credits column and field out when Commerce Cloud Manager sends none", () => {
     const { code, stdout } = runCli("create options", [], { json: false });
+
+    expect(runCli("create options", []).output).not.toHaveProperty("credits");
 
     expect({ code, stdout }).toStrictEqual({
       code: 0,

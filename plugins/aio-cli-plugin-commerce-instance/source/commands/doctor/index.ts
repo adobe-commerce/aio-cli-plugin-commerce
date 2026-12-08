@@ -33,18 +33,20 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
   static override args = instanceArgs;
   static override flags = {
     ...commerceFlags.json,
-    checks: Flags.option({
+    checks: Flags.string({
       description: "Run only these checks. All of them by default.",
-      options: CHECKS,
+      options: [...CHECKS],
       multiple: true,
       multipleNonGreedy: true,
       delimiter: ",",
-    })(),
+      parse: async (input) => input.toLowerCase(),
+    }),
   };
 
   override async run() {
     const { flags, input, output } = this;
-    const checks = [...new Set(flags.checks ?? CHECKS)];
+    const selected: readonly string[] = flags.checks ?? CHECKS;
+    const checks = CHECKS.filter((check) => selected.includes(check));
 
     const target = await resolveInstance(this.args.instance, {
       session: this.session,

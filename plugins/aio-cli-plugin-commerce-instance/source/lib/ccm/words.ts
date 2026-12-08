@@ -26,7 +26,7 @@ const productWords = new Map<string, string>(Object.entries(PRODUCT_WORDS));
  *
  * @param product - The product as Commerce Cloud Manager names it.
  */
-export const productWord = (product: string) =>
+export const toProductWord = (product: string) =>
   productWords.get(product) ?? product;
 
 /** The states Commerce Cloud Manager reports, in the words people type. */
