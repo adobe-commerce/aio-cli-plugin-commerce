@@ -26,13 +26,21 @@ const interrupted = () => {
  * Creates the spinner of a command's output. It shows on stderr while slow work runs, such as
  * calls to a service before a report, and clears when the work ends. It shows only where a
  * prompt could run: not under `--json`, in a pipe or in CI. Print nothing else while it spins.
+ * With diagnostics, each phase prints once as a line instead.
  *
  * @param stderr - The stream it draws on.
- * @param interactive - Whether a prompt can run.
- * @param separate - Writes a blank line when a prompt ended since the last output.
+ * @param options - `interactive`, whether a prompt can run, `verbose`, whether diagnostics print,
+ * and `separate`, which writes a blank line when a prompt ended since the last output.
  */
 export const createSpinner =
-  (stderr: OutputStream, interactive: boolean, separate: () => boolean) =>
+  (
+    stderr: OutputStream,
+    {
+      interactive,
+      verbose,
+      separate,
+    }: { interactive: boolean; verbose: boolean; separate: () => boolean }
+  ) =>
   async <T>(
     message: string,
     task: (phase: (message: string) => void) => Promise<T>
@@ -44,6 +52,17 @@ export const createSpinner =
     }
 
     separate();
+
+    // Diagnostics lines would interleave with the spinner's frames.
+    if (verbose) {
+      const say = (line: string) => {
+        stderr.write(`${line}\n`);
+      };
+
+      say(message);
+
+      return await task(say);
+    }
 
     const spin = clackSpinner({ output: stderr, withGuide: false });
 

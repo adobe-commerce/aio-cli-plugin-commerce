@@ -116,7 +116,7 @@ export abstract class CommerceCommand<
   readonly #paint: ReturnType<typeof createPaint>;
   #exitAfterResult?: number;
   #afterPrompt = false;
-  #verbose = false;
+  readonly #verbose: boolean;
 
   /** Writes a blank line on stderr when a prompt ended since the last output, and says whether it did. */
   readonly #separate = () => {
@@ -140,6 +140,10 @@ export abstract class CommerceCommand<
     const disabled = this.config.scopedEnvVarTrue?.("DISABLE_THEME") ?? false;
     const json = this.jsonEnabled();
 
+    // oclif parses `--verbose` later; read it from argv now, as `jsonEnabled` does.
+    this.#verbose =
+      argv.includes("--verbose") || (process.env.DEBUG ?? "") !== "";
+
     const interactive =
       !json &&
       streams.stdin.isTTY === true &&
@@ -153,6 +157,7 @@ export abstract class CommerceCommand<
       streams,
       json,
       interactive,
+      verbose: this.#verbose,
       paint: {
         stdout: createPaint(streams.stdout, this.config.theme, disabled),
         stderr: this.#paint,
@@ -177,9 +182,6 @@ export abstract class CommerceCommand<
    * @throws {CommandError} `invalid-usage`, exit 2, if they are invalid.
    */
   override async init() {
-    // oclif parses `--verbose` later; read it from argv now, as `jsonEnabled` does.
-    this.#verbose =
-      this.argv.includes("--verbose") || (process.env.DEBUG ?? "") !== "";
     this.diagnostics = createDiagnostics({
       enabled: this.#verbose,
       stream: this.#streams.stderr,

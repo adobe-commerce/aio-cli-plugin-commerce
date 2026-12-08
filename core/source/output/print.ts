@@ -55,6 +55,8 @@ interface OutputSetup {
   json: boolean;
   /** Whether a prompt can run, which is where a spinner shows. */
   interactive: boolean;
+  /** Whether diagnostics print, with `--verbose` or `DEBUG`. */
+  verbose: boolean;
   paint: { stdout: Paint; stderr: Paint };
   /** Writes a blank line on stderr when a prompt ended since the last output, and says whether it did. */
   separate: () => boolean;
@@ -64,13 +66,14 @@ interface OutputSetup {
  * Creates the output of a command: messages on stderr, results on stdout. Under `--json`
  * everything but errors stays silent, since stdout holds only the JSON document.
  *
- * @param setup - The streams, the `--json` state, whether a prompt can run, the painters and what
- * separates the first output after a prompt.
+ * @param setup - The streams, the `--json` state, whether a prompt can run, whether diagnostics
+ * print, the painters and what separates the first output after a prompt.
  */
 export const createOutput = ({
   streams,
   json,
   interactive,
+  verbose,
   paint,
   separate,
 }: OutputSetup) => {
@@ -258,9 +261,10 @@ export const createOutput = ({
     },
     /**
      * Shows a spinner on stderr that names the phase of slow work, and clears it when the work
-     * ends. The work gets a function that renames the phase.
+     * ends. The work gets a function that renames the phase. With diagnostics, each phase prints
+     * once as a line instead.
      */
-    spinner: createSpinner(stderr, interactive, separate),
+    spinner: createSpinner(stderr, { interactive, verbose, separate }),
   };
 };
 
