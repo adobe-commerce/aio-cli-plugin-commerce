@@ -49,7 +49,7 @@ A pull request that affects users needs a changeset that names each public packa
 - One test per distinct behavior. Test shared behavior, such as error output and exit codes, once, not again for each command. Extend an existing test before you add a new one.
 - Assert behavior, not prose. Check what a caller or a script relies on: the exit code, the error code, the `--json` document, files written, requests sent. Never match a human sentence; rewording a message must not fail a test. When the human output is the behavior, assert the stable fact in it (an id, a path, a code). Test formatting code with literal inputs and outputs of its own.
 - Take expected values from literals or the spec, never from a computation that mirrors the code.
-- A new test for a bug must fail without the fix.
+- A bug fix gets a new test only when callers or scripts rely on the broken behavior, it isn't already tested where it lives (core included), and a plausible future change could bring it back. Failing without the fix is not enough. No test that only proves a command now calls a shared, tested helper, and none that defends human output layout (a name shown once, a row that no longer prints, whole output compared line by line).
 - Fixtures: content big enough to be a file (a real API response, a config, a generated output) lives in the package's `test/fixtures/`. Small content stays inline in the test; write multi-line text as an array of lines joined with `"\n"`.
 - Import test helpers from `vite-plus/test`.
 
