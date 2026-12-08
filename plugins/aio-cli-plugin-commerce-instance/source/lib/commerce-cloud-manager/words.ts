@@ -12,7 +12,7 @@
 
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
 
-/** The word people type and read for each Commerce Cloud Manager product that has one. */
+/** The word people type for each Commerce Cloud Manager product that has one. */
 export const PRODUCT_WORDS = {
   COMMERCE_AS_A_CLOUD_SERVICE: "accs",
   COMMERCE_OPTIMIZER: "aco",
@@ -29,7 +29,7 @@ const productWords = new Map<string, string>(Object.entries(PRODUCT_WORDS));
 export const productWord = (product: string) =>
   productWords.get(product) ?? product;
 
-/** The states Commerce Cloud Manager reports, in the words people type and read. */
+/** The states Commerce Cloud Manager reports, in the words people type. */
 export const STATES = [
   "not-ready",
   "in-progress",
@@ -41,8 +41,8 @@ export const STATES = [
 ] as const;
 
 /**
- * The word people type and read for a Commerce Cloud Manager value, such as `in-progress` for the
- * state `IN_PROGRESS` or `na` for the region `NA`.
+ * The word people type for a Commerce Cloud Manager value, such as `in-progress` for the state
+ * `IN_PROGRESS` or `na` for the region `NA`.
  *
  * @param value - The value as Commerce Cloud Manager names it.
  */

@@ -30,7 +30,6 @@ import { nextStep } from "#lib/instance/next";
 
 import type { Cell } from "@adobe/aio-cli-lib-commerce/output";
 
-// A state in the color of what it means: ready, failed, gone, or on its way.
 const stateCell = (state: string) => {
   if (state === "READY") {
     return { text: state, token: "success" } satisfies Cell;
