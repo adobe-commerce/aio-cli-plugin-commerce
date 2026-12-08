@@ -22,7 +22,7 @@ import {
   toWord,
 } from "#lib/ccm/words";
 import { InstanceCommand } from "#lib/instance/command";
-import { readAliases } from "#lib/instance/context/aliases";
+import { aliasesOf } from "#lib/instance/context/aliases";
 import { readSavedInstance } from "#lib/instance/context/store";
 import { adminDestination, instanceUrls } from "#lib/instance/context/url";
 import { linkUrl } from "#lib/instance/rows";
@@ -89,7 +89,6 @@ export default class List extends InstanceCommand<typeof List> {
 
     const orgId = readSelectedOrg();
     const saved = readSavedInstance(process.cwd());
-    const aliases = [...readAliases()];
 
     this.diagnostics.debug("Read the saved instance", {
       baseUrl: saved?.baseUrl ?? null,
@@ -114,9 +113,7 @@ export default class List extends InstanceCommand<typeof List> {
             ...toInstance(tenant),
             baseUrl,
             experienceUrl,
-            aliases: aliases.flatMap(([name, aliased]) =>
-              aliased === baseUrl ? [name] : []
-            ),
+            aliases: aliasesOf(baseUrl),
             selected: saved?.orgId === orgId && saved.baseUrl === baseUrl,
           },
           ui: tenant.state === "READY" ? adminDestination(tenant) : null,

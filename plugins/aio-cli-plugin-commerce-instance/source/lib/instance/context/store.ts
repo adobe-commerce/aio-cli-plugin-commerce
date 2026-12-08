@@ -187,7 +187,11 @@ export const setInstance = (selected: Selected) => {
  * @param source - Where the instance was saved.
  */
 export const clearInstance = (source: "local" | "global") => {
-  config.delete(INSTANCE_KEY, source === "local");
+  if (source === "local") {
+    unbindInstance(process.cwd());
+  } else {
+    config.delete(INSTANCE_KEY, false);
+  }
 };
 
 /**

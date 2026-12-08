@@ -60,14 +60,14 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
       requireReady(target.tenant);
     }
 
-    const instance =
-      target.source === "local" || target.source === "global"
-        ? `${target.tenant?.name ?? target.baseUrl} (${SOURCES[target.source]})`
-        : target.tenant?.name;
-
     output.context([
-      ...(instance === undefined ? [] : [["Instance", instance] as const]),
+      ...(target.tenant === undefined
+        ? []
+        : [["Instance", target.tenant.name] as const]),
       ["Base URL", linkUrl(target.baseUrl)],
+      ...(target.source === "local" || target.source === "global"
+        ? [["Source", SOURCES[target.source]] as const]
+        : []),
     ]);
 
     const result = await runDoctor(

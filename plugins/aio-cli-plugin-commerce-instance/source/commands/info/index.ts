@@ -14,7 +14,7 @@ import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 
 import { toProductName } from "#lib/ccm/words";
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
-import { readAliases } from "#lib/instance/context/aliases";
+import { aliasesOf } from "#lib/instance/context/aliases";
 import { resolveTenant, SOURCES } from "#lib/instance/context/resolve";
 import { readSavedInstance } from "#lib/instance/context/store";
 import { instanceUrls } from "#lib/instance/context/url";
@@ -48,9 +48,7 @@ const factsOf = (tenant: Tenant) => {
     experienceUrl,
     graphqlUrl,
     apiUrl,
-    aliases: [...readAliases()].flatMap(([name, aliased]) =>
-      aliased === baseUrl ? [name] : []
-    ),
+    aliases: aliasesOf(baseUrl),
     selected: selection !== null,
     selection,
   };

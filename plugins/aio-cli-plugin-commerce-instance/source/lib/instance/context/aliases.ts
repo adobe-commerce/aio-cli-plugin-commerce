@@ -16,7 +16,7 @@ import * as v from "valibot";
 
 import type { Diagnostics } from "@adobe/aio-cli-lib-commerce";
 
-// Each organization's aliases are under its id. Aliases saved before that are strings next to them.
+// Each organization's aliases are under its id.
 const ALIASES_KEY = "commerce.aliases";
 
 const aliasesSchema = v.record(v.string(), v.string());
@@ -50,6 +50,18 @@ export const readAliases = () => {
 
   return new Map(Object.entries(parsed.output));
 };
+
+/**
+ * The aliases that name the instance at `baseUrl` in the organization aio is logged in to.
+ *
+ * @param baseUrl - The instance's base URL, or `null` for an instance without one.
+ *
+ * @throws {CommandError} `org-required` or `invalid-context`, as {@link readAliases} does.
+ */
+export const aliasesOf = (baseUrl: string | null) =>
+  [...readAliases()].flatMap(([name, aliased]) =>
+    aliased === baseUrl ? [name] : []
+  );
 
 /**
  * The base URL that the alias `name` names in the organization aio is logged in to. The URL is
