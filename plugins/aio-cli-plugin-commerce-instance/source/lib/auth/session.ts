@@ -15,6 +15,8 @@ import config from "@adobe/aio-lib-core-config";
 import { getCliEnv } from "@adobe/aio-lib-env";
 import * as v from "valibot";
 
+import type { Diagnostics } from "@adobe/aio-cli-lib-commerce";
+
 // The name of aio's CLI IMS context, the one `aio login` fills.
 const CLI_CONTEXT = "cli";
 
@@ -62,23 +64,39 @@ const readContextName = () => {
 interface SessionSource {
   /** Reads the user's access token, as the command's `readToken` does. */
   readToken: () => Promise<string>;
+  /** The command's diagnostics, which log the org and the login on the first read. */
+  diagnostics: Diagnostics;
 }
 
 /**
  * Creates the aio session of one command. Each read checks the org and that the IMS context
  * belongs to aio's CLI environment, then reads a token through the command.
  *
- * @param source - How the command reads the token.
+ * @param source - How the command reads the token, and its diagnostics.
  */
-export const createSession = ({ readToken }: SessionSource) => {
+export const createSession = ({ readToken, diagnostics }: SessionSource) => {
+  let logged = false;
+
   const getSession = async () => {
     const orgId = getOrgId();
     const env = getCliEnv();
+    const imsContext = readContextName();
 
     const stored = v.safeParse(
       contextEnvSchema,
-      config.get(`ims.contexts.${readContextName()}`)
+      config.get(`ims.contexts.${imsContext}`)
     );
+
+    if (!logged) {
+      logged = true;
+
+      diagnostics.debug("Read the organization and the login", {
+        orgId,
+        orgSource: "global",
+        env,
+        imsContext,
+      });
+    }
 
     if (stored.success && (stored.output.env ?? env) !== env) {
       throw new CommandError({

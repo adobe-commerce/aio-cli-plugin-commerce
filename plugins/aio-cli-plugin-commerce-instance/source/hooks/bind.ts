@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { readToken } from "@adobe/aio-cli-lib-commerce";
+import { createDiagnostics, readToken } from "@adobe/aio-cli-lib-commerce";
 
 import { createSession } from "#lib/auth/session";
 import { findInstance } from "#lib/instance/context/resolve";
@@ -29,7 +29,7 @@ export interface InstanceBindOptions {
  * `root`, as `aio commerce instance use` saves it in aio's global config, or to clear that binding.
  * The organization is the one aio is logged in to. A SaaS instance is looked up in Commerce Cloud
  * Manager with aio's login, which the hook never starts, for its region and environment. Clearing
- * leaves a `.aio` that binds nothing as it is.
+ * leaves a `.aio` that binds nothing as it is. With `DEBUG` set, it writes diagnostics on stderr.
  *
  * @param options - The root and the base URL.
  *
@@ -52,10 +52,23 @@ export default async function bind({ root, baseUrl }: InstanceBindOptions) {
     return null;
   }
 
-  const session = createSession({
-    readToken: async () =>
-      await readToken({ stderr: process.stderr, interactive: false }),
+  const diagnostics = createDiagnostics({
+    enabled: (process.env.DEBUG ?? "") !== "",
+    stream: process.stderr,
   });
 
-  return await bindInstance(root, await findInstance(baseUrl, { session }));
+  const session = createSession({
+    readToken: async () =>
+      await readToken({
+        stderr: process.stderr,
+        interactive: false,
+        diagnostics,
+      }),
+    diagnostics,
+  });
+
+  return await bindInstance(
+    root,
+    await findInstance(baseUrl, { session, diagnostics })
+  );
 }

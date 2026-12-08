@@ -16,7 +16,7 @@ import { autocomplete, text } from "@clack/prompts";
 import { offers } from "#lib/ccm/api-client";
 import { toWord } from "#lib/ccm/words";
 
-import type { Input } from "@adobe/aio-cli-lib-commerce";
+import type { Diagnostics, Input } from "@adobe/aio-cli-lib-commerce";
 import type { Availability, CreateInput, Metadata } from "#lib/ccm/types";
 
 // The products `create` makes, by the word `--product` takes.
@@ -131,7 +131,7 @@ const notOffered = (
  *
  * @param flags - The command's flags.
  * @param metadata - What the organization can create.
- * @param input - The command's input, which asks on a terminal.
+ * @param command - The command's input, which asks on a terminal, and its diagnostics.
  *
  * @returns The request to send, with Commerce Cloud Manager's codes, the words of the inputs it
  * checked, and whether any input was asked for.
@@ -142,7 +142,7 @@ const notOffered = (
 export const creationInput = async (
   flags: CreateFlags,
   metadata: Metadata,
-  input: Input
+  { input, diagnostics }: { input: Input; diagnostics: Diagnostics }
 ) => {
   const product = CREATABLE[flags.product];
 
@@ -205,6 +205,14 @@ export const creationInput = async (
             })
         )
       : "aws";
+  }
+
+  if (flags["cloud-provider"] === undefined) {
+    diagnostics.debug("Picked the cloud provider", {
+      cloudProvider,
+      offered: cloudProviderWords,
+      asked: prompted && cloudProviderWords.length > 1,
+    });
   }
 
   const offeredCloudProvider = cloudProviders.find(

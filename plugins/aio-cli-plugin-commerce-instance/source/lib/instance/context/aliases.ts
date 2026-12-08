@@ -16,6 +16,8 @@ import * as v from "valibot";
 
 import { getOrgId } from "#lib/auth/session";
 
+import type { Diagnostics } from "@adobe/aio-cli-lib-commerce";
+
 // Each organization's aliases are under its id. Aliases saved before that are strings next to them.
 const ALIASES_KEY = "commerce.aliases";
 
@@ -56,11 +58,12 @@ export const readAliases = () => {
  * for that alias in the organization aio is logged in to. The URL is not validated here.
  *
  * @param selector - What the user passed as the instance.
+ * @param diagnostics - The command's diagnostics, which log the alias and its organization.
  *
  * @throws {CommandError} `alias-org-mismatch` if it is an alias of another organization only.
  * @throws {CommandError} `invalid-instance`, exit 2, if it is neither a URL nor an alias.
  */
-export const selectorUrl = (selector: string) => {
+export const selectorUrl = (selector: string, diagnostics: Diagnostics) => {
   if (selector.includes("://")) {
     return selector;
   }
@@ -68,6 +71,12 @@ export const selectorUrl = (selector: string) => {
   const baseUrl = readAliases().get(selector);
 
   if (baseUrl !== undefined) {
+    diagnostics.debug("Resolved the alias", {
+      alias: selector,
+      baseUrl,
+      orgId: getOrgId(),
+    });
+
     return baseUrl;
   }
 

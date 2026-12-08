@@ -53,6 +53,7 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
       session: this.session,
       input,
       output,
+      diagnostics: this.diagnostics,
     });
 
     if (target.tenant !== undefined) {
@@ -67,7 +68,7 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
     ]);
 
     const result = await runDoctor(
-      { ...target, session: this.session },
+      { ...target, session: this.session, diagnostics: this.diagnostics },
       checks
     );
 

@@ -10,10 +10,13 @@
  * governing permissions and limitations under the License.
  */
 
+import { createRequestHooks } from "@adobe/aio-cli-lib-commerce";
+
 import * as endpoints from "#lib/ccm/endpoints";
 import { toCommerceCloudManagerError } from "#lib/ccm/errors";
 import { CommerceCloudManagerHttpClient } from "#lib/ccm/http-client";
 
+import type { Diagnostics } from "@adobe/aio-cli-lib-commerce";
 import type { CommerceCloudManagerHttpClientParams } from "#lib/ccm/http-client";
 import type { Availability } from "#lib/ccm/types";
 
@@ -35,11 +38,22 @@ const bind =
     }
   };
 
-/** Create a client for the public Commerce Cloud Manager API whose failures are CLI errors. */
-export const createCommerceCloudManagerClient = (
-  params: CommerceCloudManagerHttpClientParams
-) => {
-  const httpClient = new CommerceCloudManagerHttpClient(params);
+/**
+ * Create a client for the public Commerce Cloud Manager API whose failures are CLI errors.
+ *
+ * @param params - The authentication of the requests, and the command's diagnostics, which log
+ * each request.
+ */
+export const createCommerceCloudManagerClient = ({
+  auth,
+  diagnostics,
+}: Pick<CommerceCloudManagerHttpClientParams, "auth"> & {
+  diagnostics: Diagnostics;
+}) => {
+  const httpClient = new CommerceCloudManagerHttpClient({
+    auth,
+    fetchOptions: { hooks: createRequestHooks(diagnostics) },
+  });
 
   return {
     listTenants: bind(httpClient, endpoints.listTenants),

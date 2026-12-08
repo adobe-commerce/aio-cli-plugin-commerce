@@ -14,6 +14,7 @@ import { CommandError, commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { text } from "@clack/prompts";
 import { Args, Flags } from "@oclif/core";
 
+import { getOrgId } from "#lib/auth/session";
 import { InstanceCommand } from "#lib/instance/command";
 import {
   isAliasName,
@@ -74,7 +75,9 @@ export default class Alias extends InstanceCommand<typeof Alias> {
       return this.remove(args.instance);
     }
 
-    const { baseUrl } = parseInstanceUrl(selectorUrl(args.instance));
+    const { baseUrl } = parseInstanceUrl(
+      selectorUrl(args.instance, this.diagnostics)
+    );
 
     const name =
       args.name ??
@@ -109,6 +112,12 @@ export default class Alias extends InstanceCommand<typeof Alias> {
       });
     }
 
+    this.diagnostics.debug("Saving the alias", {
+      alias: name,
+      baseUrl,
+      orgId: getOrgId(),
+    });
+
     const { outcome, previous } = saveAlias(name, baseUrl);
 
     output.receipt(name, [
@@ -137,6 +146,11 @@ export default class Alias extends InstanceCommand<typeof Alias> {
         ],
       });
     }
+
+    this.diagnostics.debug("Removing the alias", {
+      alias: name,
+      orgId: getOrgId(),
+    });
 
     const { outcome, baseUrl } = removeAlias(name);
 

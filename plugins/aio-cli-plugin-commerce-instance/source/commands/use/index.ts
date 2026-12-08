@@ -55,9 +55,14 @@ export default class Use extends InstanceCommand<typeof Use> {
 
     const target =
       args.instance === undefined
-        ? await askInstance({ session: this.session, input })
-        : await findInstance(selectorUrl(args.instance), {
+        ? await askInstance({
             session: this.session,
+            input,
+            diagnostics: this.diagnostics,
+          })
+        : await findInstance(selectorUrl(args.instance, this.diagnostics), {
+            session: this.session,
+            diagnostics: this.diagnostics,
           });
 
     if (flags["dry-run"]) {
@@ -83,9 +88,20 @@ export default class Use extends InstanceCommand<typeof Use> {
       });
     }
 
+    this.diagnostics.debug("Saving the selection", {
+      baseUrl: target.baseUrl,
+      orgId: target.orgId,
+    });
+
     const { outcome, instance, previous } = setInstance(target);
 
     if (flags.alias !== undefined) {
+      this.diagnostics.debug("Saving the alias", {
+        alias: flags.alias,
+        baseUrl: instance.baseUrl,
+        orgId: instance.orgId,
+      });
+
       saveAlias(flags.alias, instance.baseUrl);
     }
 

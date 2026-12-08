@@ -91,10 +91,18 @@ export default class Info extends InstanceCommand<typeof Info> {
         session: this.session,
         input,
         output,
+        diagnostics: this.diagnostics,
       }
     );
 
-    const client = createCommerceCloudManagerClient({ auth: this.session });
+    const client = createCommerceCloudManagerClient({
+      auth: this.session,
+      diagnostics: this.diagnostics,
+    });
+
+    this.diagnostics.debug("Reading the instance", {
+      tenantId: selected.tenantId,
+    });
 
     const initial = await client.getTenant({
       ownerId: getOrgId(),
@@ -108,6 +116,16 @@ export default class Info extends InstanceCommand<typeof Info> {
       : { state: initial, timedOut: undefined };
 
     const instance = factsOf(followed.state);
+
+    this.diagnostics.debug("Built the URLs", {
+      cellCode: followed.state.cellCode ?? null,
+      serviceURLs: followed.state.serviceURLs,
+      baseUrl: instance.baseUrl,
+      adminUrl: instance.adminUrl,
+      experienceUrl: instance.experienceUrl,
+      graphqlUrl: instance.graphqlUrl,
+      apiUrl: instance.apiUrl,
+    });
 
     output.rows([
       ["Name", instance.name],

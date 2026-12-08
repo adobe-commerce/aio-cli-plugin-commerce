@@ -10,6 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
+import { createDiagnostics } from "@adobe/aio-cli-lib-commerce";
+
 import { getOrgId } from "#lib/auth/session";
 import { selectorUrl } from "#lib/instance/context/aliases";
 import { readSavedInstance } from "#lib/instance/context/store";
@@ -26,7 +28,8 @@ export interface InstanceResolveOptions {
 /**
  * The `commerce:instance:resolve` hook, which other plugins run to learn the instance a command
  * acts on: the selector, else the instance bound in the `.aio` at `root`, else the global
- * selection. The `AIO_*` variables are never read, and the organization is not checked.
+ * selection. The `AIO_*` variables are never read, and the organization is not checked. With
+ * `DEBUG` set, it writes diagnostics on stderr.
  *
  * @param options - The root and the selector.
  *
@@ -44,11 +47,18 @@ export interface InstanceResolveOptions {
  * @throws {CommandError} `invalid-context` if the saved entry or the aliases are invalid.
  */
 export default function resolve({ root, selector }: InstanceResolveOptions) {
-  return selector === undefined
-    ? readSavedInstance(root)
-    : {
-        orgId: getOrgId(),
-        ...parseInstanceUrl(selectorUrl(selector)),
-        source: "selector" as const,
-      };
+  if (selector === undefined) {
+    return readSavedInstance(root);
+  }
+
+  const diagnostics = createDiagnostics({
+    enabled: (process.env.DEBUG ?? "") !== "",
+    stream: process.stderr,
+  });
+
+  return {
+    orgId: getOrgId(),
+    ...parseInstanceUrl(selectorUrl(selector, diagnostics)),
+    source: "selector" as const,
+  };
 }

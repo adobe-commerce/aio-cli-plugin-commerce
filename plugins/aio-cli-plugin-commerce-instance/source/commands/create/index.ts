@@ -98,12 +98,17 @@ export default class Create extends InstanceCommand<typeof Create> {
       region: flags.region,
     });
 
-    const client = createCommerceCloudManagerClient({ auth: this.session });
+    const client = createCommerceCloudManagerClient({
+      auth: this.session,
+      diagnostics: this.diagnostics,
+    });
+
+    this.diagnostics.debug("Reading what the organization can create");
 
     const { request, words, prompted } = await creationInput(
       flags,
       await client.getMetadata(),
-      input
+      { input, diagnostics: this.diagnostics }
     );
 
     const rows: Row[] = [
@@ -134,6 +139,8 @@ export default class Create extends InstanceCommand<typeof Create> {
     if (prompted) {
       output.context(rows);
     }
+
+    this.diagnostics.debug("Creating the instance", { request });
 
     const submitted = await client.createTenant({
       ownerId: getOrgId(),

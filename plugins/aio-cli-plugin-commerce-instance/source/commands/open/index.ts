@@ -35,6 +35,7 @@ export default class Open extends InstanceCommand<typeof Open> {
       session: this.session,
       input,
       output,
+      diagnostics: this.diagnostics,
     });
 
     const url = adminDestination(tenant);
@@ -43,6 +44,10 @@ export default class Open extends InstanceCommand<typeof Open> {
       output.log.step(`Opening the Admin of ${tenant.name} in your browser.`);
 
       await open(url, { wait: false });
+    } else {
+      this.diagnostics.debug("Skipped the browser, no terminal to open it", {
+        url,
+      });
     }
 
     output.print(url, url);

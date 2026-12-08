@@ -92,8 +92,15 @@ export default class List extends InstanceCommand<typeof List> {
     const saved = readSavedInstance(process.cwd());
     const aliases = [...readAliases()];
 
+    this.diagnostics.debug("Read the saved instance", {
+      baseUrl: saved?.baseUrl ?? null,
+      source: saved?.source ?? null,
+    });
+    this.diagnostics.debug("Listing the instances", { orgId });
+
     const { tenants } = await createCommerceCloudManagerClient({
       auth: this.session,
+      diagnostics: this.diagnostics,
     }).listTenants({ ownerId: orgId });
 
     const listed = tenants
@@ -122,6 +129,13 @@ export default class List extends InstanceCommand<typeof List> {
       });
 
     const instances = listed.map(({ instance }) => instance);
+
+    this.diagnostics.debug("Filtered the instances", {
+      received: tenants.length,
+      listed: instances.length,
+      product: flags.product ?? null,
+      state: flags.state ?? null,
+    });
 
     output.table(
       ["NAME", "STATE", "PRODUCT", "URL", "ALIASES", "SELECTED"],

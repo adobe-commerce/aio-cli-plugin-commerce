@@ -19,7 +19,7 @@ import { selectorUrl } from "#lib/instance/context/aliases";
 import { getInstance } from "#lib/instance/context/store";
 import { instanceUrls, parseInstanceUrl } from "#lib/instance/context/url";
 
-import type { Input } from "@adobe/aio-cli-lib-commerce";
+import type { Diagnostics, Input } from "@adobe/aio-cli-lib-commerce";
 import type { Output } from "@adobe/aio-cli-lib-commerce/output";
 import type { Session } from "#lib/auth/session";
 import type { CommerceCloudManagerClient } from "#lib/ccm/api-client";
@@ -29,6 +29,7 @@ interface Resolver {
   session: Session;
   input: Input;
   output: Output;
+  diagnostics: Diagnostics;
 }
 
 /** How a command came to act on an instance, as people read it. */
@@ -44,9 +45,16 @@ const listCommand = ["aio", "commerce", "instance", "list"];
 // The one accessible instance of the organization at `baseUrl`.
 const findTenant = async (
   client: CommerceCloudManagerClient,
-  baseUrl: string
+  baseUrl: string,
+  diagnostics: Diagnostics
 ) => {
   const orgId = getOrgId();
+
+  diagnostics.debug("Finding the instance in Commerce Cloud Manager", {
+    baseUrl,
+    orgId,
+  });
+
   const { tenants } = await client.listTenants({ ownerId: orgId });
 
   const tenant = tenants.find(
@@ -74,7 +82,10 @@ const findTenant = async (
 };
 
 // Asks which instance to use, among the accessible ones.
-const pickTenant = async (client: CommerceCloudManagerClient, input: Input) => {
+const pickTenant = async (
+  client: CommerceCloudManagerClient,
+  { input, diagnostics }: Pick<Resolver, "input" | "diagnostics">
+) => {
   input.require({ instance: undefined });
 
   const orgId = getOrgId();
@@ -100,7 +111,7 @@ const pickTenant = async (client: CommerceCloudManagerClient, input: Input) => {
     });
   }
 
-  return await input.ask(
+  const picked = await input.ask(
     "instance",
     async (io) =>
       await autocomplete({
@@ -112,13 +123,24 @@ const pickTenant = async (client: CommerceCloudManagerClient, input: Input) => {
         })),
       })
   );
+
+  diagnostics.debug("Resolved the instance", {
+    baseUrl: picked.baseUrl,
+    source: "prompt",
+  });
+
+  return picked;
 };
 
 // The saved instance, named on stderr, since the user didn't name it.
-const readSaved = (output: Output) => {
+const readSaved = ({ output, diagnostics }: Resolver) => {
   const saved = getInstance(process.cwd());
 
   if (saved !== null) {
+    diagnostics.debug("Resolved the instance", {
+      baseUrl: saved.baseUrl,
+      source: saved.source,
+    });
     output.context([
       ["Instance", `${saved.baseUrl} (${SOURCES[saved.source]})`],
     ]);
@@ -127,46 +149,62 @@ const readSaved = (output: Output) => {
   return saved;
 };
 
+// The base URL the user named, as an alias or itself.
+const readSelector = (selector: string, diagnostics: Diagnostics) => {
+  const baseUrl = selectorUrl(selector, diagnostics);
+
+  diagnostics.debug("Resolved the instance", { baseUrl, source: "selector" });
+
+  return baseUrl;
+};
+
 // An instance with its Commerce Cloud Manager record, which only a SaaS instance has.
 const withTenant = async (
   client: CommerceCloudManagerClient,
-  instance: { orgId: string } & ReturnType<typeof parseInstanceUrl>
+  instance: { orgId: string } & ReturnType<typeof parseInstanceUrl>,
+  diagnostics: Diagnostics
 ) =>
   instance.type === "saas"
-    ? { ...instance, tenant: await findTenant(client, instance.baseUrl) }
+    ? {
+        ...instance,
+        tenant: await findTenant(client, instance.baseUrl, diagnostics),
+      }
     : { ...instance, tenant: undefined };
 
 /**
  * The instance at a base URL, which may be a PaaS instance's.
  *
  * @param baseUrl - The instance's base URL.
- * @param resolver - The command's session.
+ * @param resolver - The command's session and diagnostics.
  *
  * @returns The instance as `use` saves it, with its Commerce Cloud Manager record for SaaS.
  */
 export const findInstance = async (
   baseUrl: string,
-  { session }: Pick<Resolver, "session">
+  { session, diagnostics }: Pick<Resolver, "session" | "diagnostics">
 ) =>
-  await withTenant(createCommerceCloudManagerClient({ auth: session }), {
-    orgId: getOrgId(),
-    ...parseInstanceUrl(baseUrl),
-  });
+  await withTenant(
+    createCommerceCloudManagerClient({ auth: session, diagnostics }),
+    { orgId: getOrgId(), ...parseInstanceUrl(baseUrl) },
+    diagnostics
+  );
 
 /**
  * Asks which instance of the organization to use, on a terminal.
  *
- * @param resolver - The command's session and input.
+ * @param resolver - The command's session, input and diagnostics.
  *
  * @throws {CommandError} `missing-input` when no prompt can run.
  */
-export const askInstance = async ({
-  session,
-  input,
-}: Pick<Resolver, "session" | "input">) => {
+export const askInstance = async (
+  resolver: Pick<Resolver, "session" | "input" | "diagnostics">
+) => {
   const { tenant, baseUrl } = await pickTenant(
-    createCommerceCloudManagerClient({ auth: session }),
-    input
+    createCommerceCloudManagerClient({
+      auth: resolver.session,
+      diagnostics: resolver.diagnostics,
+    }),
+    resolver
   );
 
   return { orgId: getOrgId(), ...parseInstanceUrl(baseUrl), tenant };
@@ -177,7 +215,7 @@ export const askInstance = async ({
  * stderr, else the one the user picks on a terminal.
  *
  * @param selector - What the user passed as `<instance>`, if anything.
- * @param resolver - The command's session, input and output.
+ * @param resolver - The command's session, input, output and diagnostics.
  *
  * @throws {CommandError} `org-mismatch` if the saved instance belongs to another organization.
  */
@@ -186,16 +224,23 @@ export const resolveInstance = async (
   resolver: Resolver
 ) => {
   if (selector !== undefined) {
-    return await findInstance(selectorUrl(selector), resolver);
+    return await findInstance(
+      readSelector(selector, resolver.diagnostics),
+      resolver
+    );
   }
 
-  const saved = readSaved(resolver.output);
+  const saved = readSaved(resolver);
 
   return saved === null
     ? await askInstance(resolver)
     : await withTenant(
-        createCommerceCloudManagerClient({ auth: resolver.session }),
-        saved
+        createCommerceCloudManagerClient({
+          auth: resolver.session,
+          diagnostics: resolver.diagnostics,
+        }),
+        saved,
+        resolver.diagnostics
       );
 };
 
@@ -204,7 +249,7 @@ export const resolveInstance = async (
  * {@link resolveInstance} does.
  *
  * @param selector - What the user passed as `<instance>`, if anything.
- * @param resolver - The command's session, input and output.
+ * @param resolver - The command's session, input, output and diagnostics.
  *
  * @returns The record, the base URL it was found by and the key in {@link SOURCES} of where it
  * came from.
@@ -215,18 +260,21 @@ export const resolveTenant = async (
   selector: string | undefined,
   resolver: Resolver
 ) => {
-  const client = createCommerceCloudManagerClient({ auth: resolver.session });
+  const client = createCommerceCloudManagerClient({
+    auth: resolver.session,
+    diagnostics: resolver.diagnostics,
+  });
 
   const instance =
     selector === undefined
-      ? readSaved(resolver.output)
+      ? readSaved(resolver)
       : {
-          ...parseInstanceUrl(selectorUrl(selector)),
+          ...parseInstanceUrl(readSelector(selector, resolver.diagnostics)),
           source: "selector" as const,
         };
 
   if (instance === null) {
-    const { tenant, baseUrl } = await pickTenant(client, resolver.input);
+    const { tenant, baseUrl } = await pickTenant(client, resolver);
 
     return { tenant, baseUrl, source: "prompt" as const };
   }
@@ -245,7 +293,7 @@ export const resolveTenant = async (
   }
 
   return {
-    tenant: await findTenant(client, instance.baseUrl),
+    tenant: await findTenant(client, instance.baseUrl, resolver.diagnostics),
     baseUrl: instance.baseUrl,
     source: instance.source,
   };

@@ -162,6 +162,39 @@ describe("list command", () => {
     );
   });
 
+  it("writes where the organization and the saved instance came from, and the request, with --verbose", () => {
+    const result = runScenario({
+      steps: [
+        { command: "use", args: [tenant.serviceURLs.rest] },
+        { command: "list", args: ["--verbose"] },
+      ],
+    });
+
+    const lines: unknown = JSON.parse(
+      `[${result.stderr.trim().replaceAll("\n", ",")}]`
+    );
+
+    expect(lines).toStrictEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          orgId: "org@AdobeOrg",
+          orgSource: "global",
+        }),
+        expect.objectContaining({
+          baseUrl: tenant.serviceURLs.rest,
+          source: "global",
+        }),
+        expect.objectContaining({
+          method: "GET",
+          url: "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/org%40AdobeOrg",
+          status: 200,
+        }),
+      ])
+    );
+
+    expect(result.stderr).not.toContain("test-user-token");
+  });
+
   it("refuses a state it doesn't know before any request", () => {
     expect(runCli("list", ["--state", "ready,gone"])).toMatchObject({
       code: 2,

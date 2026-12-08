@@ -38,6 +38,7 @@ export abstract class InstanceCommand<
   protected get session() {
     this.#session ??= createSession({
       readToken: async () => await this.readToken(),
+      diagnostics: this.diagnostics,
     });
 
     return this.#session;

@@ -12,6 +12,7 @@
 
 import { STATUS_CODES } from "node:http";
 
+import { createRequestHooks } from "@adobe/aio-cli-lib-commerce";
 import { AdobeCommerceHttpClient } from "@adobe/aio-commerce-lib-api";
 import { getForwardedImsAuthProvider } from "@adobe/aio-commerce-lib-auth";
 import ky from "ky";
@@ -19,6 +20,7 @@ import * as v from "valibot";
 
 import { instanceUrls, parseInstanceUrl } from "#lib/instance/context/url";
 
+import type { Diagnostics } from "@adobe/aio-cli-lib-commerce";
 import type { Check } from "@adobe/aio-cli-lib-commerce/output";
 import type { Session } from "#lib/auth/session";
 import type { Tenant } from "#lib/ccm/types";
@@ -38,6 +40,7 @@ interface Target {
   baseUrl: string;
   tenant?: Tenant;
   session: Session;
+  diagnostics: Diagnostics;
 }
 
 // A check the instance doesn't support is skipped, with the reason as its message.
@@ -58,9 +61,10 @@ const probeOptions = {
 } as const;
 
 // The Admin redirects to its login, which counts as reachable, so the redirect is not followed.
-const probeAdmin = async (adminUrl: string) => {
+const probeAdmin = async (adminUrl: string, diagnostics: Diagnostics) => {
   await ky.head(adminUrl, {
     ...probeOptions,
+    hooks: createRequestHooks(diagnostics),
     redirect: "manual",
     throwHttpErrors: (status) => status >= 400,
   });
@@ -71,6 +75,7 @@ const storefrontQuery = (target: Target) =>
     ? "query { __typename }"
     : "query { storeConfig { store_code } }";
 
+// The Commerce API client uses ky 1, whose hooks take other arguments than core's request hooks.
 const commerceClient = (target: Target) => {
   const { baseUrl, type } = parseInstanceUrl(target.baseUrl);
 
@@ -142,7 +147,13 @@ const probeGraphQl = async (target: Target, graphqlUrl: string | undefined) => {
           .extend({ prefixUrl: target.baseUrl })
           .post("graphql", { json })
           .json()
-      : await ky.post(graphqlUrl, { ...probeOptions, json }).json();
+      : await ky
+          .post(graphqlUrl, {
+            ...probeOptions,
+            hooks: createRequestHooks(target.diagnostics),
+            json,
+          })
+          .json();
 
   return graphQlFailure(v.safeParse(graphQlResultSchema, body));
 };
@@ -243,6 +254,11 @@ const probe = async (name: CheckName, target: Target) => {
       return unsupported(name, "the instance has no GraphQL URL");
     }
 
+    target.diagnostics.debug("Checking GraphQL", {
+      baseUrl: target.baseUrl,
+      graphqlUrl: graphqlUrl ?? null,
+    });
+
     return await checked(
       name,
       "answered",
@@ -261,6 +277,8 @@ const probe = async (name: CheckName, target: Target) => {
   }
 
   if (name === "api") {
+    target.diagnostics.debug("Checking the API", { baseUrl: target.baseUrl });
+
     return await checked(name, "answered", async () => {
       await commerceClient(target).get("store/storeConfigs");
     });
@@ -272,8 +290,10 @@ const probe = async (name: CheckName, target: Target) => {
     return unsupported(name, "the instance has no Admin URL");
   }
 
+  target.diagnostics.debug("Checking the Admin", { url: adminUrl });
+
   return await checked(name, "reachable", async () => {
-    await probeAdmin(adminUrl);
+    await probeAdmin(adminUrl, target.diagnostics);
   });
 };
 

@@ -57,9 +57,17 @@ export default class Delete extends InstanceCommand<typeof Delete> {
       session: this.session,
       input,
       output,
+      diagnostics: this.diagnostics,
     });
 
-    const client = createCommerceCloudManagerClient({ auth: this.session });
+    const client = createCommerceCloudManagerClient({
+      auth: this.session,
+      diagnostics: this.diagnostics,
+    });
+
+    this.diagnostics.debug("Reading the instance", {
+      tenantId: selected.tenantId,
+    });
 
     const instance = await client.getTenant({
       ownerId: getOrgId(),
@@ -116,6 +124,10 @@ export default class Delete extends InstanceCommand<typeof Delete> {
     // Read before the delete, so an invalid saved entry fails it before anything changed.
     const saved = readSavedInstance(process.cwd());
 
+    this.diagnostics.debug("Deleting the instance", {
+      tenantId: instance.tenantId,
+    });
+
     await client.deleteTenant({ tenantId: instance.tenantId });
 
     if (
@@ -123,6 +135,10 @@ export default class Delete extends InstanceCommand<typeof Delete> {
       saved.orgId === instance.ownerId &&
       saved.baseUrl === baseUrl
     ) {
+      this.diagnostics.debug("Clearing the saved instance", {
+        source: saved.source,
+      });
+
       clearInstance(saved.source);
 
       if (saved.source === "local") {
