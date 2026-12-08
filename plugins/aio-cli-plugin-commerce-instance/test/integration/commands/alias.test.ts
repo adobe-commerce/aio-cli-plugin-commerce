@@ -20,12 +20,16 @@ const prod = "https://na1.api.commerce.adobe.com/tenant-code";
 const savedAliases = () => {
   config.reload();
 
-  return config.get("commerce.aliases", "global");
+  return config.get("commerce.aliases.org@AdobeOrg", "global");
 };
 
 describe("alias command", () => {
   beforeEach(() => {
-    config.set("commerce.aliases", { prod });
+    // `staging` was saved before aliases were kept per organization.
+    config.set("commerce.aliases", {
+      "org@AdobeOrg": { prod },
+      staging: "https://na1.api.commerce.adobe.com/staging-code",
+    });
   });
 
   it("names the instance of another alias without a request or a selection", () => {
@@ -68,6 +72,21 @@ describe("alias command", () => {
     expect(runCli("alias", args)).toMatchObject({
       code: 2,
       output: { error: { code } },
+      configChanged: false,
+    });
+  });
+
+  it("refuses an alias of another organization, naming that organization", () => {
+    config.set("console.org.code", "other@AdobeOrg");
+
+    expect(runCli("alias", ["prod", "live"])).toMatchObject({
+      code: 1,
+      output: {
+        error: {
+          code: "alias-org-mismatch",
+          details: { alias: "prod", orgId: "org@AdobeOrg" },
+        },
+      },
       configChanged: false,
     });
   });

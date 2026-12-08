@@ -43,7 +43,7 @@ An invalid, inaccessible, deleted, or organization-mismatched default fails rath
 
 `<instance>` is a base URL or an alias saved on this computer. Anything else, such as a tenant ID or a name, fails with `invalid-instance`, exit code 2. REST resource URLs and GraphQL endpoint URLs are not base URLs. A SaaS base URL is the host followed by exactly one path segment, the tenant id. A SaaS URL with more than one name in front of `api.commerce.adobe.com`, or none, fails with `invalid-saas-host`, and one without a single tenant id segment fails with `invalid-saas-tenant`, both with exit code 2. Use the root reported by `list`, preserving its tenant/path prefix. HTTPS is required except for HTTP loopback development. Credentials, query strings, and fragments are prohibited in base URLs; trailing slashes are normalized.
 
-An alias names an instance on this computer. `alias <instance> <name>` saves one without selecting the instance, `use <instance> --alias <name>` saves one with the selection, and `alias <name> --remove` removes one. Aliases live in aio's global configuration, never in a project's `.aio`, and `list` shows the aliases of each instance.
+An alias names an instance on this computer. `alias <instance> <name>` saves one without selecting the instance, `use <instance> --alias <name>` saves one with the selection, and `alias <name> --remove` removes one. An alias belongs to the organization aio is logged in to when it is saved, so the same name can name a different instance in each organization. Aliases live in aio's global configuration, never in a project's `.aio`. Only the current organization's aliases resolve, and `list` and `info` show only those. An alias that exists only in another organization fails with `alias-org-mismatch`, which names that organization.
 
 `where` is entirely local: it does not authenticate, prompt, connect, or write. It reports the organization, the saved instance and whether they match. It shows no endpoints, since an instance's URLs come from Commerce Cloud Manager.
 
@@ -145,7 +145,7 @@ CLI-owned codes are kebab-case. CCM HTTP failures use `ccm-<status>`; the servic
 
 | Area | Codes |
 | --- | --- |
-| Input and context | `invalid-usage`, `missing-input`, `confirmation-required`, `cancelled`, `invalid-instance`, `invalid-instance-url`, `invalid-saas-host`, `invalid-saas-tenant`, `invalid-context`, `org-required`, `org-mismatch`, `no-selectable-instance` |
+| Input and context | `invalid-usage`, `missing-input`, `confirmation-required`, `cancelled`, `invalid-instance`, `invalid-instance-url`, `invalid-saas-host`, `invalid-saas-tenant`, `invalid-context`, `org-required`, `org-mismatch`, `alias-org-mismatch`, `no-selectable-instance` |
 | Authentication | `not-logged-in`, `login-env-mismatch` |
 | Discovery and navigation | `instance-not-found`, `instance-forbidden`, `instance-not-ready` |
 | CCM transport | `ccm-unreachable`, `ccm-<status>`, `invalid-ccm-response`, `ccm-org-mismatch`, `ccm-target-mismatch` |

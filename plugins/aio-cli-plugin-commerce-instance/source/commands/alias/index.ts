@@ -32,7 +32,7 @@ export default class Alias extends InstanceCommand<typeof Alias> {
   static override summary =
     "Name a Commerce instance with an alias on this computer";
   static override description =
-    "It saves the alias in aio's global config, without selecting the instance. The instance commands then take the alias wherever they take a base URL. With --remove, <instance> is the alias to remove and <name> is left out.";
+    "It saves the alias in aio's global config, for the organization aio is logged in to, without selecting the instance. The instance commands then take the alias wherever they take a base URL. With --remove, <instance> is the alias to remove and <name> is left out.";
   static override examples = [
     "<%= config.bin %> <%= command.id %> <INSTANCE> <NAME>",
     "<%= config.bin %> <%= command.id %> <NAME> --remove",

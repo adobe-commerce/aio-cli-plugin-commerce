@@ -80,9 +80,14 @@ describe("commerce:instance:resolve", () => {
     });
   });
 
-  it("returns the instance of an alias saved on this computer", () => {
+  it("returns the instance an alias names in the organization aio is logged in to", () => {
     config.set("commerce.aliases", {
-      picked: "https://eu1-stage.api.commerce.adobe.com/picked",
+      "org@AdobeOrg": {
+        picked: "https://eu1-stage.api.commerce.adobe.com/picked",
+      },
+      "other@AdobeOrg": {
+        picked: "https://na1.api.commerce.adobe.com/other-picked",
+      },
     });
 
     expect(
@@ -92,6 +97,20 @@ describe("commerce:instance:resolve", () => {
         {
           baseUrl: "https://eu1-stage.api.commerce.adobe.com/picked",
           source: "selector",
+        },
+      ],
+      errors: [],
+    });
+
+    config.set("console.org.code", "other@AdobeOrg");
+
+    expect(
+      runHook("commerce:instance:resolve", { root, selector: "picked" })
+    ).toMatchObject({
+      results: [
+        {
+          orgId: "other@AdobeOrg",
+          baseUrl: "https://na1.api.commerce.adobe.com/other-picked",
         },
       ],
       errors: [],

@@ -38,6 +38,8 @@ export interface InstanceResolveOptions {
  * @throws {CommandError} `invalid-instance` if the selector is neither a URL nor an alias, and
  * `invalid-instance-url`, `invalid-saas-host` or `invalid-saas-tenant` if its URL is not an
  * instance's base URL.
+ * @throws {CommandError} `alias-org-mismatch` if the selector is an alias of another organization
+ * only.
  * @throws {CommandError} `org-required` if a selector is given and aio has no organization selected.
  * @throws {CommandError} `invalid-context` if the saved entry or the aliases are invalid.
  */

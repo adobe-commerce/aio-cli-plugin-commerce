@@ -14,20 +14,26 @@ import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import config from "@adobe/aio-lib-core-config";
 import * as v from "valibot";
 
+import { getOrgId } from "#lib/auth/session";
+
+// Each organization's aliases are under its id. Aliases saved before that are strings next to them.
 const ALIASES_KEY = "commerce.aliases";
 
 const aliasesSchema = v.record(v.string(), v.string());
+const byOrgSchema = v.record(v.string(), v.unknown());
+
+const orgAliasesKey = () => `${ALIASES_KEY}.${getOrgId()}`;
 
 /**
- * The aliases saved on this computer, in aio's global config, each with the base URL it names.
+ * The aliases of the organization aio is logged in to, saved on this computer in aio's global
+ * config, each with the base URL it names.
  *
+ * @throws {CommandError} `org-required` if aio has no organization selected.
  * @throws {CommandError} `invalid-context` if the saved entry is not a list of aliases.
  */
 export const readAliases = () => {
-  const parsed = v.safeParse(
-    aliasesSchema,
-    config.get(ALIASES_KEY, "global") ?? {}
-  );
+  const key = orgAliasesKey();
+  const parsed = v.safeParse(aliasesSchema, config.get(key, "global") ?? {});
 
   if (!parsed.success) {
     throw new CommandError({
@@ -36,7 +42,7 @@ export const readAliases = () => {
       next: [
         {
           label: "Remove them",
-          command: ["aio", "config", "delete", ALIASES_KEY, "--global"],
+          command: ["aio", "config", "delete", key, "--global"],
         },
       ],
     });
@@ -47,10 +53,11 @@ export const readAliases = () => {
 
 /**
  * The base URL that `selector` names: the selector itself when it is a URL, else the URL saved
- * for that alias. The URL is not validated here.
+ * for that alias in the organization aio is logged in to. The URL is not validated here.
  *
  * @param selector - What the user passed as the instance.
  *
+ * @throws {CommandError} `alias-org-mismatch` if it is an alias of another organization only.
  * @throws {CommandError} `invalid-instance`, exit 2, if it is neither a URL nor an alias.
  */
 export const selectorUrl = (selector: string) => {
@@ -60,22 +67,56 @@ export const selectorUrl = (selector: string) => {
 
   const baseUrl = readAliases().get(selector);
 
-  if (baseUrl === undefined) {
+  if (baseUrl !== undefined) {
+    return baseUrl;
+  }
+
+  const byOrg = v.safeParse(byOrgSchema, config.get(ALIASES_KEY, "global"));
+
+  const owner = byOrg.success
+    ? Object.entries(byOrg.output).find(
+        ([, aliases]) =>
+          v.is(aliasesSchema, aliases) && Object.hasOwn(aliases, selector)
+      )?.[0]
+    : undefined;
+
+  if (owner !== undefined) {
     throw new CommandError({
-      code: "invalid-instance",
-      message: `${selector} is not a base URL or an alias.`,
-      hint: "Name the instance by its base URL, such as https://na1.api.commerce.adobe.com/<tenant-id>, or by an alias saved on this computer.",
+      code: "alias-org-mismatch",
+      message: `${selector} is an alias in ${owner}, not in the organization aio is logged in to.`,
       next: [
         {
-          label: "List the instances",
-          command: ["aio", "commerce", "instance", "list"],
+          label: "Switch to that organization",
+          command: ["aio", "console", "org", "select", owner],
+        },
+        {
+          label: "Save the alias in this organization",
+          command: [
+            "aio",
+            "commerce",
+            "instance",
+            "alias",
+            "<instance>",
+            selector,
+          ],
         },
       ],
-      exit: "usage",
+      details: { alias: selector, orgId: owner },
     });
   }
 
-  return baseUrl;
+  throw new CommandError({
+    code: "invalid-instance",
+    message: `${selector} is not a base URL or an alias.`,
+    hint: "Name the instance by its base URL, such as https://na1.api.commerce.adobe.com/<tenant-id>, or by an alias saved on this computer.",
+    next: [
+      {
+        label: "List the instances",
+        command: ["aio", "commerce", "instance", "list"],
+      },
+    ],
+    exit: "usage",
+  });
 };
 
 /**
@@ -85,8 +126,8 @@ export const selectorUrl = (selector: string) => {
 export const isAliasName = (name: string) => /^[\w.-]+$/u.test(name);
 
 /**
- * Saves `name` as an alias of the instance at `baseUrl` in aio's global config, in place of the
- * instance it named before.
+ * Saves `name` as an alias of the instance at `baseUrl` in aio's global config, for the
+ * organization aio is logged in to, in place of the instance it named before.
  *
  * @returns Whether it changed, and the base URL the alias named before, if any.
  */
@@ -100,7 +141,7 @@ export const saveAlias = (name: string, baseUrl: string) => {
 
   aliases.set(name, baseUrl);
 
-  config.set(ALIASES_KEY, Object.fromEntries(aliases), false);
+  config.set(orgAliasesKey(), Object.fromEntries(aliases), false);
 
   return {
     outcome: previous === null ? ("created" as const) : ("updated" as const),
@@ -109,7 +150,7 @@ export const saveAlias = (name: string, baseUrl: string) => {
 };
 
 /**
- * Removes the alias `name` from aio's global config.
+ * Removes the alias `name` of the organization aio is logged in to from aio's global config.
  *
  * @returns Whether it changed, and the base URL the alias named, if it existed.
  */
@@ -121,7 +162,7 @@ export const removeAlias = (name: string) => {
     return { outcome: "unchanged" as const, baseUrl };
   }
 
-  config.set(ALIASES_KEY, Object.fromEntries(aliases), false);
+  config.set(orgAliasesKey(), Object.fromEntries(aliases), false);
 
   return { outcome: "removed" as const, baseUrl };
 };
