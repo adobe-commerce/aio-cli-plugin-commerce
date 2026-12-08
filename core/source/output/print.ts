@@ -155,14 +155,8 @@ export const createOutput = ({
      *
      * @param columns - The header of each column.
      * @param rows - The cells of each row, in column order. A cell with a token shows in its color.
-     * @param marker - A first column on a terminal only, with no header: `text` on the rows whose
-     * index is true in `marked`, a space on the others.
      */
-    table: (
-      columns: readonly string[],
-      rows: readonly (readonly Cell[])[],
-      marker?: { text: string; marked: readonly boolean[] }
-    ) => {
+    table: (columns: readonly string[], rows: readonly (readonly Cell[])[]) => {
       const cells = rows.map((row) =>
         row.map((cell) => {
           const { text, token, href } =
@@ -195,20 +189,10 @@ export const createOutput = ({
         return;
       }
 
-      const header = marker === undefined ? columns : ["", ...columns];
-
-      const body =
-        marker === undefined
-          ? cells
-          : cells.map((row, index) => [
-              { text: marker.marked[index] === true ? marker.text : " " },
-              ...row,
-            ]);
-
-      const widths = header.map((column, index) =>
+      const widths = columns.map((column, index) =>
         Math.max(
           stringWidth(column),
-          ...body.map((row) => stringWidth(row[index]?.text ?? ""))
+          ...cells.map((row) => stringWidth(row[index]?.text ?? ""))
         )
       );
 
@@ -226,9 +210,9 @@ export const createOutput = ({
           })
           .join("  ");
 
-      print(paint.stdout("muted", line(header.map((text) => ({ text })))));
+      print(paint.stdout("muted", line(columns.map((text) => ({ text })))));
 
-      for (const row of body) {
+      for (const row of cells) {
         print(line(row));
       }
     },

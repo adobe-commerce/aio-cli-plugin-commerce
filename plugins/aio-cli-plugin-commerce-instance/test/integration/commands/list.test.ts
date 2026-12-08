@@ -100,7 +100,7 @@ describe("list command", () => {
     expect(result.requests).not.toContain("?");
   });
 
-  it("marks the saved instance and shows the UI open opens as each ready instance's URL, as a link on a terminal that shows hyperlinks", () => {
+  it("shows the UI open opens as each ready instance's URL, as a link on a terminal that shows hyperlinks", () => {
     const optimizer = "https://na1.api.commerce.adobe.com/optimizer-code";
     const pending = "https://eu1-sandbox.api.commerce.adobe.com/pending-code";
 
@@ -112,7 +112,6 @@ describe("list command", () => {
 
     const result = runScenario({
       steps: [
-        { command: "use", args: [tenant.serviceURLs.rest] },
         {
           command: "list",
           args: [],
@@ -170,10 +169,10 @@ describe("list command", () => {
       .map((line) => line.trimEnd().split(/ {2,}/u));
 
     expect(table).toStrictEqual([
-      ["", "NAME", "STATE", "PRODUCT", "URL", "ALIASES"],
-      ["", "optimizer", "READY", "ACO", studio, "none"],
-      ["", "pending", "IN_PROGRESS", "CATALOG_LITE", pending, "none"],
-      ["*", tenant.name, "READY", "ACCS", experience, "none"],
+      ["NAME", "STATE", "PRODUCT", "URL", "ALIASES"],
+      ["optimizer", "READY", "ACO", studio, "none"],
+      ["pending", "IN_PROGRESS", "CATALOG_LITE", pending, "none"],
+      [tenant.name, "READY", "ACCS", experience, "none"],
     ]);
 
     expect(result.stdout).toContain(

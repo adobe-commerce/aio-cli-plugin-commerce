@@ -53,7 +53,7 @@ export default class List extends InstanceCommand<typeof List> {
   static override summary =
     "List the Commerce instances of the current organization";
   static override description =
-    "Instances are sorted by name. On a terminal, * marks the instance that commands use here when you don't name one, the one associated with this workspace in .aio or else the saved default. URL is the page open opens for a ready instance, else its base URL.";
+    "Instances are sorted by name. On a terminal, the name of the instance that commands use here when you don't name one is green: the one associated with this workspace in .aio, or else the saved default. URL is the page open opens for a ready instance, else its base URL.";
   static override hiddenAliases = ["commerce:instance:ls"];
   static override examples = [
     "<%= config.bin %> <%= command.id %>",
@@ -141,15 +141,16 @@ export default class List extends InstanceCommand<typeof List> {
     output.table(
       ["NAME", "STATE", "PRODUCT", "URL", "ALIASES"],
       listed.map(({ instance, ui }) => [
-        instance.name,
+        instance.selected
+          ? { text: instance.name, token: "success" }
+          : instance.name,
         stateCell(instance.state),
         toProductName(instance.product),
         linkUrl(ui ?? instance.baseUrl),
         instance.aliases.length === 0
           ? { text: "none", token: "muted" }
           : instance.aliases.join(","),
-      ]),
-      { text: "*", marked: instances.map((instance) => instance.selected) }
+      ])
     );
 
     if (instances.length === 0) {

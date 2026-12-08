@@ -61,8 +61,7 @@ export class Report extends CommerceCommand<typeof Report> {
               "READY",
               "Tokyo",
             ],
-          ],
-          { text: "*", marked: [false, true, false] }
+          ]
         );
 
         break;
