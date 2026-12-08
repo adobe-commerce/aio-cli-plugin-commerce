@@ -199,9 +199,9 @@ export abstract class CommerceCommand<
         strict: this.ctor.strict,
       });
 
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion, anti-slop/require-safety-comment-for-type-assertion -- oclif types the flags it parsed from `this.ctor` loosely; they are the flags of T.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- oclif types the flags it parsed from `this.ctor` loosely; they are the flags of T.
       this.flags = flags as CommandFlags<T>;
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion, anti-slop/require-safety-comment-for-type-assertion -- oclif types the args it parsed from `this.ctor` loosely; they are the args of T.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- oclif types the args it parsed from `this.ctor` loosely; they are the args of T.
       this.args = args as CommandArgs<T>;
     } catch (error) {
       // No `cause`: oclif's parse error holds the command and its config, which diagnostics would walk.
@@ -482,7 +482,7 @@ export abstract class CommerceCommand<
     }
 
     // aio-cli's `bin/run` passes the result to oclif's `flush` as its timeout, which https://github.com/adobe/aio-cli/pull/859 fixes.
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion, anti-slop/require-safety-comment-for-type-assertion -- No R exists to return, and aio's launcher and oclif only pass the value on or drop it.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- No R exists to return, and aio's launcher and oclif only pass the value on or drop it.
     return undefined as R;
   }
 

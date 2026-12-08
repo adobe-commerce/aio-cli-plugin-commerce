@@ -91,6 +91,8 @@ export default defineConfig({
       "landmines/strict-msw": "error",
       "landmines/test-dir-only-cross-functional": "off",
       "landmines/test-file-names": "error",
+      // A cast carries its reason on its disable line; no separate SAFETY comment.
+      "anti-slop/require-safety-comment-for-type-assertion": "off",
       // oclif wants a promise from `run` and from flag parsers, which often have nothing to await.
       "require-await": "off",
       // oxfmt orders the import statements, and this rule orders the names inside their braces.
