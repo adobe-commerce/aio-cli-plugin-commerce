@@ -266,11 +266,11 @@ export const createOutput = ({
      */
     spinner: createSpinner(stderr, { interactive, verbose, separate }),
     /**
-     * Whether `spinner` animates: where a prompt can run and diagnostics don't print. Pass it as
-     * the package manager's `quiet` for a command that runs under the spinner, so the command's
-     * output doesn't break it.
+     * Whether a process the command runs keeps its output to itself: under `--json`, where nothing
+     * human prints, and while `spinner` animates, which its output would break. Pass it as the
+     * package manager's `quiet`.
      */
-    spins: interactive && !verbose,
+    quiet: json || (interactive && !verbose),
   };
 };
 

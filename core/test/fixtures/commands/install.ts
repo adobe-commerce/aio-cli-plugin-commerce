@@ -24,7 +24,7 @@ export class Install extends CommerceCommand<typeof Install> {
     const manager = await getPackageManager(this.flags.root);
 
     await output.spinner("Installing zod", async () => {
-      await manager.add(["zod@^3"], { quiet: output.spins });
+      await manager.add(["zod@^3"], { quiet: output.quiet });
     });
   }
 }

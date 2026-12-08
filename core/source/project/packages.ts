@@ -50,8 +50,8 @@ const DETECTOR_COMMANDS = {
 interface RunOptions {
   /**
    * Keeps the command's output in memory instead of writing it to stderr, so it doesn't break a
-   * spinner. When the command fails, its output prints on stderr before the error. Pass the
-   * output's `spins`.
+   * spinner or print under `--json`. When the command fails, its output prints on stderr before
+   * the error. Pass the output's `quiet`.
    */
   quiet?: boolean;
 }
