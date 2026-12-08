@@ -107,6 +107,8 @@ export default class Use extends InstanceCommand<typeof Use> {
 
     const { outcome, instance, previous } = setInstance(target);
 
+    let movedFrom: string | null = null;
+
     if (flags.alias !== undefined) {
       this.diagnostics.debug("Saving the alias", {
         alias: flags.alias,
@@ -114,7 +116,13 @@ export default class Use extends InstanceCommand<typeof Use> {
         orgId: instance.orgId,
       });
 
-      await saveAlias(flags.alias, instance.baseUrl, this.readOrg);
+      const aliased = await saveAlias(
+        flags.alias,
+        instance.baseUrl,
+        this.readOrg
+      );
+
+      movedFrom = aliased.outcome === "updated" ? aliased.previous : null;
     }
 
     output.receipt(instance.baseUrl, [
@@ -128,6 +136,10 @@ export default class Use extends InstanceCommand<typeof Use> {
         outcome === "unchanged" ? "unchanged" : (previous?.baseUrl ?? "none"),
       ],
     ]);
+
+    if (movedFrom !== null) {
+      output.log.warn(`${flags.alias} no longer names ${movedFrom}.`);
+    }
 
     const local = readInstanceEntry("local");
     const overridden = local !== null && local.baseUrl !== instance.baseUrl;
