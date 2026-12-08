@@ -87,7 +87,6 @@ export default class Info extends InstanceCommand<typeof Info> {
         ccm: this.ccm,
         readOrg: this.readOrg,
         input,
-        output,
         diagnostics: this.diagnostics,
         command: this.input.command,
       }
