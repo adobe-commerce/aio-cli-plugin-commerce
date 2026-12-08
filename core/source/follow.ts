@@ -179,7 +179,7 @@ const createProgress = (context: FollowContext, activity: string) => {
   let printedAt = Date.now();
 
   const render = ([summary, , ...steps]: Description) => [
-    summary,
+    cleanText(summary),
     ...steps.map(({ label, status, depth = 0 }) => {
       const [glyph, token] = GLYPHS[status];
 
