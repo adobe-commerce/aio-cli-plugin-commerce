@@ -62,6 +62,23 @@ describe("the test helpers", () => {
     expect(env).toMatchObject({ AIO_CLI_ENV: "stage", HOME: home });
   });
 
+  it("save the workspace selection next to the organization, also after a write", async () => {
+    const aio = await createTempAioConfig({
+      org: { code: "org-1@AdobeOrg" },
+      workspace: { projectId: "project-1", id: "ws-1", name: "Stage" },
+    });
+
+    onTestFinished(aio.cleanup);
+
+    await aio.write({ other: true });
+
+    expect(aioConfig.get("console", "global")).toStrictEqual({
+      org: { code: "org-1@AdobeOrg" },
+      project: { id: "project-1" },
+      workspace: { id: "ws-1", name: "Stage" },
+    });
+  });
+
   it("undo a stub made after a run that loaded a project's dot-env file", async () => {
     const aio = await createTempAioConfig();
 

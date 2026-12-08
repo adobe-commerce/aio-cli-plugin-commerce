@@ -30,19 +30,26 @@ interface TempAioConfigOptions {
    * none.
    */
   org?: false | { code: string; id?: number; name?: string };
+  /** The project and workspace `aio console workspace select` saves next to the organization. */
+  workspace?: {
+    projectId: string;
+    projectName?: string;
+    id: string;
+    name?: string;
+  };
   /** The file's other top-level keys. */
   config?: JsonObject;
 }
 
 /**
  * Points aio's config at a global config file in a new temporary folder, with a login and an
- * organization by default, and reloads it. It clears every `AIO_*` variable and `DEBUG`, and sets
+ * organization by default, and a workspace when given, and reloads it. It clears every `AIO_*` variable and `DEBUG`, and sets
  * `AIO_CONFIG_FILE`, `XDG_CONFIG_HOME` and `HOME` in the real environment, so child processes see
  * the same config.
  *
  * Run `cleanup` after the test runner restores its own stubs of the environment.
  *
- * @param options - The login, the organization and the file's other keys.
+ * @param options - The login, the organization, the workspace and the file's other keys.
  * @returns The folder, the file, `write`, which replaces the file's other keys and reloads, and
  * `cleanup`, which puts back the `process.env` object and the variables it changed, reloads and
  * removes the folder.
@@ -58,6 +65,7 @@ interface TempAioConfigOptions {
 export const createTempAioConfig = async ({
   login = {},
   org = { code: "org@AdobeOrg" },
+  workspace,
   config = {},
 }: TempAioConfigOptions = {}) => {
   const { env } = process;
@@ -90,12 +98,20 @@ export const createTempAioConfig = async ({
     },
   };
 
+  const selection = {
+    ...(org !== false && { org }),
+    ...(workspace && {
+      project: { id: workspace.projectId, name: workspace.projectName },
+      workspace: { id: workspace.id, name: workspace.name },
+    }),
+  };
+
   const write = async (content: JsonObject) => {
     await writeFile(
       file,
       JSON.stringify({
         ...content,
-        ...(org !== false && { console: { org } }),
+        ...(Object.keys(selection).length > 0 && { console: selection }),
         ...(cli !== false && { ims: { contexts: { cli } } }),
       })
     );
