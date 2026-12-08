@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommandError, readSelectedOrg } from "@adobe/aio-cli-lib-commerce";
+import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import config from "@adobe/aio-lib-core-config";
 import * as v from "valibot";
 
@@ -22,18 +22,20 @@ const ALIASES_KEY = "commerce.aliases";
 const aliasesSchema = v.record(v.string(), v.string());
 const byOrgSchema = v.record(v.string(), v.unknown());
 
-const orgAliasesKey = async () => `${ALIASES_KEY}.${await readSelectedOrg()}`;
+const orgAliasesKey = async (readOrg: () => Promise<string>) =>
+  `${ALIASES_KEY}.${await readOrg()}`;
 
 /**
  * The aliases of the organization aio is logged in to, saved on this computer in aio's global
  * config, each with the base URL it names.
  *
- * @throws {CommandError} `org-required` if aio has no organization selected, or `not-logged-in`
- * when aio has no usable login either.
+ * @param readOrg - Reads the organization aio has selected, as the command's `readSelectedOrg` does.
+ *
+ * @throws {CommandError} What `readOrg` throws, such as `org-required` or `not-logged-in`.
  * @throws {CommandError} `invalid-context` if the saved entry is not a list of aliases.
  */
-export const readAliases = async () => {
-  const key = await orgAliasesKey();
+export const readAliases = async (readOrg: () => Promise<string>) => {
+  const key = await orgAliasesKey(readOrg);
   const parsed = v.safeParse(aliasesSchema, config.get(key, "global") ?? {});
 
   if (!parsed.success) {
@@ -56,11 +58,15 @@ export const readAliases = async () => {
  * The aliases that name the instance at `baseUrl` in the organization aio is logged in to.
  *
  * @param baseUrl - The instance's base URL, or `null` for an instance without one.
+ * @param readOrg - Reads the organization aio has selected, as the command's `readSelectedOrg` does.
  *
  * @throws {CommandError} As {@link readAliases} does.
  */
-export const aliasesOf = async (baseUrl: string | null) =>
-  [...(await readAliases())].flatMap(([name, aliased]) =>
+export const aliasesOf = async (
+  baseUrl: string | null,
+  readOrg: () => Promise<string>
+) =>
+  [...(await readAliases(readOrg))].flatMap(([name, aliased]) =>
     aliased === baseUrl ? [name] : []
   );
 
@@ -69,21 +75,28 @@ export const aliasesOf = async (baseUrl: string | null) =>
  * not validated here.
  *
  * @param name - What the user passed as the instance.
- * @param diagnostics - The command's diagnostics, which log the alias and its organization.
+ * @param resolver - The command's diagnostics, which log the alias and its organization, and its
+ * org read.
  *
  * @returns The base URL, or `null` when `name` is no alias saved on this computer.
  *
  * @throws {CommandError} `alias-org-mismatch` if it is an alias of another organization only.
  */
-export const aliasUrl = async (name: string, diagnostics: Diagnostics) => {
-  const orgAliases = await readAliases();
+export const aliasUrl = async (
+  name: string,
+  {
+    diagnostics,
+    readOrg,
+  }: { diagnostics: Diagnostics; readOrg: () => Promise<string> }
+) => {
+  const orgAliases = await readAliases(readOrg);
   const baseUrl = orgAliases.get(name);
 
   if (baseUrl !== undefined) {
     diagnostics.debug("Resolved the alias", {
       alias: name,
       baseUrl,
-      orgId: await readSelectedOrg(),
+      orgId: await readOrg(),
     });
 
     return baseUrl;
@@ -131,8 +144,12 @@ export const isAliasName = (name: string) => /^[\w.-]+$/u.test(name);
  *
  * @returns Whether it changed, and the base URL the alias named before, if any.
  */
-export const saveAlias = async (name: string, baseUrl: string) => {
-  const aliases = await readAliases();
+export const saveAlias = async (
+  name: string,
+  baseUrl: string,
+  readOrg: () => Promise<string>
+) => {
+  const aliases = await readAliases(readOrg);
   const previous = aliases.get(name) ?? null;
 
   if (previous === baseUrl) {
@@ -141,7 +158,7 @@ export const saveAlias = async (name: string, baseUrl: string) => {
 
   aliases.set(name, baseUrl);
 
-  config.set(await orgAliasesKey(), Object.fromEntries(aliases), false);
+  config.set(await orgAliasesKey(readOrg), Object.fromEntries(aliases), false);
 
   return {
     outcome: previous === null ? ("created" as const) : ("updated" as const),
@@ -154,15 +171,18 @@ export const saveAlias = async (name: string, baseUrl: string) => {
  *
  * @returns Whether it changed, and the base URL the alias named, if it existed.
  */
-export const removeAlias = async (name: string) => {
-  const aliases = await readAliases();
+export const removeAlias = async (
+  name: string,
+  readOrg: () => Promise<string>
+) => {
+  const aliases = await readAliases(readOrg);
   const baseUrl = aliases.get(name) ?? null;
 
   if (!aliases.delete(name)) {
     return { outcome: "unchanged" as const, baseUrl };
   }
 
-  config.set(await orgAliasesKey(), Object.fromEntries(aliases), false);
+  config.set(await orgAliasesKey(readOrg), Object.fromEntries(aliases), false);
 
   return { outcome: "removed" as const, baseUrl };
 };

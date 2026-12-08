@@ -16,7 +16,7 @@ import { stringifyError } from "@adobe/aio-commerce-lib-core/error";
 import { confirm as clackConfirm, isCancel, text } from "@clack/prompts";
 import { Command, Errors, Flags, ux } from "@oclif/core";
 
-import { readToken } from "#auth";
+import { readSelectedOrg, readToken } from "#auth";
 import { createDiagnostics } from "#diagnostics";
 import { classifyError, CommandError, EXIT_CODES } from "#errors";
 import { DEFAULT_FOLLOW_TIMEOUT_MS } from "#flags";
@@ -253,6 +253,14 @@ export abstract class CommerceCommand<
       interactive: this.input.interactive,
       diagnostics: this.diagnostics,
     });
+  }
+
+  /**
+   * Reads the IMS organization selected in aio. With none selected, it first reads the token as
+   * {@link readToken} does, since selecting one needs a login, then fails with `org-required`.
+   */
+  protected async readSelectedOrg() {
+    return await readSelectedOrg(async () => await this.readToken());
   }
 
   /**

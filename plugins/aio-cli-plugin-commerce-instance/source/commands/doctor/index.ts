@@ -51,6 +51,7 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
 
     const target = await resolveInstance(this.args.instance, {
       ccm: this.ccm,
+      readOrg: this.readOrg,
       input,
       diagnostics: this.diagnostics,
       command: this.input.command,

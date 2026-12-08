@@ -10,11 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import {
-  CommandError,
-  commerceFlags,
-  readSelectedOrg,
-} from "@adobe/aio-cli-lib-commerce";
+import { CommandError, commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { text } from "@clack/prompts";
 import { Args, Flags } from "@oclif/core";
 
@@ -85,6 +81,7 @@ export default class Alias extends InstanceCommand<typeof Alias> {
     const { baseUrl } = parseInstanceUrl(
       await selectorUrl(args.instance, {
         ccm: this.ccm,
+        readOrg: this.readOrg,
         diagnostics: this.diagnostics,
         command: this.input.command,
       })
@@ -112,7 +109,7 @@ export default class Alias extends InstanceCommand<typeof Alias> {
     if (flags["dry-run"]) {
       return this.preview({
         target: previewTarget(
-          { orgId: await readSelectedOrg(), baseUrl },
+          { orgId: await this.readSelectedOrg(), baseUrl },
           true
         ),
         changes: [
@@ -129,10 +126,10 @@ export default class Alias extends InstanceCommand<typeof Alias> {
     this.diagnostics.debug("Saving the alias", {
       alias: name,
       baseUrl,
-      orgId: await readSelectedOrg(),
+      orgId: await this.readSelectedOrg(),
     });
 
-    const { outcome, previous } = await saveAlias(name, baseUrl);
+    const { outcome, previous } = await saveAlias(name, baseUrl, this.readOrg);
 
     output.receipt(name, [
       ["Alias", name],
@@ -147,7 +144,7 @@ export default class Alias extends InstanceCommand<typeof Alias> {
   }
 
   private async list() {
-    const aliases = [...(await readAliases())]
+    const aliases = [...(await readAliases(this.readOrg))]
       .map(([name, baseUrl]) => ({ name, baseUrl }))
       .toSorted((a, b) => a.name.localeCompare(b.name));
 
@@ -157,7 +154,7 @@ export default class Alias extends InstanceCommand<typeof Alias> {
     );
 
     if (aliases.length === 0) {
-      this.output.log.info(`No aliases in ${await readSelectedOrg()}.`);
+      this.output.log.info(`No aliases in ${await this.readSelectedOrg()}.`);
       this.output.next({
         label: "To add one, run",
         command: [
@@ -176,8 +173,8 @@ export default class Alias extends InstanceCommand<typeof Alias> {
 
   private async remove(name: string) {
     if (this.flags["dry-run"]) {
-      const orgId = await readSelectedOrg();
-      const aliases = await readAliases();
+      const orgId = await this.readSelectedOrg();
+      const aliases = await readAliases(this.readOrg);
 
       return this.preview({
         target: previewTarget({ orgId, baseUrl: aliases.get(name) }, true),
@@ -194,10 +191,10 @@ export default class Alias extends InstanceCommand<typeof Alias> {
 
     this.diagnostics.debug("Removing the alias", {
       alias: name,
-      orgId: await readSelectedOrg(),
+      orgId: await this.readSelectedOrg(),
     });
 
-    const { outcome, baseUrl } = await removeAlias(name);
+    const { outcome, baseUrl } = await removeAlias(name, this.readOrg);
 
     this.output.receipt(name, [
       ["Alias", name],

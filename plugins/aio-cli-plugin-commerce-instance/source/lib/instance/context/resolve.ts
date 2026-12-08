@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommandError, readSelectedOrg } from "@adobe/aio-cli-lib-commerce";
+import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import { instanceContext } from "@adobe/aio-cli-lib-commerce/output";
 import { autocomplete } from "@clack/prompts";
 
@@ -34,6 +34,8 @@ interface Resolver {
   /** Prints the saved instance's context. A command that prints its own leaves it out. */
   output?: Output;
   diagnostics: Diagnostics;
+  /** Reads the organization aio has selected, as the command's `readSelectedOrg` does. */
+  readOrg: () => Promise<string>;
   /** The words of the command as the user ran it, which the next step of a refused URL repeats. */
   command?: readonly string[];
 }
@@ -51,9 +53,13 @@ const listCommand = ["aio", "commerce", "instance", "list"];
 // The one accessible instance of the organization at `baseUrl`.
 const findTenant = async (
   baseUrl: string,
-  { ccm, diagnostics }: Pick<Resolver, "ccm" | "diagnostics">
+  {
+    ccm,
+    diagnostics,
+    readOrg,
+  }: Pick<Resolver, "ccm" | "diagnostics" | "readOrg">
 ) => {
-  const orgId = await readSelectedOrg();
+  const orgId = await readOrg();
 
   diagnostics.debug("Finding the instance in Commerce Cloud Manager", {
     baseUrl,
@@ -91,10 +97,11 @@ const pickTenant = async ({
   ccm,
   input,
   diagnostics,
-}: Pick<Resolver, "ccm" | "input" | "diagnostics">) => {
+  readOrg,
+}: Pick<Resolver, "ccm" | "input" | "diagnostics" | "readOrg">) => {
   input.require({ instance: undefined });
 
-  const orgId = await readSelectedOrg();
+  const orgId = await readOrg();
   const { tenants } = await ccm.listTenants({ ownerId: orgId });
 
   // An instance without a base URL can't be named, so it can't be picked either.
@@ -139,8 +146,8 @@ const pickTenant = async ({
 };
 
 // The saved instance, named on stderr, since the user didn't name it.
-const readSaved = async ({ output, diagnostics }: Resolver) => {
-  const saved = await getInstance(process.cwd());
+const readSaved = async ({ output, diagnostics, readOrg }: Resolver) => {
+  const saved = await getInstance(process.cwd(), readOrg);
 
   if (saved !== null) {
     diagnostics.debug("Resolved the instance", {
@@ -162,9 +169,13 @@ const readSaved = async ({ output, diagnostics }: Resolver) => {
 // The base URL of the organization's instance whose tenant id is `tenantId`, or `null`.
 const tenantIdUrl = async (
   tenantId: string,
-  { ccm, diagnostics }: Pick<Resolver, "ccm" | "diagnostics">
+  {
+    ccm,
+    diagnostics,
+    readOrg,
+  }: Pick<Resolver, "ccm" | "diagnostics" | "readOrg">
 ) => {
-  const orgId = await readSelectedOrg();
+  const orgId = await readOrg();
 
   diagnostics.debug("Finding the tenant id in Commerce Cloud Manager", {
     tenantId,
@@ -199,7 +210,7 @@ const tenantIdUrl = async (
  */
 export const selectorUrl = async (
   selector: string,
-  resolver: Pick<Resolver, "ccm" | "diagnostics" | "command">
+  resolver: Pick<Resolver, "ccm" | "diagnostics" | "readOrg" | "command">
 ) => {
   if (selector.includes("://")) {
     const tenantId = browserUrlTenantId(selector);
@@ -231,7 +242,7 @@ export const selectorUrl = async (
     return selector;
   }
 
-  const aliased = await aliasUrl(selector, resolver.diagnostics);
+  const aliased = await aliasUrl(selector, resolver);
 
   if (aliased !== null) {
     return aliased;
@@ -252,7 +263,7 @@ export const selectorUrl = async (
   if (baseUrl === null) {
     throw new CommandError({
       code: "instance-not-found",
-      message: `Couldn't find an instance with tenant id ${selector} in ${await readSelectedOrg()}.`,
+      message: `Couldn't find an instance with tenant id ${selector} in ${await resolver.readOrg()}.`,
       next: [{ label: "List the instances you can use", command: listCommand }],
       exit: "not-found",
     });
@@ -269,7 +280,7 @@ export const selectorUrl = async (
 // The base URL the user named, as a URL, an alias or a tenant id.
 const readSelector = async (
   selector: string,
-  resolver: Pick<Resolver, "ccm" | "diagnostics" | "command">
+  resolver: Pick<Resolver, "ccm" | "diagnostics" | "readOrg" | "command">
 ) => {
   const baseUrl = await selectorUrl(selector, resolver);
 
@@ -284,7 +295,7 @@ const readSelector = async (
 // An instance with its Commerce Cloud Manager record, which only a SaaS instance has.
 const withTenant = async (
   instance: { orgId: string } & ReturnType<typeof parseInstanceUrl>,
-  resolver: Pick<Resolver, "ccm" | "diagnostics">
+  resolver: Pick<Resolver, "ccm" | "diagnostics" | "readOrg">
 ) =>
   instance.type === "saas"
     ? { ...instance, tenant: await findTenant(instance.baseUrl, resolver) }
@@ -300,10 +311,10 @@ const withTenant = async (
  */
 export const findInstance = async (
   baseUrl: string,
-  resolver: Pick<Resolver, "ccm" | "diagnostics">
+  resolver: Pick<Resolver, "ccm" | "diagnostics" | "readOrg">
 ) =>
   await withTenant(
-    { orgId: await readSelectedOrg(), ...parseInstanceUrl(baseUrl) },
+    { orgId: await resolver.readOrg(), ...parseInstanceUrl(baseUrl) },
     resolver
   );
 
@@ -315,12 +326,12 @@ export const findInstance = async (
  * @throws {CommandError} `missing-input` when no prompt can run.
  */
 export const askInstance = async (
-  resolver: Pick<Resolver, "ccm" | "input" | "diagnostics">
+  resolver: Pick<Resolver, "ccm" | "input" | "diagnostics" | "readOrg">
 ) => {
   const { tenant, baseUrl } = await pickTenant(resolver);
 
   return {
-    orgId: await readSelectedOrg(),
+    orgId: await resolver.readOrg(),
     ...parseInstanceUrl(baseUrl),
     tenant,
   };
@@ -340,7 +351,10 @@ export const askInstance = async (
  */
 export const resolveInstance = async (
   selector: string | undefined,
-  resolver: Pick<Resolver, "ccm" | "input" | "diagnostics" | "command">
+  resolver: Pick<
+    Resolver,
+    "ccm" | "input" | "diagnostics" | "readOrg" | "command"
+  >
 ) => {
   if (selector !== undefined) {
     return {
@@ -349,7 +363,7 @@ export const resolveInstance = async (
     };
   }
 
-  const saved = await getInstance(process.cwd());
+  const saved = await getInstance(process.cwd(), resolver.readOrg);
 
   if (saved === null) {
     return { ...(await askInstance(resolver)), source: "prompt" as const };

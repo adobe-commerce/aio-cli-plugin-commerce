@@ -59,11 +59,11 @@ export default async function bind({
     return null;
   }
 
-  const { session, diagnostics } = createHookSession(config);
+  const { session, diagnostics, readOrg } = createHookSession(config);
   const ccm = createCommerceCloudManagerClient({ auth: session, diagnostics });
 
   return await bindInstance(
     root,
-    await findInstance(baseUrl, { ccm, diagnostics })
+    await findInstance(baseUrl, { ccm, diagnostics, readOrg })
   );
 }

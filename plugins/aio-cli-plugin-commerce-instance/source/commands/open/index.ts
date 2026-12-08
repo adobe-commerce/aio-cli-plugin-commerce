@@ -34,6 +34,7 @@ export default class Open extends InstanceCommand<typeof Open> {
 
     const { tenant } = await resolveTenant(this.args.instance, {
       ccm: this.ccm,
+      readOrg: this.readOrg,
       input,
       output,
       diagnostics: this.diagnostics,

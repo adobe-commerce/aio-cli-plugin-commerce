@@ -14,6 +14,7 @@ import {
   createDiagnostics,
   getCliEnv,
   readToken as readLoginToken,
+  readSelectedOrg,
 } from "@adobe/aio-cli-lib-commerce";
 
 import type { Interfaces } from "@oclif/core";
@@ -39,8 +40,8 @@ export const createSession = (readToken: () => Promise<string>) => ({
 export type Session = ReturnType<typeof createSession>;
 
 /**
- * The aio session and diagnostics of a hook another plugin runs. The session reads aio's login and
- * never starts one. With `DEBUG` set, the diagnostics write on stderr in aio's theme.
+ * The aio session, org read and diagnostics of a hook another plugin runs. Both read aio's login
+ * and never start one. With `DEBUG` set, the diagnostics write on stderr in aio's theme.
  *
  * @param cliConfig - The oclif config the hook runs with.
  */
@@ -50,14 +51,16 @@ export const createHookSession = (cliConfig: Interfaces.Config) => {
     stream: process.stderr,
   });
 
-  const session = createSession(
-    async () =>
-      await readLoginToken({
-        stderr: process.stderr,
-        interactive: false,
-        diagnostics,
-      })
-  );
+  const readToken = async () =>
+    await readLoginToken({
+      stderr: process.stderr,
+      interactive: false,
+      diagnostics,
+    });
 
-  return { session, diagnostics };
+  return {
+    session: createSession(readToken),
+    readOrg: async () => await readSelectedOrg(readToken),
+    diagnostics,
+  };
 };

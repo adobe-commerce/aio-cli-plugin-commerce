@@ -37,6 +37,9 @@ export abstract class InstanceCommand<
 
   protected override mapError = mapKyError;
 
+  /** The command's `readSelectedOrg`, for the helpers that take it. */
+  protected readonly readOrg = async () => await this.readSelectedOrg();
+
   /** The command's aio session, which reads a token for each request. */
   protected get session() {
     this.#session ??= createSession(async () => await this.readToken());

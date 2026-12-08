@@ -12,6 +12,7 @@
 
 import { tmpdir } from "node:os";
 
+import { readSelectedOrg, readToken } from "@adobe/aio-cli-lib-commerce";
 import config from "@adobe/aio-lib-core-config";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -25,6 +26,12 @@ import { tenant } from "#test/fixtures/ccm.fixture";
 import { runCli, runScenario } from "#test/utils/cli";
 
 import type { Scenario } from "#test/utils/cli";
+
+// The org read of a hook, which never starts a login.
+const readOrg = async () =>
+  await readSelectedOrg(
+    async () => await readToken({ stderr: process.stderr, interactive: false })
+  );
 
 const listing = "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org";
 
@@ -161,7 +168,7 @@ describe("instance resolution", () => {
         type: "paas",
       });
 
-      await expect(getInstance(tmpdir())).rejects.toThrow(
+      await expect(getInstance(tmpdir(), readOrg)).rejects.toThrow(
         expect.objectContaining({ code: "invalid-instance-url" })
       );
     }

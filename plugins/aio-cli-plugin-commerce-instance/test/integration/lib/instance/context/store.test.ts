@@ -12,6 +12,7 @@
 
 import { tmpdir } from "node:os";
 
+import { readSelectedOrg, readToken } from "@adobe/aio-cli-lib-commerce";
 import config from "@adobe/aio-lib-core-config";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -20,6 +21,12 @@ import {
   readSavedInstance,
   setInstance,
 } from "#lib/instance/context/store";
+
+// The org read of a hook, which never starts a login.
+const readOrg = async () =>
+  await readSelectedOrg(
+    async () => await readToken({ stderr: process.stderr, interactive: false })
+  );
 
 describe("global instance context", () => {
   it("persists the instance across config reloads", async () => {
@@ -31,7 +38,7 @@ describe("global instance context", () => {
 
     config.reload();
 
-    await expect(getInstance(tmpdir())).resolves.toStrictEqual({
+    await expect(getInstance(tmpdir(), readOrg)).resolves.toStrictEqual({
       orgId: "org@AdobeOrg",
       baseUrl: "https://store.example.com/path",
       type: "paas",

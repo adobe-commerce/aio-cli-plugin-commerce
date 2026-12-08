@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { commerceFlags, readSelectedOrg } from "@adobe/aio-cli-lib-commerce";
+import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 
 import {
@@ -87,7 +87,7 @@ export default class List extends InstanceCommand<typeof List> {
       )
     );
 
-    const orgId = await readSelectedOrg();
+    const orgId = await this.readSelectedOrg();
     const saved = readSavedInstance(process.cwd());
 
     this.diagnostics.debug("Read the saved instance", {
@@ -114,7 +114,7 @@ export default class List extends InstanceCommand<typeof List> {
               ...toInstance(tenant),
               baseUrl,
               experienceUrl,
-              aliases: await aliasesOf(baseUrl),
+              aliases: await aliasesOf(baseUrl, this.readOrg),
               selected: saved?.orgId === orgId && saved.baseUrl === baseUrl,
             },
             ui: tenant.state === "READY" ? adminDestination(tenant) : null,

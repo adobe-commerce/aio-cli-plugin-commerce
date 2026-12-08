@@ -10,8 +10,6 @@
  * governing permissions and limitations under the License.
  */
 
-import { readSelectedOrg } from "@adobe/aio-cli-lib-commerce";
-
 import { createHookSession } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
 import { selectorUrl } from "#lib/instance/context/resolve";
@@ -77,20 +75,25 @@ export default async function resolve({
   checkOrg = false,
   config,
 }: InstanceResolveOptions & { config: Interfaces.Config }) {
+  const { session, diagnostics, readOrg } = createHookSession(config);
+
   if (selector === undefined) {
-    const saved = checkOrg ? await getInstance(root) : readSavedInstance(root);
+    const saved = checkOrg
+      ? await getInstance(root, readOrg)
+      : readSavedInstance(root);
 
     return saved === null || saved.source === "global"
       ? saved
       : { ...saved, global: readInstanceEntry("global") };
   }
 
-  const { session, diagnostics } = createHookSession(config);
   const ccm = createCommerceCloudManagerClient({ auth: session, diagnostics });
 
   return {
-    orgId: await readSelectedOrg(),
-    ...parseInstanceUrl(await selectorUrl(selector, { ccm, diagnostics })),
+    orgId: await readOrg(),
+    ...parseInstanceUrl(
+      await selectorUrl(selector, { ccm, diagnostics, readOrg })
+    ),
     source: "selector" as const,
     global: readInstanceEntry("global"),
   };

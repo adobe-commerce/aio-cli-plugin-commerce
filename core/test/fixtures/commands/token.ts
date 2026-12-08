@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommerceCommand, readSelectedOrg } from "@adobe/aio-cli-lib-commerce";
+import { CommerceCommand } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 
 /**
@@ -25,7 +25,7 @@ export class Token extends CommerceCommand<typeof Token> {
   };
 
   override async run() {
-    const org = await readSelectedOrg();
+    const org = await this.readSelectedOrg();
     const token = await this.readToken({ login: this.flags.login });
 
     return { org, length: token.length };

@@ -162,7 +162,7 @@ describe("reading aio's login", () => {
 
       onTestFinished(aio.cleanup);
 
-      const run = await runCommand(Token, ["--json"], { terminal: true });
+      const run = await runCommand(Token, ["--json"]);
 
       expect(run.exitCode).toBe(exitCode);
       expect(run.json).toMatchObject({ error: { code } });

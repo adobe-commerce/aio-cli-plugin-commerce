@@ -10,11 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import {
-  CommandError,
-  commerceFlags,
-  readSelectedOrg,
-} from "@adobe/aio-cli-lib-commerce";
+import { CommandError, commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { instanceContext } from "@adobe/aio-cli-lib-commerce/output";
 
 import { toInstance, toProductName } from "#lib/ccm/words";
@@ -61,6 +57,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
       source,
     } = await resolveTenant(args.instance, {
       ccm: this.ccm,
+      readOrg: this.readOrg,
       input,
       diagnostics: this.diagnostics,
       command: this.input.command,
@@ -78,7 +75,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
     if (flags["dry-run"]) {
       return this.preview({
         target: previewTarget({
-          orgId: await readSelectedOrg(),
+          orgId: await this.readSelectedOrg(),
           baseUrl,
           tenant: instance,
         }),

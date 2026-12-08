@@ -141,21 +141,20 @@ export const findSelectedOrg = () => {
 
 /**
  * Reads the IMS organization selected in aio, as {@link findSelectedOrg} does. Selecting one needs
- * aio's login, so when none is selected it checks the login first, without starting one.
+ * aio's login, so when none is selected it reads the token first, and a missing login fails or
+ * starts as that read decides. A command calls its own `readSelectedOrg`; this one is for code
+ * that runs without a command, such as an oclif hook.
  *
- * @throws {CommandError} `not-logged-in`, as {@link readToken} throws it, when none is selected and
- * aio has no usable login.
- * @throws {CommandError} `org-required`, exit 2, when none is selected and aio is logged in.
+ * @param readUserToken - Reads the user's token, such as {@link readToken} with the caller's options.
+ *
+ * @throws {CommandError} What `readUserToken` throws, such as `not-logged-in`, when none is selected.
+ * @throws {CommandError} `org-required`, exit 2, when none is selected after the token read.
  */
-export const readSelectedOrg = async () => {
+export const readSelectedOrg = async (readUserToken: () => Promise<string>) => {
   const org = findSelectedOrg();
 
   if (org === undefined) {
-    await readToken({
-      stderr: process.stderr,
-      interactive: false,
-      login: false,
-    });
+    await readUserToken();
 
     throw new CommandError({
       code: "org-required",

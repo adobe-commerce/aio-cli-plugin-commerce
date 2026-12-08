@@ -59,16 +59,22 @@ export default class Use extends InstanceCommand<typeof Use> {
       args.instance === undefined
         ? await askInstance({
             ccm: this.ccm,
+            readOrg: this.readOrg,
             input,
             diagnostics: this.diagnostics,
           })
         : await findInstance(
             await selectorUrl(args.instance, {
               ccm: this.ccm,
+              readOrg: this.readOrg,
               diagnostics: this.diagnostics,
               command: this.input.command,
             }),
-            { ccm: this.ccm, diagnostics: this.diagnostics }
+            {
+              ccm: this.ccm,
+              diagnostics: this.diagnostics,
+              readOrg: this.readOrg,
+            }
           );
 
     if (flags["dry-run"]) {
@@ -108,7 +114,7 @@ export default class Use extends InstanceCommand<typeof Use> {
         orgId: instance.orgId,
       });
 
-      await saveAlias(flags.alias, instance.baseUrl);
+      await saveAlias(flags.alias, instance.baseUrl, this.readOrg);
     }
 
     output.receipt(instance.baseUrl, [

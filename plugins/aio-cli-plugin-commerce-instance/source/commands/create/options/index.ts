@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { commerceFlags, readSelectedOrg } from "@adobe/aio-cli-lib-commerce";
+import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 
 import { offers } from "#lib/ccm/api-client";
 import { toProductName } from "#lib/ccm/words";
@@ -37,7 +37,7 @@ export default class CreateOptions extends InstanceCommand<
 
     const [metadata, { credits }] = await Promise.all([
       this.ccm.getMetadata(),
-      this.ccm.listTenants({ ownerId: await readSelectedOrg() }),
+      this.ccm.listTenants({ ownerId: await this.readSelectedOrg() }),
     ]);
 
     const reported = credits ?? [];

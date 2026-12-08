@@ -13,7 +13,7 @@
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
-import { CommandError, readSelectedOrg } from "@adobe/aio-cli-lib-commerce";
+import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import {
   deleteAioConfig,
   readAioConfig,
@@ -124,13 +124,17 @@ export const readSavedInstance = (root: string) => {
  * belongs to the organization aio is logged in to.
  *
  * @param root - The folder whose `.aio` to read.
+ * @param readOrg - Reads the organization aio has selected, as the command's `readSelectedOrg` does.
  *
  * @throws {CommandError} `org-mismatch` if it belongs to another organization.
  */
-export const getInstance = async (root: string) => {
+export const getInstance = async (
+  root: string,
+  readOrg: () => Promise<string>
+) => {
   const saved = readSavedInstance(root);
 
-  if (saved !== null && saved.orgId !== (await readSelectedOrg())) {
+  if (saved !== null && saved.orgId !== (await readOrg())) {
     throw new CommandError({
       code: "org-mismatch",
       message: `The saved instance belongs to ${saved.orgId}, not to the organization aio is logged in to.`,
