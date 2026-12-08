@@ -16,7 +16,6 @@
     "directory": "core"
   },
   "files": [
-    "CONVENTIONS.md",
     "dist"
   ],
   "type": "module",

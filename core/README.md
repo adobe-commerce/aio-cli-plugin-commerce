@@ -1,6 +1,6 @@
 # @adobe/aio-cli-lib-commerce
 
-What every `aio commerce` plugin shares: the base command and the rest of the code behind the [CLI conventions](CONVENTIONS.md). The conventions say how commands behave; this file says how a plugin uses this package.
+What every `aio commerce` plugin shares: the base command and the rest of the code behind the [CLI conventions](../CONVENTIONS.md). The conventions say how commands behave; this file says how a plugin uses this package.
 
 It holds primitives any plugin can use. Domain logic, such as instance selection or an app's setup, stays in its plugin.
 

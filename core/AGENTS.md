@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Rules for code in core, the package `@adobe/aio-cli-lib-commerce`. How commands behave is in [CONVENTIONS.md](CONVENTIONS.md). How code in this repo is written, linted and tested is in the [repo's AGENTS.md](../AGENTS.md). This file adds only what is specific to core.
+Rules for code in core, the package `@adobe/aio-cli-lib-commerce`. How commands behave is in the repo's [CONVENTIONS.md](../CONVENTIONS.md). How code in this repo is written, linted and tested is in the [repo's AGENTS.md](../AGENTS.md). This file adds only what is specific to core.
 
 ## Entry points
 

@@ -2,7 +2,7 @@
 "@adobe/aio-cli-lib-commerce": major
 ---
 
-Add the core package that every `aio commerce` plugin builds on. It implements the CLI conventions and ships them in `CONVENTIONS.md`, which says how commands handle `--json`, exit codes and errors, prompts, `--follow`, `--dry-run`, instance selection, output and help.
+Add the core package that every `aio commerce` plugin builds on. It implements the rules of the CLI conventions that are the same for every plugin.
 
 `@adobe/aio-cli-lib-commerce` has `CommerceCommand`, the base command, `CommandError` and `commerceFlags`, the shared flags `--json`, `--follow` with `--timeout`, `--dry-run` and `-y, --yes`. It also has `readToken`, `createDiagnostics` and `createRequestHooks` for code that runs without a command, such as an oclif hook. `/output` has the output types, `formatList` and `formatCommand`. `/process` starts a detached process that outlives the command and waits for its owner to exit. `/project` reads and edits an app project's files: staged edits, YAML nodes, the dot-env file and `.aio`, and the package manager that installs packages and runs binaries. `/testing` helps a plugin's tests: it runs a command in the test's process with its output captured and fails the run when the command writes to the process's streams, and it gives aio a temporary config with a login.
 

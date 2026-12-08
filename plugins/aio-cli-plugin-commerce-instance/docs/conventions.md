@@ -1,6 +1,6 @@
 # How the instance plugin applies the conventions
 
-Every `aio commerce` plugin follows the [CLI conventions](../../../core/CONVENTIONS.md). This file holds only the rules of `@adobe/aio-cli-plugin-commerce-instance`, the `aio commerce instance` commands.
+Every `aio commerce` plugin follows the [CLI conventions](../../../CONVENTIONS.md). This file holds only the rules of `@adobe/aio-cli-plugin-commerce-instance`, the `aio commerce instance` commands.
 
 ## Selection
 

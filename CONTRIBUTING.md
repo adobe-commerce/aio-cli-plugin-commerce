@@ -6,7 +6,7 @@ The following are a set of guidelines to follow when contributing to this projec
 
 ## Commerce workflows
 
-Contributions can add or improve Commerce use cases across the `aio commerce` namespace. Instance management is one command family, not the boundary of this project. Follow the [shared CLI conventions](core/CONVENTIONS.md) when developing any command family.
+Contributions can add or improve Commerce use cases across the `aio commerce` namespace. Instance management is one command family, not the boundary of this project. Follow the [shared CLI conventions](CONVENTIONS.md) when developing any command family.
 
 ## Code Of Conduct
 

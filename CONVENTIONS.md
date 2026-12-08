@@ -4,7 +4,7 @@ The contract every `aio commerce` plugin and command follows, where a rule appli
 
 Plugins never run each other's commands. The only state they share is the instance selection in aio's config (section 6).
 
-When a rule changes, change it here, not in a copy. This package implements the rules that are the same for every plugin, and its code defines the shapes this file names, such as the `--json` error document. Its [README](README.md) says what it provides.
+When a rule changes, change it here, not in a copy. The core package, `@adobe/aio-cli-lib-commerce`, implements the rules that are the same for every plugin, and its code defines the shapes this file names, such as the `--json` error document. Its [README](core/README.md) says what it provides.
 
 ## 1. `--json`
 
@@ -90,7 +90,7 @@ Core defines the exit codes. Every plugin uses them with these meanings:
 - A next step's label is an order only when the step is required or fixes something, such as `Log in.`, and an optional step reads as an option, such as `To see the details, run`.
 - Prose wraps between words at the terminal width, or at a fixed width when the width is unknown. A URL, path, id, command or JSON block is never broken.
 - In a message, backticks mark a command. A command on its own line shows in the command color without its backticks; a command inside a sentence keeps its backticks. Ids, versions and URLs stay in the normal color. Text a service returned is cleaned of escape, control and bidi characters before it prints.
-- Colors come from core's tokens, which users can change in aio's theme file, as core's [README](README.md#colors) says. Color never carries meaning alone. There is no color off a terminal, with `NO_COLOR`, or with `AIO_DISABLE_THEME`; `FORCE_COLOR` forces it. Help stays plain text.
+- Colors come from core's tokens, which users can change in aio's theme file, as core's [README](core/README.md#colors) says. Color never carries meaning alone. There is no color off a terminal, with `NO_COLOR`, or with `AIO_DISABLE_THEME`; `FORCE_COLOR` forces it. Help stays plain text.
 - Diagnostics go through tslog, on stderr, only with `--verbose` or `DEBUG`. Secret values and bearer tokens are masked in every line.
 - With `--json`, nothing human prints: no prompts, no messages, no progress. stdout holds only the JSON document; diagnostics stay on stderr.
 

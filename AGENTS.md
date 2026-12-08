@@ -24,10 +24,10 @@ These packages are published to npm, each with its own version and changelog:
 
 Each command family is an oclif plugin in `plugins/`, next to the facade, or in `plugins/legacy/` for the code from before 1.0, with its own code, tests and dependencies. When aio installs the facade, npm takes each plugin and core from the registry. The workspace root is private and holds only the tooling: the workspace scripts, format, lint, knip and changesets. `scripts/` is a private package whose bins the plugins run when they are packed: prepack writes the plugin's oclif manifest and postpack removes it. `tooling/` is a private package with the lint plugins the root `vite.config.ts` loads, and `configs/` holds the shared configuration packages. Private packages use the scope `@aio-cli-plugin-commerce`.
 
-- `core/` holds the base command, the rest of the code behind `core/CONVENTIONS.md`, and primitives any plugin can use, such as reading and editing a project's files. Domain logic stays in its plugin. Its [README](core/README.md#use-it-in-a-plugin) says how a plugin uses it, and [core/AGENTS.md](core/AGENTS.md) holds the rules for code in core.
+- `core/` holds the base command, the rest of the code behind `CONVENTIONS.md`, and primitives any plugin can use, such as reading and editing a project's files. Domain logic stays in its plugin. Its [README](core/README.md#use-it-in-a-plugin) says how a plugin uses it, and [core/AGENTS.md](core/AGENTS.md) holds the rules for code in core.
 - A dependency that more than one package uses takes its range from the catalog in `pnpm-workspace.yaml` (`catalog:`), the legacy package included; any other keeps its range in the one package that uses it. A public package depends on another public package with `workspace:^`, which pnpm publishes as `^<version>`. Private packages are only devDependencies, with `workspace:*`.
 - Every `tsconfig.json` extends the shared base in `configs/typescript`. Format and lint run once over the whole repo from the root `vite.config.ts`; a package's own `vite.config.ts` holds only its build and tests.
-- `plugins/legacy/` holds code kept as it was, such as the extensibility commands from 0.9. The lint, format and test rules here don't apply to it. Don't extend a legacy package. New code goes into a new package directly in `plugins/` that follows `core/CONVENTIONS.md` and this repo's lint, format and test setup.
+- `plugins/legacy/` holds code kept as it was, such as the extensibility commands from 0.9. The lint, format and test rules here don't apply to it. Don't extend a legacy package. New code goes into a new package directly in `plugins/` that follows `CONVENTIONS.md` and this repo's lint, format and test setup.
 - A command is a folder under `source/commands/` whose `index.ts` is the command, next to the files only that command uses. `source/lib/` holds only code shared by more than one command.
 
 ## Changesets
@@ -36,7 +36,7 @@ A pull request that affects users needs a changeset that names each public packa
 
 ## Rules the linter won't catch
 
-- Read `core/CONVENTIONS.md` before you add or change a command, and follow it for flags, exit codes, errors, `--json`, prompts and output. If it doesn't cover a case, raise the gap instead of inventing a rule. A change to it changes what every `aio commerce` plugin must do.
+- Read `CONVENTIONS.md` before you add or change a command, and follow it for flags, exit codes, errors, `--json`, prompts and output. If it doesn't cover a case, raise the gap instead of inventing a rule. A change to it changes what every `aio commerce` plugin must do.
 - Packages may import from each other when they need to.
 - Every import inside a package, in source and tests, goes through a subpath import from its `package.json` `imports` (such as `#lib/*` or `#test/*`), never a relative path.
 - Exported symbols get JSDoc. Line comments are only for quirks of external systems (aio, oclif, IMS, CCM) and invariants the code can't show.
@@ -61,11 +61,11 @@ Every source file starts with the Adobe Apache 2.0 license header, after the she
 
 ## Boundaries
 
-- Ask before you add a dependency, change `core/CONVENTIONS.md`, change the lint rules, or touch release or CI config.
+- Ask before you add a dependency, change `CONVENTIONS.md`, change the lint rules, or touch release or CI config.
 - Never put tokens, IMS credentials or org ids in code, tests or fixtures.
 
 ## Writing
 
 Docs, README, help text and error messages use plain language, sentence case headings and no em dashes.
 
-Each rule lives in one file and other files link to it, never restate it: `core/CONVENTIONS.md` for how commands behave, this file for how the code is written and checked, `CONTRIBUTING.md` and `MAINTAINING.md` for pull requests and releases.
+Each rule lives in one file and other files link to it, never restate it: `CONVENTIONS.md` for how commands behave, this file for how the code is written and checked, `CONTRIBUTING.md` and `MAINTAINING.md` for pull requests and releases.
