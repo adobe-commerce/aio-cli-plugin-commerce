@@ -14,8 +14,8 @@ import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
-import { offers, toMetadataWords } from "#lib/commerce-cloud-manager/metadata";
-import { productWord, toWord } from "#lib/commerce-cloud-manager/words";
+import { metadataWords, offers } from "#lib/commerce-cloud-manager/metadata";
+import { productWord, wordOf } from "#lib/commerce-cloud-manager/words";
 import { InstanceCommand } from "#lib/instance/command";
 import { nextStep } from "#lib/instance/next";
 
@@ -41,12 +41,12 @@ export default class CreateOptions extends InstanceCommand<
       client.listTenants({ ownerId: getOrgId() }),
     ]);
 
-    const { regions, availableDataPacks } = toMetadataWords(metadata);
+    const { regions, availableDataPacks } = metadataWords(metadata);
 
     const credits = (listing.credits ?? []).map(
       ({ product, environment, used, total }) => ({
         product: productWord(product),
-        environment: toWord(environment),
+        environment: wordOf(environment),
         used,
         total,
       })

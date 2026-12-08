@@ -23,7 +23,7 @@ import config from "@adobe/aio-lib-core-config";
 import * as v from "valibot";
 
 import { getOrgId } from "#lib/auth/session";
-import { toWord } from "#lib/commerce-cloud-manager/words";
+import { wordOf } from "#lib/commerce-cloud-manager/words";
 import { parseInstanceUrl } from "#lib/instance/context/url";
 
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
@@ -66,8 +66,8 @@ const entryOf = (selected: Selected) => {
           baseUrl: selected.baseUrl,
           type: "saas",
           tenantId: selected.tenantId,
-          region: toWord(selected.tenant.region),
-          environment: toWord(selected.tenant.type),
+          region: wordOf(selected.tenant.region),
+          environment: wordOf(selected.tenant.type),
         };
 
   return entry;

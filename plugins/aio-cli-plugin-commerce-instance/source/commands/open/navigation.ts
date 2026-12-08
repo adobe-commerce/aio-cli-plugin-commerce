@@ -10,14 +10,14 @@
  * governing permissions and limitations under the License.
  */
 
-import { getExperienceHost, getStudioUrl } from "#lib/instance/context/url";
+import { experienceHost, getStudioUrl } from "#lib/instance/context/url";
 import { requireReady } from "#lib/instance/lifecycle/wait";
 
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
 
 /**
- * The URL `open` opens for a ready instance. It is the Experience Cloud URL of its Commerce Admin,
- * or the Optimizer Studio of an Adobe Commerce Optimizer or catalog instance.
+ * The URL `open` opens for a ready instance: the Experience Cloud URL of its Commerce Admin, or the
+ * Optimizer Studio of an Adobe Commerce Optimizer or catalog instance.
  *
  * @param tenant - The instance's Commerce Cloud Manager record.
  *
@@ -27,6 +27,6 @@ export const adminDestination = (tenant: Tenant) => {
   requireReady(tenant);
 
   return tenant.product === "COMMERCE_AS_A_CLOUD_SERVICE"
-    ? `https://${getExperienceHost()}/#/@${encodeURIComponent(tenant.ownerId)}/commerce/cloud-service/admin/${encodeURIComponent(tenant.code)}`
+    ? `https://${experienceHost()}/#/@${encodeURIComponent(tenant.ownerId)}/commerce/cloud-service/admin/${encodeURIComponent(tenant.code)}`
     : getStudioUrl(tenant);
 };

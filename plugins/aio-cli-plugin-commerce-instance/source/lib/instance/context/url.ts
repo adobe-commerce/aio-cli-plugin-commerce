@@ -125,20 +125,20 @@ export const parseInstanceUrl = (value: string) => {
 };
 
 /** The Experience Cloud host of the aio CLI's environment. */
-export const getExperienceHost = () =>
+export const experienceHost = () =>
   getCliEnv() === "stage"
     ? "experience-stage.adobe.com"
     : "experience.adobe.com";
 
 /**
- * The Optimizer Studio link of an Adobe Commerce Optimizer or catalog instance, as Commerce Cloud
- * Manager sends it once the instance is ready, else as it will send it.
+ * The Optimizer Studio link of an Adobe Commerce Optimizer or catalog instance: the one Commerce
+ * Cloud Manager sends once the instance is ready, else the one it will send.
  *
  * @param tenant - The instance's Commerce Cloud Manager record.
  */
 export const getStudioUrl = (tenant: Tenant) =>
   tenant.serviceURLs.commerceOptimizerStudio ??
-  `https://${getExperienceHost()}/#/@${encodeURIComponent(tenant.ownerId)}/in:${encodeURIComponent(tenant.code)}/commerce-optimizer-studio`;
+  `https://${experienceHost()}/#/@${encodeURIComponent(tenant.ownerId)}/in:${encodeURIComponent(tenant.code)}/commerce-optimizer-studio`;
 
 /**
  * The URLs of an instance: the ones Commerce Cloud Manager sends once the instance is ready, else

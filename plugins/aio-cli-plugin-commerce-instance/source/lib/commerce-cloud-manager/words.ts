@@ -26,17 +26,25 @@ const productWords = new Map<string, string>(Object.entries(PRODUCT_WORDS));
  *
  * @param value - The value as Commerce Cloud Manager names it.
  */
-export const toWord = (value: string) =>
+export const wordOf = (value: string) =>
   value.toLowerCase().replaceAll("_", "-");
 
 /**
+ * The Commerce Cloud Manager value of a word, the reverse of {@link wordOf}.
+ *
+ * @param word - The word as people type it, such as `sandbox`.
+ */
+export const valueOf = (word: string) =>
+  word.toUpperCase().replaceAll("-", "_");
+
+/**
  * The word for a product, such as `accs`. A product without its own word, such as `CATALOG_LITE`,
- * reads as {@link toWord} makes it.
+ * reads as {@link wordOf} makes it.
  *
  * @param product - The product as Commerce Cloud Manager names it.
  */
 export const productWord = (product: string) =>
-  productWords.get(product) ?? toWord(product);
+  productWords.get(product) ?? wordOf(product);
 
 /** The states Commerce Cloud Manager reports, in the words people type and read. */
 export const STATES = [
@@ -51,15 +59,15 @@ export const STATES = [
 
 /**
  * An instance as Commerce Cloud Manager returned it, with its state, product, environment, region
- * and cloud provider in the words people type and read. Its `type` is named `environment`.
+ * and cloud provider in the words people type and read.
  *
  * @param tenant - The instance's Commerce Cloud Manager record.
  */
-export const toTenantWords = ({ type, ...tenant }: Tenant) => ({
+export const tenantWords = (tenant: Tenant) => ({
   ...tenant,
-  state: toWord(tenant.state),
+  state: wordOf(tenant.state),
   product: productWord(tenant.product),
-  environment: toWord(type),
-  region: toWord(tenant.region),
-  cloudProvider: toWord(tenant.cloudProvider),
+  type: wordOf(tenant.type),
+  region: wordOf(tenant.region),
+  cloudProvider: wordOf(tenant.cloudProvider),
 });

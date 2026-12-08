@@ -57,7 +57,7 @@ const metadata = {
   ],
   availableDataPacks: [
     {
-      code: "ADOBE_STORE",
+      code: "SAMPLE",
       products: ["COMMERCE_AS_A_CLOUD_SERVICE"],
       environments: ["SANDBOX"],
     },

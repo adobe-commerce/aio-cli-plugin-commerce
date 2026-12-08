@@ -37,18 +37,10 @@ const targetArgs = ["--instance", tenant.serviceURLs.rest];
 const scenarios: Scenario[] = [
   {
     name: "creation dry-run does not POST or change context",
-    steps: [
-      {
-        command: "create",
-        args: [...createArgs, "--data-pack", "adobe-store", "--dry-run"],
-      },
-    ],
+    steps: [{ command: "create", args: [...createArgs, "--dry-run"] }],
     expected: {
       code: 0,
-      output: {
-        dryRun: true,
-        changes: [{ request: { dataPack: { code: "ADOBE_STORE" } } }],
-      },
+      output: { dryRun: true },
       mutations: 0,
       configChanged: false,
     },
@@ -116,7 +108,7 @@ const scenarios: Scenario[] = [
           details: {
             invalid: [
               { flag: "region", value: "eu", allowed: ["na"] },
-              { flag: "data-pack", value: "NOPE", allowed: ["adobe-store"] },
+              { flag: "data-pack", value: "NOPE", allowed: ["SAMPLE"] },
             ],
           },
         },

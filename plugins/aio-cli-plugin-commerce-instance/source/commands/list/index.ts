@@ -18,7 +18,7 @@ import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/ap
 import {
   PRODUCT_WORDS,
   STATES,
-  toTenantWords,
+  tenantWords,
 } from "#lib/commerce-cloud-manager/words";
 import { InstanceCommand } from "#lib/instance/command";
 import { readAliases } from "#lib/instance/context/aliases";
@@ -98,7 +98,7 @@ export default class List extends InstanceCommand<typeof List> {
         const { baseUrl } = instanceUrls(tenant);
 
         return {
-          ...toTenantWords(tenant),
+          ...tenantWords(tenant),
           baseUrl,
           aliases: aliases.flatMap(([name, aliased]) =>
             aliased === baseUrl ? [name] : []
