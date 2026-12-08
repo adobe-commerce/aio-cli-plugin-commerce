@@ -27,6 +27,7 @@ import { InstanceCommand } from "#lib/instance/command";
 import { readAliases } from "#lib/instance/context/aliases";
 import { readSavedInstance } from "#lib/instance/context/store";
 import { instanceUrls } from "#lib/instance/context/url";
+import { adminDestination } from "#lib/instance/navigation";
 import { linkUrl } from "#lib/instance/rows";
 
 import type { Cell } from "@adobe/aio-cli-lib-commerce/output";
@@ -112,7 +113,7 @@ export default class List extends InstanceCommand<typeof List> {
       )
       .toSorted((a, b) => a.name.localeCompare(b.name))
       .map((tenant) => {
-        const { baseUrl, adminUrl, experienceUrl } = instanceUrls(tenant);
+        const { baseUrl, experienceUrl } = instanceUrls(tenant);
 
         return {
           instance: {
@@ -124,8 +125,7 @@ export default class List extends InstanceCommand<typeof List> {
             ),
             selected: saved?.orgId === orgId && saved.baseUrl === baseUrl,
           },
-          // The UI `open` opens, the Experience Cloud Admin or the Optimizer Studio.
-          ui: tenant.state === "READY" ? (experienceUrl ?? adminUrl) : null,
+          ui: tenant.state === "READY" ? adminDestination(tenant) : null,
         };
       });
 

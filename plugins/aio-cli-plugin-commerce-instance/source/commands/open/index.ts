@@ -12,9 +12,9 @@
 
 import open from "open";
 
-import { adminDestination } from "#commands/open/navigation";
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import { resolveTenant } from "#lib/instance/context/resolve";
+import { adminDestination } from "#lib/instance/navigation";
 
 /** Open the Admin of an instance in the browser, and print its URL. */
 export default class Open extends InstanceCommand<typeof Open> {
