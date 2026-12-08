@@ -151,7 +151,9 @@ export const createDiagnostics = (options: {
     },
   });
 
-  if (!(options.verbose === true || (process.env.DEBUG ?? "") !== "")) {
+  const enabled = options.verbose === true || (process.env.DEBUG ?? "") !== "";
+
+  if (!enabled) {
     return logger.setMinLevel(SILENT);
   }
 

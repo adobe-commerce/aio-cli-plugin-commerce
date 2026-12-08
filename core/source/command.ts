@@ -481,7 +481,7 @@ export abstract class CommerceCommand<
       throw silentExit(this.#exitAfterResult);
     }
 
-    // aio-cli's `bin/run` passes the result to oclif's `flush` as its timeout, until https://github.com/adobe/aio-cli/pull/859 is released.
+    // aio-cli's `bin/run` passes the result to oclif's `flush` as its timeout, which https://github.com/adobe/aio-cli/pull/859 fixes.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion, anti-slop/require-safety-comment-for-type-assertion -- No R exists to return, and aio's launcher and oclif only pass the value on or drop it.
     return undefined as R;
   }
