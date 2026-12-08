@@ -10,12 +10,16 @@
  * governing permissions and limitations under the License.
  */
 
+import { createCommandRunner } from "@adobe/aio-cli-lib-commerce/testing";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { Careless } from "#test/fixtures/commands/careless";
 import { Create } from "#test/fixtures/commands/create";
 import { Remove } from "#test/fixtures/commands/remove";
-import { runCommand } from "#test/utils/run-command";
+
+const runCommand = createCommandRunner({
+  root: new URL("../..", import.meta.url),
+});
 
 const ENTER = "\r";
 const CTRL_C = "\u0003";
@@ -40,7 +44,7 @@ describe("prompts", () => {
 
         expect(run.exitCode).toBe(2);
 
-        expect(JSON.parse(run.stdout)).toMatchObject({
+        expect(run.json).toMatchObject({
           error: {
             code: "confirmation-required",
             next: [
@@ -62,7 +66,7 @@ describe("prompts", () => {
         keys: `y${ENTER}`,
       });
 
-      expect(JSON.parse(run.stdout)).toMatchObject({
+      expect(run.json).toMatchObject({
         error: { code: "confirmation-required" },
       });
     });
@@ -70,7 +74,7 @@ describe("prompts", () => {
     it("goes ahead with --yes and asks nothing", async () => {
       const run = await runCommand(Remove, ["--yes", "--json"]);
 
-      expect(JSON.parse(run.stdout)).toStrictEqual({ removed: true });
+      expect(run.json).toStrictEqual({ removed: true });
     });
 
     it("goes ahead when the person answers yes", async () => {
@@ -112,7 +116,7 @@ describe("prompts", () => {
     it("refuses a command that confirms without declaring --yes", async () => {
       const run = await runCommand(Careless, ["--json"]);
 
-      expect(JSON.parse(run.stdout)).toMatchObject({
+      expect(run.json).toMatchObject({
         error: { code: "unexpected-error" },
       });
     });
@@ -122,7 +126,7 @@ describe("prompts", () => {
     it("previews without asking, with the command's own fields", async () => {
       const run = await runCommand(Remove, ["--dry-run", "--json"]);
 
-      expect(JSON.parse(run.stdout)).toMatchObject({
+      expect(run.json).toMatchObject({
         dryRun: true,
         target: { instance: { id: "t-1" } },
         changes: [{ action: "delete", id: "t-1", irreversible: true }],
@@ -153,7 +157,7 @@ describe("prompts", () => {
 
       expect(run.exitCode).toBe(2);
 
-      expect(JSON.parse(run.stdout)).toMatchObject({
+      expect(run.json).toMatchObject({
         error: {
           code: "missing-input",
           details: { missing: ["target", "name", "region"] },
@@ -185,7 +189,7 @@ describe("prompts", () => {
 
       expect(run.exitCode).toBe(2);
 
-      expect(JSON.parse(run.stdout)).toMatchObject({
+      expect(run.json).toMatchObject({
         error: {
           code: "invalid-input",
           next: [{ argv: ["aio", "regions"] }],

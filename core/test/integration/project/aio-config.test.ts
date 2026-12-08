@@ -18,43 +18,31 @@ import {
   readAioConfig,
   writeAioConfig,
 } from "@adobe/aio-cli-lib-commerce/project";
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vite-plus/test";
+import { createTempAioConfig } from "@adobe/aio-cli-lib-commerce/testing";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { makeProject } from "#test/utils/project";
 
 /** The global config the tests give aio. */
-const GLOBAL = ["app:", "  name: from-global", "  owner: from-global", ""].join(
-  "\n"
-);
+const GLOBAL = { app: { name: "from-global", owner: "from-global" } };
 
 describe("aio config of a project", () => {
   let globalFile: string;
 
   beforeEach(async () => {
-    for (const name of Object.keys(process.env).filter((key) =>
-      key.startsWith("AIO_")
-    )) {
-      vi.stubEnv(name, undefined);
-    }
+    const aio = await createTempAioConfig({
+      login: false,
+      org: false,
+      config: GLOBAL,
+    });
 
-    const home = await makeProject({ "aio-config.yaml": GLOBAL });
+    globalFile = aio.file;
 
-    globalFile = path.join(home, "aio-config.yaml");
+    return async () => {
+      vi.unstubAllEnvs();
 
-    vi.stubEnv("AIO_CONFIG_FILE", globalFile);
-
-    vi.stubEnv("XDG_CONFIG_HOME", home);
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
+      await aio.cleanup();
+    };
   });
 
   it("reads the project's .aio first, then the global config, never the AIO_ variables", async () => {
@@ -96,7 +84,9 @@ describe("aio config of a project", () => {
         value: "written",
       });
 
-      await expect(readFile(globalFile, "utf-8")).resolves.toBe(GLOBAL);
+      expect(JSON.parse(await readFile(globalFile, "utf-8"))).toStrictEqual(
+        GLOBAL
+      );
     }
   );
 
@@ -131,7 +121,9 @@ describe("aio config of a project", () => {
       ["app:", "  owner: from-project", ""].join("\n")
     );
 
-    await expect(readFile(globalFile, "utf-8")).resolves.toBe(GLOBAL);
+    expect(JSON.parse(await readFile(globalFile, "utf-8"))).toStrictEqual(
+      GLOBAL
+    );
   });
 
   it("keeps the other values of the project's .aio", async () => {

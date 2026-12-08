@@ -10,6 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
+import { createCommandRunner } from "@adobe/aio-cli-lib-commerce/testing";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { CallService } from "#test/fixtures/commands/call-service";
@@ -17,7 +18,10 @@ import { Crash } from "#test/fixtures/commands/crash";
 import { Fail } from "#test/fixtures/commands/fail";
 import { Greet } from "#test/fixtures/commands/greet";
 import { Stop } from "#test/fixtures/commands/stop";
-import { runCommand } from "#test/utils/run-command";
+
+const runCommand = createCommandRunner({
+  root: new URL("../..", import.meta.url),
+});
 
 describe("the base command", () => {
   afterEach(() => {
@@ -37,7 +41,7 @@ describe("the base command", () => {
       stdoutTerminal: true,
     });
 
-    expect(JSON.parse(run.stdout)).toStrictEqual({
+    expect(run.json).toStrictEqual({
       greeting: "ada",
       timeoutMs: null,
     });
@@ -53,7 +57,7 @@ describe("the base command", () => {
       "--json",
     ]);
 
-    expect(JSON.parse(run.stdout)).toMatchObject({ timeoutMs: 90_000 });
+    expect(run.json).toMatchObject({ timeoutMs: 90_000 });
   });
 
   it.each([
@@ -69,7 +73,7 @@ describe("the base command", () => {
 
       expect(run.exitCode).toBe(2);
 
-      expect(JSON.parse(run.stdout)).toMatchObject({
+      expect(run.json).toMatchObject({
         error: {
           code: "invalid-usage",
           next: [{ argv: ["aio", "greet", "--help"] }],
@@ -87,7 +91,7 @@ describe("the base command", () => {
       stderr: "",
     });
 
-    expect(JSON.parse(run.stdout)).toStrictEqual({
+    expect(run.json).toStrictEqual({
       error: {
         code: "thing-missing",
         message: "No thing t-1.",
@@ -130,7 +134,7 @@ describe("the base command", () => {
 
     expect(json.exitCode).toBe(1);
 
-    expect(JSON.parse(json.stdout)).toMatchObject({
+    expect(json.json).toMatchObject({
       error: { code: "unexpected-error", details: { node: process.version } },
     });
 
@@ -144,7 +148,7 @@ describe("the base command", () => {
 
     expect(run.exitCode).toBe(1);
 
-    expect(JSON.parse(run.stdout)).toMatchObject({
+    expect(run.json).toMatchObject({
       error: {
         code: "service-unavailable",
         retryable: true,
@@ -157,7 +161,7 @@ describe("the base command", () => {
   it("reports a command error that a service error wraps, not the service error", async () => {
     const run = await runCommand(CallService, ["--logged-out", "--json"]);
 
-    expect(JSON.parse(run.stdout)).toMatchObject({
+    expect(run.json).toMatchObject({
       error: { code: "not-logged-in" },
     });
   });

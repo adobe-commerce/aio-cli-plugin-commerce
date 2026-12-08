@@ -11,10 +11,14 @@
  */
 
 import { formatCommand, formatList } from "@adobe/aio-cli-lib-commerce/output";
+import { createCommandRunner } from "@adobe/aio-cli-lib-commerce/testing";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { Report } from "#test/fixtures/commands/report";
-import { runCommand } from "#test/utils/run-command";
+
+const runCommand = createCommandRunner({
+  root: new URL("../..", import.meta.url),
+});
 
 const CYAN = "\u001B[36m";
 const MAGENTA = "\u001B[35m";
@@ -142,7 +146,7 @@ describe("the output", () => {
 
     expect(run.exitCode).toBe(1);
 
-    expect(JSON.parse(run.stdout)).toStrictEqual({ failed: 3 });
+    expect(run.json).toStrictEqual({ failed: 3 });
   });
 
   it("prints a receipt's rows on a terminal and only the id elsewhere", async () => {
@@ -168,7 +172,7 @@ describe("the output", () => {
 
     expect(json.stderr).toBe("");
 
-    expect(JSON.parse(json.stdout)).toStrictEqual({ view: "log" });
+    expect(json.json).toStrictEqual({ view: "log" });
   });
 
   it("prints a next step after a blank line, with no guide line above it", async () => {

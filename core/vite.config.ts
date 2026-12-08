@@ -20,6 +20,7 @@ export default defineConfig({
       "./source/output/index.ts",
       "./source/process/index.ts",
       "./source/project/index.ts",
+      "./source/testing/index.ts",
     ],
     failOnWarn: "ci-only",
     format: "esm",

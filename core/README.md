@@ -6,7 +6,7 @@ It holds primitives any plugin can use. Domain logic, such as instance selection
 
 ## Entry points
 
-The package exports four entry points, listed in its `package.json`. Each entry file names what it exports, and each export's JSDoc says what it does.
+The package exports five entry points, listed in its `package.json`. Each entry file names what it exports, and each export's JSDoc says what it does.
 
 | Import | What it is for |
 | --- | --- |
@@ -14,6 +14,7 @@ The package exports four entry points, listed in its `package.json`. Each entry 
 | `@adobe/aio-cli-lib-commerce/output` | The types of the command's output and of a check, and the formatters a plugin needs for text it builds itself, such as a list inside a message or a command line. |
 | `@adobe/aio-cli-lib-commerce/process` | A detached process that outlives the command, such as a watcher. |
 | `@adobe/aio-cli-lib-commerce/project` | Reading and editing an app project's files: staged edits, YAML, the package manager and installed packages, the dot-env file and aio's config by source. |
+| `@adobe/aio-cli-lib-commerce/testing` | Helpers for a plugin's tests: running a command in the test's process with its output captured, failing the run when it writes anywhere else, and a temporary aio config with a login. It imports no test runner, so it works with any. |
 
 A command gets the rest from the base class: its output, which writes results to stdout and messages, next steps and progress to stderr; its input, which prompts for missing values or fails with every missing and invalid one at once; the shared steps of the conventions, such as a confirmation, a `--dry-run` preview and following an operation; the token read; and the diagnostics. A plugin maps its service's errors to the command error in one place, with whether a request may succeed later and the service's own code, and a follow reports a retried error through that mapping too.
 

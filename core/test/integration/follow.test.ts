@@ -12,6 +12,7 @@
 
 import { setImmediate } from "node:timers/promises";
 
+import { createCommandRunner } from "@adobe/aio-cli-lib-commerce/testing";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import {
@@ -28,7 +29,10 @@ import {
 import { Hook } from "#test/fixtures/commands/hook";
 import { Watch } from "#test/fixtures/commands/watch";
 import { OPERATION_URL } from "#test/fixtures/operation";
-import { runCommand } from "#test/utils/run-command";
+
+const runCommand = createCommandRunner({
+  root: new URL("../..", import.meta.url),
+});
 
 /**
  * Moves the fake clock a second at a time while the run waits on a timer, until it ends, and runs
@@ -130,7 +134,7 @@ describe("following an operation", () => {
 
     expect(run).toMatchObject({ exitCode: 0, stderr: "" });
 
-    expect(JSON.parse(run.stdout)).toStrictEqual({
+    expect(run.json).toStrictEqual({
       state: "done",
       timedOut: false,
     });
@@ -163,7 +167,7 @@ describe("following an operation", () => {
 
     expect(run.exitCode).toBe(1);
 
-    expect(JSON.parse(run.stdout)).toMatchObject({
+    expect(run.json).toMatchObject({
       error: { code: "service-unavailable", retryable: true },
     });
 
@@ -209,7 +213,7 @@ describe("following an operation", () => {
 
     expect(json).toMatchObject({ exitCode: 4, stderr: "" });
 
-    expect(JSON.parse(json.stdout)).toStrictEqual({
+    expect(json.json).toStrictEqual({
       state: "running",
       timedOut: true,
     });
@@ -253,7 +257,7 @@ describe("following an operation", () => {
 
     expect(run.exitCode).toBe(0);
 
-    expect(JSON.parse(run.stdout)).toMatchObject({ timedOut: true });
+    expect(run.json).toMatchObject({ timedOut: true });
   });
 
   it("reports a failed operation as the command's error", async () => {
@@ -263,7 +267,7 @@ describe("following an operation", () => {
 
     expect(run.exitCode).toBe(1);
 
-    expect(JSON.parse(run.stdout)).toMatchObject({
+    expect(run.json).toMatchObject({
       error: { code: "operation-failed" },
     });
   });

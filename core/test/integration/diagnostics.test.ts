@@ -14,6 +14,7 @@ import { Writable } from "node:stream";
 import { fileURLToPath } from "node:url";
 
 import { createDiagnostics } from "@adobe/aio-cli-lib-commerce";
+import { createCommandRunner } from "@adobe/aio-cli-lib-commerce/testing";
 import { Config } from "@oclif/core";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
@@ -28,7 +29,10 @@ import {
 } from "vite-plus/test";
 
 import { ReadStatus } from "#test/fixtures/commands/read-status";
-import { runCommand } from "#test/utils/run-command";
+
+const runCommand = createCommandRunner({
+  root: new URL("../..", import.meta.url),
+});
 
 const DIM = "\u001B[2m";
 const NORMAL = "\u001B[22m";
