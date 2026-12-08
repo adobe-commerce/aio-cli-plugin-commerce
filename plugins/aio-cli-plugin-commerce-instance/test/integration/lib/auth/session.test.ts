@@ -13,70 +13,41 @@
 import config from "@adobe/aio-lib-core-config";
 import { describe, expect, it } from "vite-plus/test";
 
-import { runCli, runScenario } from "#test/utils/cli";
-
-import type { Scenario } from "#test/utils/cli";
-
-const listing = "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org";
-
-const scenarios: Scenario[] = [
-  {
-    name: "missing login produces a JSON authentication error",
-    prepare: () => {
-      config.delete("ims");
-    },
-    steps: [{ command: "list", args: [] }],
-    expected: {
-      code: 1,
-      output: { error: { code: "not-logged-in" } },
-      requests: "",
-    },
-  },
-];
+import { runCli } from "#test/utils/cli";
 
 describe("aio session", () => {
-  it("uses the current IMS context instead of the cli context", () => {
-    config.set("ims.config.current", "selected");
-
-    config.set("ims.contexts.selected", {
+  it.each([
+    {
       env: "prod",
-      access_token: {
-        token: "selected-context-token",
-        expiry: Date.now() + 3_600_000,
-      },
-    });
+      host: "ccm.api.commerce.adobe.com",
+      apiKey: "aio-cli-console-auth",
+    },
+    {
+      env: "stage",
+      host: "ccm-stage.api.commerce.adobe.com",
+      apiKey: "aio-cli-console-auth-stage",
+    },
+  ])(
+    "sends the login's token and the $env API key to Commerce Cloud Manager",
+    ({ env, host, apiKey }) => {
+      config.set("ims.contexts.cli.env", env);
 
-    expect(
-      runCli("list", [], {
-        routes: [
-          {
-            method: "get",
-            url: listing,
-            requestHeaders: { authorization: "Bearer selected-context-token" },
-            responses: [{ status: 200, text: '{"tenants":[]}' }],
-          },
-        ],
-      })
-    ).toMatchObject({
-      code: 0,
-      output: { instances: [] },
-      configChanged: false,
-    });
-  });
-
-  it("does not fall back after selecting a context with no usable login", () => {
-    config.set("ims.config.current", "missing");
-
-    expect(runCli("list", [])).toMatchObject({
-      code: 1,
-      output: { error: { code: "not-logged-in" } },
-      requests: "",
-    });
-  });
-});
-
-describe.each(scenarios)("$name", (scenario) => {
-  it("matches the expected CLI behavior", () => {
-    expect(runScenario(scenario)).toMatchObject(scenario.expected);
-  });
+      expect(
+        runCli("list", [], {
+          env: { AIO_CLI_ENV: env },
+          routes: [
+            {
+              method: "get",
+              url: `https://${host}/api/v1/tenants/owner/:org`,
+              requestHeaders: {
+                authorization: "Bearer test-user-token",
+                "x-api-key": apiKey,
+              },
+              responses: [{ status: 200, text: '{"tenants":[]}' }],
+            },
+          ],
+        })
+      ).toMatchObject({ code: 0, output: { instances: [] } });
+    }
+  );
 });

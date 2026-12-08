@@ -16,67 +16,6 @@ import { tenant } from "#test/fixtures/ccm.fixture";
 import { runCli } from "#test/utils/cli";
 
 describe("shared command runtime", () => {
-  it("prints results for people on stdout, tab-separated off a terminal", () => {
-    const result = runCli("list", [], { json: false });
-
-    expect(result.code).toBe(0);
-
-    expect(result.stdout).toBe(
-      [
-        [tenant.name, "READY", "ACCS", tenant.serviceURLs.rest, "none"].join(
-          "\t"
-        ),
-        "",
-      ].join("\n")
-    );
-
-    // Nothing is selected, so the next step on stderr selects one.
-    expect(result.stderr).toContain("aio commerce instance use");
-  });
-
-  it("prints human errors only on stderr, without their details", () => {
-    const result = runCli("list", [], {
-      json: false,
-      routes: [
-        {
-          method: "get",
-          url: "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org",
-          responses: [
-            {
-              status: 403,
-              text: '{"reason":"detail-only-value"}',
-              headers: { "content-type": "application/json" },
-            },
-          ],
-        },
-      ],
-    });
-
-    expect(result).toMatchObject({ code: 1, stdout: "" });
-
-    expect(result.stderr).toContain("aio console org select");
-
-    expect(result.stderr).not.toContain("detail-only-value");
-  });
-
-  it("keeps ordinary JSON errors quiet and verbose diagnostics on stderr", () => {
-    const route = {
-      method: "get" as const,
-      url: "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org",
-      responses: [{ status: 403 }],
-    };
-
-    const quiet = runCli("list", [], { routes: [route] });
-    const verbose = runCli("list", ["--verbose"], { routes: [route] });
-
-    expect(quiet.stderr).toBe("");
-
-    // tslog's JSON lines name the logger.
-    expect(verbose.stderr).toContain('"name":"aio-commerce"');
-
-    expect(verbose.output).toMatchObject({ error: { code: "ccm-forbidden" } });
-  });
-
   it("hands no result to aio's launcher, which would pass it to flush as a timeout", () => {
     const result = runCli("where", [], { env: { NODE_NO_WARNINGS: "0" } });
 

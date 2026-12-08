@@ -19,6 +19,27 @@ const listing = "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org";
 
 const target = [tenant.serviceURLs.rest];
 
+const refuseCreation = (contentType: string) =>
+  runCli(
+    "create",
+    ["--name", "new", "--environment", "sandbox", "--region", "na"],
+    {
+      routes: [
+        {
+          method: "post",
+          url: listing,
+          responses: [
+            {
+              status: 400,
+              text: "No available AWS cell found in region NA",
+              headers: { "content-type": contentType },
+            },
+          ],
+        },
+      ],
+    }
+  );
+
 describe("Commerce Cloud Manager errors", () => {
   it.each([
     { status: 401, code: "ccm-unauthorized", exit: 1 },
@@ -36,42 +57,30 @@ describe("Commerce Cloud Manager errors", () => {
     }
   );
 
-  it.each([
-    { type: "text/plain", kept: true },
-    { type: "text/html", kept: false },
-  ])(
-    "takes the message of a $type error body by its content type",
-    ({ type, kept }) => {
-      const result = runCli(
-        "create",
-        ["--name", "new", "--environment", "sandbox", "--region", "na"],
-        {
-          routes: [
-            {
-              method: "post",
-              url: listing,
-              responses: [
-                {
-                  status: 400,
-                  text: "No available AWS cell found in region NA",
-                  headers: { "content-type": type },
-                },
-              ],
-            },
-          ],
-        }
-      );
+  it("keeps the message of a text/plain error body", () => {
+    expect(refuseCreation("text/plain")).toMatchObject({
+      code: 1,
+      output: {
+        error: {
+          code: "ccm-rejected",
+          details: {
+            service: { message: "No available AWS cell found in region NA" },
+          },
+        },
+      },
+    });
+  });
 
-      expect(result).toMatchObject({
-        code: 1,
-        output: { error: { code: "ccm-rejected" } },
-      });
+  it("drops an error body of another content type", () => {
+    const result = refuseCreation("text/html");
 
-      expect(
-        result.stdout.includes("No available AWS cell found in region NA")
-      ).toBe(kept);
-    }
-  );
+    expect(result).toMatchObject({
+      code: 1,
+      output: { error: { code: "ccm-rejected" } },
+    });
+
+    expect(result.stdout).not.toContain("No available AWS cell");
+  });
 
   it("preserves deletion denial without retrying or its body", () => {
     const result = runCli("delete", [...target, "-y"], {
