@@ -15,7 +15,7 @@ import { Flags } from "@oclif/core";
 
 import { CHECKS, runDoctor } from "#commands/doctor/checks";
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
-import { resolveInstance } from "#lib/instance/context/resolve";
+import { resolveInstance, SOURCES } from "#lib/instance/context/resolve";
 import { requireReady } from "#lib/instance/lifecycle/wait";
 import { linkUrl } from "#lib/instance/rows";
 
@@ -52,7 +52,6 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
     const target = await resolveInstance(this.args.instance, {
       session: this.session,
       input,
-      output,
       diagnostics: this.diagnostics,
     });
 
@@ -60,10 +59,13 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
       requireReady(target.tenant);
     }
 
+    const instance =
+      target.source === "local" || target.source === "global"
+        ? `${target.tenant?.name ?? target.baseUrl} (${SOURCES[target.source]})`
+        : target.tenant?.name;
+
     output.context([
-      ...(target.tenant === undefined
-        ? []
-        : [["Instance", target.tenant.name] as const]),
+      ...(instance === undefined ? [] : [["Instance", instance] as const]),
       ["Base URL", linkUrl(target.baseUrl)],
     ]);
 

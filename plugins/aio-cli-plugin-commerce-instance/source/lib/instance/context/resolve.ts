@@ -211,37 +211,53 @@ export const askInstance = async (
 };
 
 /**
- * The instance a command acts on: the one `selector` names, else the saved one, which it names on
- * stderr, else the one the user picks on a terminal.
+ * The instance a command acts on: the one `selector` names, else the saved one, else the one the
+ * user picks on a terminal. It prints nothing, so the command names the instance itself.
  *
  * @param selector - What the user passed as `<instance>`, if anything.
- * @param resolver - The command's session, input, output and diagnostics.
+ * @param resolver - The command's session, input and diagnostics.
+ *
+ * @returns The instance, with its Commerce Cloud Manager record for SaaS and the key in
+ * {@link SOURCES} of where it came from.
  *
  * @throws {CommandError} `org-mismatch` if the saved instance belongs to another organization.
  */
 export const resolveInstance = async (
   selector: string | undefined,
-  resolver: Resolver
+  resolver: Pick<Resolver, "session" | "input" | "diagnostics">
 ) => {
   if (selector !== undefined) {
-    return await findInstance(
-      readSelector(selector, resolver.diagnostics),
-      resolver
-    );
+    return {
+      ...(await findInstance(
+        readSelector(selector, resolver.diagnostics),
+        resolver
+      )),
+      source: "selector" as const,
+    };
   }
 
-  const saved = readSaved(resolver);
+  const saved = getInstance(process.cwd());
 
-  return saved === null
-    ? await askInstance(resolver)
-    : await withTenant(
-        createCommerceCloudManagerClient({
-          auth: resolver.session,
-          diagnostics: resolver.diagnostics,
-        }),
-        saved,
-        resolver.diagnostics
-      );
+  if (saved === null) {
+    return { ...(await askInstance(resolver)), source: "prompt" as const };
+  }
+
+  resolver.diagnostics.debug("Resolved the instance", {
+    baseUrl: saved.baseUrl,
+    source: saved.source,
+  });
+
+  return {
+    ...(await withTenant(
+      createCommerceCloudManagerClient({
+        auth: resolver.session,
+        diagnostics: resolver.diagnostics,
+      }),
+      saved,
+      resolver.diagnostics
+    )),
+    source: saved.source,
+  };
 };
 
 /**

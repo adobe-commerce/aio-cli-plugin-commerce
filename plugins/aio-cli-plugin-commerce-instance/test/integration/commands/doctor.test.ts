@@ -10,6 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
+import { stripVTControlCharacters } from "node:util";
+
 import { describe, expect, it } from "vite-plus/test";
 
 import { tenant } from "#test/fixtures/ccm.fixture";
@@ -106,6 +108,39 @@ describe("doctor command", () => {
       code: 0,
       output: { checks: [{ name: "graphql", status: "passed" }] },
     });
+  });
+
+  it("names the saved instance in one block on stderr", () => {
+    const result = runScenario({
+      steps: [
+        { command: "use", args: saas },
+        {
+          command: "doctor",
+          args: ["--checks", "graphql"],
+          json: false,
+          routes: [
+            {
+              method: "post",
+              url: tenant.serviceURLs.graphQL,
+              responses: [
+                {
+                  status: 200,
+                  text: '{"data":{"storeConfig":{"store_code":"default"}}}',
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    const instanceRows = stripVTControlCharacters(result.stderr)
+      .split("\n")
+      .filter((line) => line.startsWith("Instance"));
+
+    expect(result.code).toBe(0);
+
+    expect(instanceRows).toStrictEqual([expect.stringContaining(tenant.name)]);
   });
 
   it("distinguishes real GraphQL failures from unsupported Optimizer capabilities", () => {
