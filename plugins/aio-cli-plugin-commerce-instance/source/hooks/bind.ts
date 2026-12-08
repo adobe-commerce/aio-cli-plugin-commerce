@@ -11,6 +11,7 @@
  */
 
 import { createHookSession } from "#lib/auth/session";
+import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
 import { findInstance } from "#lib/instance/context/resolve";
 import { bindInstance, unbindInstance } from "#lib/instance/context/store";
 
@@ -56,8 +57,11 @@ export default async function bind({
     return null;
   }
 
+  const { session, diagnostics } = createHookSession(config);
+  const ccm = createCommerceCloudManagerClient({ auth: session, diagnostics });
+
   return await bindInstance(
     root,
-    await findInstance(baseUrl, createHookSession(config))
+    await findInstance(baseUrl, { ccm, diagnostics })
   );
 }

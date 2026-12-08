@@ -14,17 +14,16 @@ import { CommandError } from "@adobe/aio-cli-lib-commerce";
 
 import { listingSchema, metadataSchema, tenantSchema } from "#lib/ccm/schema";
 
-import type { Options } from "ky";
-import type { CommerceCloudManagerHttpClient } from "#lib/ccm/http-client";
+import type { KyInstance, Options } from "ky";
 import type { CreateInput } from "#lib/ccm/types";
 
 /** Lists the tenants owned by an organization, including pending ones without URLs. */
 export const listTenants = async (
-  httpClient: CommerceCloudManagerHttpClient,
+  http: KyInstance,
   params: { ownerId: string },
   options?: Options
 ) => {
-  const result = await httpClient
+  const result = await http
     .get(`tenants/owner/${encodeURIComponent(params.ownerId)}`, options)
     .json(listingSchema);
 
@@ -42,11 +41,11 @@ export const listTenants = async (
 
 /** Reads one owner-scoped tenant and verifies its identity. */
 export const getTenant = async (
-  httpClient: CommerceCloudManagerHttpClient,
+  http: KyInstance,
   params: { ownerId: string; tenantId: string },
   options?: Options
 ) => {
-  const result = await httpClient
+  const result = await http
     .get(
       `tenants/${encodeURIComponent(params.tenantId)}/owner/${encodeURIComponent(params.ownerId)}`,
       options
@@ -69,18 +68,16 @@ export const getTenant = async (
 };
 
 /** Reads the region, product, environment and data-pack compatibility metadata. */
-export const getMetadata = async (
-  httpClient: CommerceCloudManagerHttpClient,
-  options?: Options
-) => await httpClient.get("metadata", options).json(metadataSchema);
+export const getMetadata = async (http: KyInstance, options?: Options) =>
+  await http.get("metadata", options).json(metadataSchema);
 
 /** Submits one standalone tenant creation for an organization. */
 export const createTenant = async (
-  httpClient: CommerceCloudManagerHttpClient,
+  http: KyInstance,
   params: { ownerId: string; input: CreateInput },
   options?: Options
 ) => {
-  const result = await httpClient
+  const result = await http
     .post(`tenants/owner/${encodeURIComponent(params.ownerId)}`, {
       ...options,
       json: params.input,
@@ -101,12 +98,9 @@ export const createTenant = async (
 
 /** Submits the deletion of one tenant; acceptance does not mean completion. */
 export const deleteTenant = async (
-  httpClient: CommerceCloudManagerHttpClient,
+  http: KyInstance,
   params: { tenantId: string },
   options?: Options
 ) => {
-  await httpClient.delete(
-    `tenants/${encodeURIComponent(params.tenantId)}`,
-    options
-  );
+  await http.delete(`tenants/${encodeURIComponent(params.tenantId)}`, options);
 };

@@ -58,17 +58,17 @@ export default class Use extends InstanceCommand<typeof Use> {
     const target =
       args.instance === undefined
         ? await askInstance({
-            session: this.session,
+            ccm: this.ccm,
             input,
             diagnostics: this.diagnostics,
           })
         : await findInstance(
             await selectorUrl(args.instance, {
-              session: this.session,
+              ccm: this.ccm,
               diagnostics: this.diagnostics,
               command: this.input.command,
             }),
-            { session: this.session, diagnostics: this.diagnostics }
+            { ccm: this.ccm, diagnostics: this.diagnostics }
           );
 
     if (flags["dry-run"]) {

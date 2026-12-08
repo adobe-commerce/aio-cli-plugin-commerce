@@ -84,7 +84,7 @@ export default class Alias extends InstanceCommand<typeof Alias> {
 
     const { baseUrl } = parseInstanceUrl(
       await selectorUrl(args.instance, {
-        session: this.session,
+        ccm: this.ccm,
         diagnostics: this.diagnostics,
         command: this.input.command,
       })

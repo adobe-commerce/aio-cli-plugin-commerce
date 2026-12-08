@@ -32,7 +32,7 @@ export default class Open extends InstanceCommand<typeof Open> {
     const { input, output } = this;
 
     const { tenant } = await resolveTenant(this.args.instance, {
-      session: this.session,
+      ccm: this.ccm,
       input,
       output,
       diagnostics: this.diagnostics,

@@ -13,7 +13,6 @@
 import { commerceFlags, readSelectedOrg } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 
-import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
 import {
   PRODUCT_WORDS,
   STATES,
@@ -99,10 +98,7 @@ export default class List extends InstanceCommand<typeof List> {
     });
     this.diagnostics.debug("Listing the instances", { orgId });
 
-    const { tenants } = await createCommerceCloudManagerClient({
-      auth: this.session,
-      diagnostics: this.diagnostics,
-    }).listTenants({ ownerId: orgId });
+    const { tenants } = await this.ccm.listTenants({ ownerId: orgId });
 
     const listed = tenants
       .filter(

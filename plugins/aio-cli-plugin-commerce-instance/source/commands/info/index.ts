@@ -12,7 +12,6 @@
 
 import { commerceFlags, readSelectedOrg } from "@adobe/aio-cli-lib-commerce";
 
-import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
 import { toProductName } from "#lib/ccm/words";
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import { readAliases } from "#lib/instance/context/aliases";
@@ -88,7 +87,7 @@ export default class Info extends InstanceCommand<typeof Info> {
     const { tenant: selected, baseUrl } = await resolveTenant(
       this.args.instance,
       {
-        session: this.session,
+        ccm: this.ccm,
         input,
         output,
         diagnostics: this.diagnostics,
@@ -96,23 +95,18 @@ export default class Info extends InstanceCommand<typeof Info> {
       }
     );
 
-    const client = createCommerceCloudManagerClient({
-      auth: this.session,
-      diagnostics: this.diagnostics,
-    });
-
     this.diagnostics.debug("Reading the instance", {
       tenantId: selected.tenantId,
     });
 
-    const initial = await client.getTenant({
+    const initial = await this.ccm.getTenant({
       ownerId: readSelectedOrg(),
       tenantId: selected.tenantId,
     });
 
     const followed = flags.follow
       ? await this.follow(
-          followTenant(client, initial, { operation: "status" })
+          followTenant(this.ccm, initial, { operation: "status" })
         )
       : { state: initial, timedOut: undefined };
 

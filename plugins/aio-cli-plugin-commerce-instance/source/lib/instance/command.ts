@@ -14,10 +14,12 @@ import { CommerceCommand } from "@adobe/aio-cli-lib-commerce";
 import { Args } from "@oclif/core";
 
 import { createSession } from "#lib/auth/session";
+import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
 import { mapKyError } from "#lib/ccm/errors";
 
 import type { Command } from "@oclif/core";
 import type { Session } from "#lib/auth/session";
+import type { CommerceCloudManagerClient } from "#lib/ccm/api-client";
 
 /** `<instance>`, the instance a command acts on. */
 export const instanceArgs = {
@@ -31,6 +33,7 @@ export abstract class InstanceCommand<
   T extends typeof Command,
 > extends CommerceCommand<T> {
   #session?: Session;
+  #ccm?: CommerceCloudManagerClient;
 
   protected override mapError = mapKyError;
 
@@ -39,5 +42,15 @@ export abstract class InstanceCommand<
     this.#session ??= createSession(async () => await this.readToken());
 
     return this.#session;
+  }
+
+  /** The command's Commerce Cloud Manager client. */
+  protected get ccm() {
+    this.#ccm ??= createCommerceCloudManagerClient({
+      auth: this.session,
+      diagnostics: this.diagnostics,
+    });
+
+    return this.#ccm;
   }
 }

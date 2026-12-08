@@ -13,6 +13,7 @@
 import { readSelectedOrg } from "@adobe/aio-cli-lib-commerce";
 
 import { createHookSession } from "#lib/auth/session";
+import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
 import { selectorUrl } from "#lib/instance/context/resolve";
 import {
   readInstanceEntry,
@@ -62,13 +63,16 @@ export default async function resolve({
   selector,
   config,
 }: InstanceResolveOptions & { config: Interfaces.Config }) {
+  const { session, diagnostics } = createHookSession(config);
+  const ccm = createCommerceCloudManagerClient({ auth: session, diagnostics });
+
   const instance =
     selector === undefined
       ? readSavedInstance(root)
       : {
           orgId: readSelectedOrg(),
           ...parseInstanceUrl(
-            await selectorUrl(selector, createHookSession(config))
+            await selectorUrl(selector, { ccm, diagnostics })
           ),
           source: "selector" as const,
         };

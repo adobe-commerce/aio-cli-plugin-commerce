@@ -10,57 +10,79 @@
  * governing permissions and limitations under the License.
  */
 
-import { createRequestHooks } from "@adobe/aio-cli-lib-commerce";
+import { createRequestHooks, readCliEnv } from "@adobe/aio-cli-lib-commerce";
+import ky from "ky";
 
 import * as endpoints from "#lib/ccm/endpoints";
 import { toCommerceCloudManagerError } from "#lib/ccm/errors";
-import { CommerceCloudManagerHttpClient } from "#lib/ccm/http-client";
 
 import type { Diagnostics } from "@adobe/aio-cli-lib-commerce";
-import type { CommerceCloudManagerHttpClientParams } from "#lib/ccm/http-client";
+import type { KyInstance } from "ky";
+import type { Session } from "#lib/auth/session";
 import type { Availability } from "#lib/ccm/types";
 
 type Endpoint<TArgs extends unknown[], TResult> = (
-  httpClient: CommerceCloudManagerHttpClient,
+  http: KyInstance,
   ...args: TArgs
 ) => Promise<TResult>;
 
 const bind =
   <TArgs extends unknown[], TResult>(
-    httpClient: CommerceCloudManagerHttpClient,
+    http: KyInstance,
     endpoint: Endpoint<TArgs, TResult>
   ) =>
   async (...args: TArgs) => {
     try {
-      return await endpoint(httpClient, ...args);
+      return await endpoint(http, ...args);
     } catch (error) {
       throw error instanceof Error ? toCommerceCloudManagerError(error) : error;
     }
   };
 
 /**
- * Create a client for the public Commerce Cloud Manager API whose failures are CLI errors.
+ * Create a client for the public Commerce Cloud Manager API of aio's CLI environment, whose
+ * failures are CLI errors.
  *
- * @param params - The authentication of the requests, and the command's diagnostics, which log
- * each request.
+ * @param params - The session that authenticates each request, and the command's diagnostics,
+ * which log each request.
  */
 export const createCommerceCloudManagerClient = ({
   auth,
   diagnostics,
-}: Pick<CommerceCloudManagerHttpClientParams, "auth"> & {
+}: {
+  auth: Session;
   diagnostics: Diagnostics;
 }) => {
-  const httpClient = new CommerceCloudManagerHttpClient({
-    auth,
-    fetchOptions: { hooks: createRequestHooks(diagnostics) },
+  const requestHooks = createRequestHooks(diagnostics);
+
+  const http = ky.create({
+    prefix:
+      readCliEnv() === "stage"
+        ? "https://ccm-stage.api.commerce.adobe.com/api/v1"
+        : "https://ccm.api.commerce.adobe.com/api/v1",
+    hooks: {
+      ...requestHooks,
+      beforeRequest: [
+        async ({ request }) => {
+          for (const [name, value] of Object.entries(await auth.getHeaders())) {
+            request.headers.set(name, value);
+          }
+        },
+        ...requestHooks.beforeRequest,
+      ],
+    },
+    redirect: "error",
+    // Only a follow's reads retry, with the options core gives them; a mutation is never replayed.
+    retry: 0,
+    timeout: 30_000,
   });
 
   return {
-    listTenants: bind(httpClient, endpoints.listTenants),
-    getTenant: bind(httpClient, endpoints.getTenant),
-    getMetadata: bind(httpClient, endpoints.getMetadata),
-    createTenant: bind(httpClient, endpoints.createTenant),
-    deleteTenant: bind(httpClient, endpoints.deleteTenant),
+    listTenants: bind(http, endpoints.listTenants),
+    getTenant: bind(http, endpoints.getTenant),
+    getMetadata: bind(http, endpoints.getMetadata),
+    createTenant: bind(http, endpoints.createTenant),
+    deleteTenant: bind(http, endpoints.deleteTenant),
   };
 };
 

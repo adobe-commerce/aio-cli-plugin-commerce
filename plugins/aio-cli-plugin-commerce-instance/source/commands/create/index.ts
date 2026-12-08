@@ -14,7 +14,6 @@ import { commerceFlags, readSelectedOrg } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 
 import { creationInput } from "#commands/create/input";
-import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
 import { toInstance, toProductName, toWord } from "#lib/ccm/words";
 import { InstanceCommand } from "#lib/instance/command";
 import { instanceUrls } from "#lib/instance/context/url";
@@ -97,16 +96,11 @@ export default class Create extends InstanceCommand<typeof Create> {
       region: flags.region,
     });
 
-    const client = createCommerceCloudManagerClient({
-      auth: this.session,
-      diagnostics: this.diagnostics,
-    });
-
     this.diagnostics.debug("Reading what the organization can create");
 
     const { request, words, prompted } = await creationInput(
       flags,
-      await client.getMetadata(),
+      await this.ccm.getMetadata(),
       { input, diagnostics: this.diagnostics }
     );
 
@@ -141,7 +135,7 @@ export default class Create extends InstanceCommand<typeof Create> {
 
     this.diagnostics.debug("Creating the instance", { request });
 
-    const submitted = await client.createTenant({
+    const submitted = await this.ccm.createTenant({
       ownerId: readSelectedOrg(),
       input: request,
     });
@@ -185,7 +179,7 @@ export default class Create extends InstanceCommand<typeof Create> {
     }
 
     const followed = await this.follow(
-      followTenant(client, submitted, { operation: "create" })
+      followTenant(this.ccm, submitted, { operation: "create" })
     );
 
     output.receipt(followed.state.tenantId, instanceRows(followed.state));

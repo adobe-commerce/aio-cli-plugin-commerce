@@ -50,7 +50,7 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
     const checks = CHECKS.filter((check) => selected.includes(check));
 
     const target = await resolveInstance(this.args.instance, {
-      session: this.session,
+      ccm: this.ccm,
       input,
       diagnostics: this.diagnostics,
       command: this.input.command,

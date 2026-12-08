@@ -12,7 +12,7 @@
 
 import { commerceFlags, readSelectedOrg } from "@adobe/aio-cli-lib-commerce";
 
-import { createCommerceCloudManagerClient, offers } from "#lib/ccm/api-client";
+import { offers } from "#lib/ccm/api-client";
 import { toProductName } from "#lib/ccm/words";
 import { InstanceCommand } from "#lib/instance/command";
 
@@ -31,18 +31,13 @@ export default class CreateOptions extends InstanceCommand<
   static override examples = ["<%= config.bin %> <%= command.id %>"];
 
   override async run() {
-    const client = createCommerceCloudManagerClient({
-      auth: this.session,
-      diagnostics: this.diagnostics,
-    });
-
     this.diagnostics.debug(
       "Reading what the organization can create and its credits"
     );
 
     const [metadata, { credits }] = await Promise.all([
-      client.getMetadata(),
-      client.listTenants({ ownerId: readSelectedOrg() }),
+      this.ccm.getMetadata(),
+      this.ccm.listTenants({ ownerId: readSelectedOrg() }),
     ]);
 
     const reported = credits ?? [];

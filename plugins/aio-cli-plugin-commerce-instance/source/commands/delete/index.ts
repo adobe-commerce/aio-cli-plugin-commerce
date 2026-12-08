@@ -16,7 +16,6 @@ import {
   readSelectedOrg,
 } from "@adobe/aio-cli-lib-commerce";
 
-import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
 import { toInstance, toProductName } from "#lib/ccm/words";
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import { resolveTenant, SOURCES } from "#lib/instance/context/resolve";
@@ -57,23 +56,18 @@ export default class Delete extends InstanceCommand<typeof Delete> {
       baseUrl,
       source,
     } = await resolveTenant(args.instance, {
-      session: this.session,
+      ccm: this.ccm,
       input,
       output,
       diagnostics: this.diagnostics,
       command: this.input.command,
     });
 
-    const client = createCommerceCloudManagerClient({
-      auth: this.session,
-      diagnostics: this.diagnostics,
-    });
-
     this.diagnostics.debug("Reading the instance", {
       tenantId: selected.tenantId,
     });
 
-    const instance = await client.getTenant({
+    const instance = await this.ccm.getTenant({
       ownerId: readSelectedOrg(),
       tenantId: selected.tenantId,
     });
@@ -132,7 +126,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
       tenantId: instance.tenantId,
     });
 
-    await client.deleteTenant({ tenantId: instance.tenantId });
+    await this.ccm.deleteTenant({ tenantId: instance.tenantId });
 
     if (
       saved !== null &&
@@ -157,7 +151,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
     }
 
     if (!flags.follow) {
-      const state = await readDeletedTenant(client, instance);
+      const state = await readDeletedTenant(this.ccm, instance);
       const deleted = state.state === "DEPROVISIONED";
 
       output.receipt(state.tenantId, instanceRows(state));
@@ -173,7 +167,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
     }
 
     const followed = await this.follow(
-      followTenant(client, instance, { operation: "delete" })
+      followTenant(this.ccm, instance, { operation: "delete" })
     );
 
     output.receipt(followed.state.tenantId, instanceRows(followed.state));
