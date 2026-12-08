@@ -79,6 +79,8 @@
     "@types/node": "catalog:",
     "@types/npmcli__package-json": "^4.0.4",
     "@types/semver": "^7.8.0",
+    "ky": "catalog:",
+    "msw": "catalog:",
     "publint": "^0.3.25",
     "vite-plus": "catalog:"
   },

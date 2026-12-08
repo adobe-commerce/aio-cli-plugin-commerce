@@ -12,10 +12,12 @@
 
 import { clearScreenDown, moveCursor } from "node:readline";
 import timers from "node:timers/promises";
+import { isDeepStrictEqual } from "node:util";
 
 import { CommandError } from "#errors";
 import { formatCommand, widthOf } from "#output/format";
 
+import type { Diagnostics } from "#diagnostics";
 import type { OutputStream } from "#output/print";
 import type { Paint } from "#output/style";
 
@@ -111,6 +113,7 @@ interface FollowContext {
   timeoutMs: number | undefined;
   /** The command's mapper of service errors, which names the failure a retry follows. */
   mapError?: (error: Error) => CommandError | undefined;
+  diagnostics: Diagnostics;
 }
 
 const GLYPHS: Record<
@@ -330,14 +333,34 @@ export const followOperation = async <S>(
 
   process.once("SIGINT", interrupt);
 
-  progress?.show(operation.describe(latest));
+  let described = operation.describe(latest);
+
+  context.diagnostics.debug("Following the operation", {
+    id: operation.id,
+    state: described,
+    timeoutMs,
+    intervalMs: operation.intervalMs,
+  });
+
+  progress?.show(described);
 
   try {
     for (;;) {
       // oxlint-disable-next-line no-await-in-loop -- Each read waits for the one before it.
       latest = await operation.read(options);
 
-      progress?.show(operation.describe(latest));
+      const description = operation.describe(latest);
+
+      if (!isDeepStrictEqual(description, described)) {
+        context.diagnostics.debug("The operation changed state", {
+          id: operation.id,
+          state: description,
+        });
+      }
+
+      described = description;
+
+      progress?.show(description);
 
       if (operation.isDone(latest)) {
         break;
@@ -360,6 +383,11 @@ export const followOperation = async <S>(
 
     process.removeListener("SIGINT", interrupt);
   }
+
+  context.diagnostics.debug("Stopped following the operation", {
+    id: operation.id,
+    reason: stopped ?? "ended",
+  });
 
   if (stopped === "interrupt") {
     throw new CommandError({

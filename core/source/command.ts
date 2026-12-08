@@ -216,6 +216,13 @@ export abstract class CommerceCommand<
         ],
       });
     }
+
+    this.diagnostics.debug("Parsed the input", {
+      command: this.id,
+      args: this.args,
+      flags: this.flags,
+      interactive: this.input.interactive,
+    });
   }
 
   /**
@@ -242,6 +249,7 @@ export abstract class CommerceCommand<
       ...options,
       stderr: this.#streams.stderr,
       interactive: this.input.interactive,
+      diagnostics: this.diagnostics,
     });
   }
 
@@ -380,6 +388,7 @@ export abstract class CommerceCommand<
       live: stderr.isTTY === true && (process.env.CI ?? "") === "",
       timeoutMs: declared ? (timeout ?? DEFAULT_FOLLOW_TIMEOUT_MS) : undefined,
       mapError: this.mapError,
+      diagnostics: this.diagnostics,
     });
 
     if (followed.timedOut) {

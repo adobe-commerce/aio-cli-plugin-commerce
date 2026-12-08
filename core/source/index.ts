@@ -14,6 +14,8 @@ export { readToken } from "#auth";
 
 export { CommerceCommand } from "#command";
 
+export { createDiagnostics, createRequestHooks } from "#diagnostics";
+
 export { CommandError } from "#errors";
 
 export { commerceFlags } from "#flags";

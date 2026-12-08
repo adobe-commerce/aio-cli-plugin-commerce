@@ -19,6 +19,7 @@ import * as v from "valibot";
 
 import { CommandError } from "#errors";
 
+import type { Diagnostics } from "#diagnostics";
 import type { OutputStream } from "#output/print";
 
 // The name of aio's CLI IMS context, the one `aio login` fills.
@@ -127,6 +128,8 @@ interface TokenRead {
   login?: boolean;
   /** How long the read may take, for a process that can't answer a login. */
   timeoutMs?: number;
+  /** Where the read says that it opens aio's browser login. */
+  diagnostics?: Diagnostics;
 }
 
 /**
@@ -144,6 +147,7 @@ export const readToken = async ({
   interactive,
   login = true,
   timeoutMs,
+  diagnostics,
 }: TokenRead) => {
   const current = await ims.context.getCurrent();
 
@@ -154,6 +158,10 @@ export const readToken = async ({
     if (!(login && interactive)) {
       throw notLoggedIn("aio is not logged in.");
     }
+
+    diagnostics?.debug("Opening aio's browser login", {
+      imsContext: contextName,
+    });
 
     // aio's browser login runs only for a context with this setting, which `aio app deploy` sets too.
     await ims.context.setCli?.({ "cli.bare-output": true }, false);

@@ -8,7 +8,7 @@ It holds primitives any plugin can use. Domain logic, such as instance selection
 
 | Import | What it provides |
 | --- | --- |
-| `@adobe/aio-cli-lib-commerce` | `CommerceCommand`, the base command, with `CommandError`, the error a command reports, and `commerceFlags`, the shared flags. `readToken`, the token read for code that runs without a command, such as an oclif hook. The types of the base command's members, for helpers outside the command class, and of an operation a command follows. |
+| `@adobe/aio-cli-lib-commerce` | `CommerceCommand`, the base command, with `CommandError`, the error a command reports, and `commerceFlags`, the shared flags. `readToken` and `createDiagnostics`, the token read and the diagnostics for code that runs without a command, such as an oclif hook. `createRequestHooks`, the ky hooks that log each request on the diagnostics. The types of the base command's members, for helpers outside the command class, and of an operation a command follows. |
 | `@adobe/aio-cli-lib-commerce/output` | The types of the command's output and of a check, `formatList`, a list inside a message: indented lines, no glyphs, optionally cut to "and N more", and `formatCommand`, a command's words as a line a shell runs as is. |
 | `@adobe/aio-cli-lib-commerce/process` | A detached process that outlives the command, such as a watcher, and the wait for the command that started it to exit. |
 | `@adobe/aio-cli-lib-commerce/project` | Primitives that read and edit an app project's files: `ProjectDraft` (staged edits, written on `commit()`), YAML nodes, the package manager and installed packages, the dot-env file and aio's config by source. |
@@ -19,6 +19,7 @@ A command gets the rest from the base class:
 - `this.input` prompts for missing input. `require` fails at once with every invalid value the command found and, when no prompt can run, every missing flag and positional. `ask` runs a clack prompt on the command's streams. `interactive` says whether a prompt can run.
 - `this.confirm(step)` confirms a destructive step, `this.preview(preview)` prints and returns a `--dry-run`, and `this.follow(operation)` follows an asynchronous operation. Its `read` passes the options it receives to its ky request, so ky retries a failing request and the progress shows each retry. A background process that follows passes `BACKGROUND_RETRY` as the operation's `retry`.
 - `this.readToken()` reads the user's token from aio's login. `readToken({ login: false })` fails with `not-logged-in` instead of starting the browser login.
+- `this.diagnostics` logs on stderr with `--verbose` or `DEBUG`, secrets masked. The base command logs the parsed input, a follow logs each state change, and a plugin passes `createRequestHooks(this.diagnostics)` to its ky client to log each request and retry. A plugin logs each step its command takes and the values it derives, with the values as fields, never in the message.
 - `this.failWith(result)` returns a result and exits 1, for a result that is a failure.
 - `mapError` turns a service's errors into `CommandError`s. Fill `retryable`, `retryAfterMs` and `details.service` there. A follow shows a retried error through it too.
 

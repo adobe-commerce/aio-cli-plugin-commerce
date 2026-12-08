@@ -22,6 +22,7 @@ import { formatCommand } from "#output/format";
 import { ProjectDraft } from "#project/draft";
 
 import type { Agent, ResolvedCommand } from "package-manager-detector";
+import type { Diagnostics } from "#diagnostics";
 
 const SUPPORTED_MANAGERS = ["npm", "pnpm", "yarn", "bun"] as const;
 
@@ -53,8 +54,13 @@ const DETECTOR_COMMANDS = {
 const run = async (
   root: string,
   { command, args }: ResolvedCommand,
-  code: "install-failed" | "command-failed"
+  code: "install-failed" | "command-failed",
+  diagnostics: Diagnostics | undefined
 ) => {
+  diagnostics?.debug("Running a command", { command, args, cwd: root });
+
+  const started = performance.now();
+
   // aio's libraries log tokens at these levels.
   const {
     AIO_LOG_LEVEL: _level,
@@ -75,6 +81,12 @@ const run = async (
     .then(() => child.exitCode)
     .catch(() => null);
 
+  diagnostics?.debug("The command exited", {
+    command,
+    exitCode,
+    durationMs: Math.round(performance.now() - started),
+  });
+
   if (exitCode !== 0) {
     throw new CommandError({
       code,
@@ -91,17 +103,25 @@ const run = async (
  * manager that runs this process, else npm.
  *
  * @param root - The project's folder, where the package manager runs.
- * @param options - `stopAt`, the last folder to look in.
+ * @param options - `stopAt`, the last folder to look in, and the command's `diagnostics`, which
+ * log the package manager and each command it runs.
  *
  * @throws {CommandError} `unsupported-package-manager` if it is not npm, pnpm, yarn or bun.
  */
 export const getPackageManager = async (
   root: string,
-  options: { stopAt?: string } = {}
+  options: { stopAt?: string; diagnostics?: Diagnostics } = {}
 ) => {
+  const { diagnostics } = options;
   const detected = await detect({ cwd: root, stopDir: options.stopAt });
 
   const agent: Agent = detected?.agent ?? getUserAgent() ?? "npm";
+
+  diagnostics?.debug("Picked the package manager", {
+    packageManager: agent,
+    root,
+    fromProject: detected !== null,
+  });
 
   const name = SUPPORTED_MANAGERS.find(
     (manager) => manager === agent.split("@")[0]
@@ -150,7 +170,7 @@ export const getPackageManager = async (
      * @throws {CommandError} `install-failed` if the package manager fails.
      */
     install: async () => {
-      await run(root, resolve("install", []), "install-failed");
+      await run(root, resolve("install", []), "install-failed", diagnostics);
     },
     /**
      * Adds packages to the project, as `pnpm add` or `npm install` does.
@@ -160,7 +180,7 @@ export const getPackageManager = async (
      * @throws {CommandError} `install-failed` if the package manager fails.
      */
     add: async (specs: string[]) => {
-      await run(root, resolve("add", specs), "install-failed");
+      await run(root, resolve("add", specs), "install-failed", diagnostics);
     },
     /**
      * Runs a binary installed in the project, as `pnpm exec` or `npx` does.
@@ -171,7 +191,12 @@ export const getPackageManager = async (
      * @throws {CommandError} `command-failed` if it fails.
      */
     exec: async (bin: string, args: string[]) => {
-      await run(root, resolve("exec", [bin, ...args]), "command-failed");
+      await run(
+        root,
+        resolve("exec", [bin, ...args]),
+        "command-failed",
+        diagnostics
+      );
     },
     /**
      * Runs the binary of a package that isn't installed, as `pnpm dlx` or `npx` does.
@@ -182,7 +207,12 @@ export const getPackageManager = async (
      * @throws {CommandError} `command-failed` if it fails.
      */
     execRemote: async (spec: string, args: string[]) => {
-      await run(root, resolve("execRemote", [spec, ...args]), "command-failed");
+      await run(
+        root,
+        resolve("execRemote", [spec, ...args]),
+        "command-failed",
+        diagnostics
+      );
     },
   };
 };

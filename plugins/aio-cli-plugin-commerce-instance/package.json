@@ -43,7 +43,7 @@
     "@adobe/aio-lib-env": "catalog:",
     "@clack/prompts": "catalog:",
     "@oclif/core": "catalog:",
-    "ky": "^2.2.0",
+    "ky": "catalog:",
     "open": "^11.0.4",
     "valibot": "catalog:"
   },
@@ -51,7 +51,7 @@
     "@aio-cli-plugin-commerce/config-typescript": "workspace:*",
     "@aio-cli-plugin-commerce/scripts": "workspace:*",
     "@types/node": "catalog:",
-    "msw": "^2.14.6",
+    "msw": "catalog:",
     "publint": "^0.3.25",
     "type-fest": "catalog:",
     "vite-plus": "catalog:"

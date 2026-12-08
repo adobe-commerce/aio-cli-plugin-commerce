@@ -16,6 +16,8 @@ import { Socket } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
+import type { Diagnostics } from "#diagnostics";
+
 // The markers have no AIO_ prefix, which aio would read as config.
 /** The variable that gives a detached child its owner's process id. */
 export const OWNER_PID = "COMMERCE_DETACHED_OWNER_PID";
@@ -72,8 +74,8 @@ const start = (script: string, args: string[], log: number) => {
  * `FORCE_COLOR`, `DEBUG` and `AIO_LOG_LEVEL`, so its log holds no colors or tokens. Its stdout and
  * stderr go to a log file in the temp folder that only the user can read. It never throws.
  *
- * @param options - `args` for the script, `logName` that names the log file, and `script`, the
- * file Node runs, which defaults to the script of this process.
+ * @param options - `args` for the script, `logName` that names the log file, `script`, the file
+ * Node runs, which defaults to the script of this process, and the command's `diagnostics`.
  *
  * @returns The child's process id and log path, or `undefined` when it couldn't start.
  */
@@ -81,12 +83,19 @@ export const spawnDetached = (options: {
   args: string[];
   logName: string;
   script?: string;
+  diagnostics?: Diagnostics;
 }) => {
   const script = options.script ?? process.argv[1];
   const safeName = options.logName.replaceAll(/[^\w.-]/gu, "_");
   const logPath = path.join(tmpdir(), `${safeName}-${Date.now()}.log`);
   let pid: number | undefined;
   let log: number | undefined;
+
+  options.diagnostics?.debug("Starting a detached process", {
+    script,
+    args: options.args,
+    logPath,
+  });
 
   try {
     log = openSync(logPath, "a", 0o600);
