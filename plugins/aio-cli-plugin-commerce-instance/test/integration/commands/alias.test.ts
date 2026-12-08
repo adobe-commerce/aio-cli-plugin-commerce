@@ -32,6 +32,46 @@ describe("alias command", () => {
     });
   });
 
+  it("lists this organization's aliases by name without a request", () => {
+    const shop = "https://shop.example.com";
+
+    config.set("commerce.aliases.org@AdobeOrg", { prod, live: shop });
+
+    expect(runCli("alias", [])).toMatchObject({
+      code: 0,
+      output: {
+        aliases: [
+          { name: "live", baseUrl: shop },
+          { name: "prod", baseUrl: prod },
+        ],
+      },
+      requests: "",
+    });
+
+    const { code, stdout } = runCli("alias", [], { json: false });
+
+    expect(code).toBe(0);
+
+    expect(stdout).toContain("live");
+
+    expect(stdout).toContain(shop);
+  });
+
+  it("succeeds without aliases, pointing to the command that adds one", () => {
+    config.set("commerce.aliases.org@AdobeOrg", {});
+
+    expect(runCli("alias", [])).toMatchObject({
+      code: 0,
+      output: { aliases: [] },
+    });
+
+    const { code, stderr } = runCli("alias", [], { json: false });
+
+    expect(code).toBe(0);
+
+    expect(stderr).toContain("aio commerce instance alias <instance> <name>");
+  });
+
   it("names the instance of another alias without a request or a selection", () => {
     expect(runCli("alias", ["prod", "live"])).toMatchObject({
       code: 0,
@@ -67,6 +107,7 @@ describe("alias command", () => {
   it.each([
     { args: ["prod", "a/b"], code: "invalid-input" },
     { args: ["prod", "live", "--remove"], code: "invalid-usage" },
+    { args: ["--remove"], code: "invalid-usage" },
     { args: ["old.staging", "live"], code: "invalid-instance" },
   ])("refuses $args with $code", ({ args, code }) => {
     expect(runCli("alias", args)).toMatchObject({

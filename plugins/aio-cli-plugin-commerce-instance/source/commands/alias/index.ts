@@ -27,21 +27,21 @@ import { parseInstanceUrl } from "#lib/instance/context/url";
 import { previewTarget } from "#lib/instance/preview";
 import { linkUrl } from "#lib/instance/rows";
 
-/** Name an instance on this computer, or remove a name. */
+/** Name an instance on this computer, remove a name, or list the names. */
 export default class Alias extends InstanceCommand<typeof Alias> {
   static override enableJsonFlag = true;
   static override summary =
-    "Name a Commerce instance with an alias on this computer";
+    "Name a Commerce instance with an alias on this computer, or list the aliases";
   static override description =
-    "It saves the alias in aio's global config, for the organization aio is logged in to, without selecting the instance. The instance commands then take the alias wherever they take a base URL. With --remove, <instance> is the alias to remove and <name> is left out.";
+    "Without arguments, it lists the aliases of the organization aio is logged in to, from aio's global config, without connecting. With <instance> and <name>, it saves the alias there, for that organization, without selecting the instance. The instance commands then take the alias wherever they take a base URL. With --remove, <instance> is the alias to remove and <name> is left out.";
   static override examples = [
+    "<%= config.bin %> <%= command.id %>",
     "<%= config.bin %> <%= command.id %> <INSTANCE> <NAME>",
     "<%= config.bin %> <%= command.id %> <NAME> --remove",
   ];
   static override args = {
     instance: Args.string({
       description: "The instance's base URL, tenant id or alias.",
-      required: true,
     }),
     name: Args.string({
       description:
@@ -58,10 +58,10 @@ export default class Alias extends InstanceCommand<typeof Alias> {
     const { args, flags, input, output } = this;
 
     if (flags.remove) {
-      if (args.name !== undefined) {
+      if (args.instance === undefined || args.name !== undefined) {
         throw new CommandError({
           code: "invalid-usage",
-          message: "--remove takes only the alias to remove.",
+          message: "--remove takes the alias to remove and nothing else.",
           next: [
             {
               label: "See the usage",
@@ -73,6 +73,10 @@ export default class Alias extends InstanceCommand<typeof Alias> {
       }
 
       return this.remove(args.instance);
+    }
+
+    if (args.instance === undefined) {
+      return this.list();
     }
 
     const { baseUrl } = parseInstanceUrl(
@@ -134,6 +138,34 @@ export default class Alias extends InstanceCommand<typeof Alias> {
     ]);
 
     return { outcome, alias: name, baseUrl, previous };
+  }
+
+  private list() {
+    const aliases = [...readAliases()]
+      .map(([name, baseUrl]) => ({ name, baseUrl }))
+      .toSorted((a, b) => a.name.localeCompare(b.name));
+
+    this.output.table(
+      ["ALIAS", "BASE URL"],
+      aliases.map(({ name, baseUrl }) => [name, linkUrl(baseUrl)])
+    );
+
+    if (aliases.length === 0) {
+      this.output.log.info(`No aliases in ${getOrgId()}.`);
+      this.output.next({
+        label: "To add one, run",
+        command: [
+          "aio",
+          "commerce",
+          "instance",
+          "alias",
+          "<instance>",
+          "<name>",
+        ],
+      });
+    }
+
+    return { aliases };
   }
 
   private remove(name: string) {

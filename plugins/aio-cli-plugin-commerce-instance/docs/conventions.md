@@ -26,6 +26,6 @@ These add to section 9 of the conventions.
 
 Flags, filters and prompts take regions, environments, cloud providers, data packs, products and states as short lowercase words, such as `--region na`, and `source/lib/ccm/words.ts` matches each word to Commerce Cloud Manager's value. Human output and `--json` show the values as Commerce Cloud Manager sends them, and `--json` names an instance's environment `environment`, not `type`.
 
-Verbs: `alias` names an instance on this computer, `open` opens the instance's Admin in the browser, and `where` shows the selection without connecting. `create options` shows what `create` accepts.
+Verbs: `alias` names an instance on this computer, or lists the names without connecting, `open` opens the instance's Admin in the browser, and `where` shows the selection without connecting. `create options` shows what `create` accepts.
 
 Flags: `-e, --environment` (alias `--env`) and `--cloud-provider` (`aws` or `azure`) on `create`, `--alias` on `use` and `--remove` on `alias`. `-e` is the only short option this plugin adds.
