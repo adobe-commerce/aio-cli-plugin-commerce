@@ -22,6 +22,7 @@ import {
 import { askInstance, findInstance } from "#lib/instance/context/resolve";
 import { setInstance } from "#lib/instance/context/store";
 import { previewTarget } from "#lib/instance/preview";
+import { linkUrl } from "#lib/instance/rows";
 
 /** Save a URL-only global default, or preview the exact configuration change. */
 export default class Use extends InstanceCommand<typeof Use> {
@@ -90,7 +91,7 @@ export default class Use extends InstanceCommand<typeof Use> {
 
     output.receipt(instance.baseUrl, [
       ["Selected", target.tenant?.name ?? instance.baseUrl],
-      ["Base URL", instance.baseUrl],
+      ["Base URL", linkUrl(instance.baseUrl)],
       ["Type", instance.type],
       ...(flags.alias === undefined ? [] : [["Alias", flags.alias] as const]),
       ["Organization", instance.orgId],

@@ -21,6 +21,7 @@ import { readSavedInstance } from "#lib/instance/context/store";
 import { instanceUrls } from "#lib/instance/context/url";
 import { followTenant } from "#lib/instance/lifecycle/wait";
 import { followStep } from "#lib/instance/next";
+import { linkUrl } from "#lib/instance/rows";
 
 import type { Tenant } from "#lib/ccm/types";
 
@@ -112,10 +113,10 @@ export default class Info extends InstanceCommand<typeof Info> {
       ["Product", instance.product],
       ["Environment", instance.environment],
       ["Region", instance.region],
-      ["Base URL", instance.baseUrl ?? "none"],
-      ["Admin URL", instance.adminUrl ?? "none"],
-      ["GraphQL URL", instance.graphqlUrl ?? "none"],
-      ["API URL", instance.apiUrl ?? "none"],
+      ["Base URL", linkUrl(instance.baseUrl)],
+      ["Admin URL", linkUrl(instance.adminUrl)],
+      ["GraphQL URL", linkUrl(instance.graphqlUrl)],
+      ["API URL", linkUrl(instance.apiUrl)],
       [
         "Aliases",
         instance.aliases.length === 0 ? "none" : instance.aliases.join(", "),

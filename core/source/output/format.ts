@@ -96,7 +96,8 @@ const LABEL_WIDTH = 16;
 
 /**
  * Formats rows as labels in a column of 16 and their values. A value on several lines continues
- * under the first. Values are text a command did not write, so they are cleaned and never styled.
+ * under the first. Values are text a command did not write, so they are cleaned and never styled;
+ * a value with `href` links to it where the stream shows hyperlinks.
  *
  * @param rows - The rows, in order.
  * @param paint - The painter of the stream the rows go to.
@@ -104,11 +105,18 @@ const LABEL_WIDTH = 16;
 export const formatRows = (rows: readonly Row[], paint: Paint) =>
   rows
     .map(([label, value]) => {
-      const [first = "", ...rest] = cleanText(value).split("\n");
+      const { text, href } =
+        // oxlint-disable-next-line anti-slop/no-runtime-typeof -- It tells the two kinds of row value apart, not input of an unknown shape.
+        typeof value === "string" ? { text: value, href: undefined } : value;
+
+      const [first = "", ...rest] = cleanText(text).split("\n");
       const indent = " ".repeat(LABEL_WIDTH);
 
+      const shown =
+        href === undefined ? first : paint.link(first, cleanText(href));
+
       return [
-        `${paint("muted", `${label} `.padEnd(LABEL_WIDTH))}${first}`,
+        `${paint("muted", `${label} `.padEnd(LABEL_WIDTH))}${shown}`,
         ...rest.map((line) => `${indent}${line}`),
       ].join("\n");
     })

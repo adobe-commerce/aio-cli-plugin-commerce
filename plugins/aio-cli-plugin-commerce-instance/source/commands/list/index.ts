@@ -26,6 +26,7 @@ import { InstanceCommand } from "#lib/instance/command";
 import { readAliases } from "#lib/instance/context/aliases";
 import { readSavedInstance } from "#lib/instance/context/store";
 import { instanceUrls } from "#lib/instance/context/url";
+import { linkUrl } from "#lib/instance/rows";
 
 import type { Cell } from "@adobe/aio-cli-lib-commerce/output";
 
@@ -121,7 +122,7 @@ export default class List extends InstanceCommand<typeof List> {
         instance.name,
         stateCell(instance.state),
         instance.product,
-        instance.baseUrl ?? "none",
+        linkUrl(instance.baseUrl),
         instance.aliases.join(","),
         instance.selected ? { text: "yes", token: "success" } : "no",
       ])

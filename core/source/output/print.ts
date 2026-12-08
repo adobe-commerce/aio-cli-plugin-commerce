@@ -39,8 +39,11 @@ export interface CommandStreams {
   stderr: OutputStream;
 }
 
-/** A table cell, as plain text or as text in the color of one of core's tokens. */
-export type Cell = string | { text: string; token: Token };
+/**
+ * A table cell, as plain text or as text in the color of one of core's tokens, linked to `href`
+ * where the stream shows hyperlinks.
+ */
+export type Cell = string | { text: string; token?: Token; href?: string };
 
 // The columns of clack's symbol or guide and the two spaces before each line.
 const RAIL_WIDTH = 3;
@@ -153,20 +156,31 @@ export const createOutput = ({
     table: (columns: readonly string[], rows: readonly (readonly Cell[])[]) => {
       const cells = rows.map((row) =>
         row.map((cell) => {
-          const { text, token } =
+          const { text, token, href } =
             // oxlint-disable-next-line anti-slop/no-runtime-typeof -- It tells the two kinds of `Cell` apart, not input of an unknown shape.
-            typeof cell === "string" ? { text: cell, token: undefined } : cell;
+            typeof cell === "string" ? { text: cell } : cell;
 
-          return { text: cleanText(text).replaceAll(/\s+/gu, " "), token };
+          return {
+            text: cleanText(text).replaceAll(/\s+/gu, " "),
+            token,
+            href: href === undefined ? undefined : cleanText(href),
+          };
         })
       );
 
-      const painted = (text: string, token?: Token) =>
-        token === undefined ? text : paint.stdout(token, text);
+      const painted = (text: string, token?: Token, href?: string) => {
+        const colored = token === undefined ? text : paint.stdout(token, text);
+
+        return href === undefined ? colored : paint.stdout.link(colored, href);
+      };
 
       if (stdout.isTTY !== true) {
         for (const row of cells) {
-          print(row.map(({ text, token }) => painted(text, token)).join("\t"));
+          print(
+            row
+              .map(({ text, token, href }) => painted(text, token, href))
+              .join("\t")
+          );
         }
 
         return;
@@ -179,15 +193,17 @@ export const createOutput = ({
         )
       );
 
-      const line = (row: readonly { text: string; token?: Token }[]) =>
+      const line = (
+        row: readonly { text: string; token?: Token; href?: string }[]
+      ) =>
         row
-          .map(({ text, token }, index) => {
+          .map(({ text, token, href }, index) => {
             const padding =
               index === row.length - 1
                 ? 0
                 : (widths[index] ?? 0) - stringWidth(text);
 
-            return `${painted(text, token)}${" ".repeat(padding)}`;
+            return `${painted(text, token, href)}${" ".repeat(padding)}`;
           })
           .join("  ");
 

@@ -39,12 +39,39 @@ const themeSchema = v.object({
   ),
 });
 
-/** Colors text by its token, or returns it as it is where the stream gets no colors. */
-export type Paint = (token: Token, text: string) => string;
+/**
+ * Colors text by its token, or returns it as it is where the stream gets no colors. Its `link`
+ * makes text open a URL where the stream is a terminal that shows hyperlinks.
+ */
+export type Paint = ((token: Token, text: string) => string) & {
+  link: (text: string, href: string) => string;
+};
+
+const HYPERLINK_PROGRAMS = new Set([
+  "iTerm.app",
+  "WezTerm",
+  "vscode",
+  "ghostty",
+]);
+
+// Terminals that show OSC 8 hyperlinks, by the variables they set. VTE shows them from 0.50,
+// which it reports as 5000.
+const showsHyperlinks = () => {
+  const { env } = process;
+
+  return (
+    HYPERLINK_PROGRAMS.has(env.TERM_PROGRAM ?? "") ||
+    env.WT_SESSION !== undefined ||
+    env.KITTY_WINDOW_ID !== undefined ||
+    env.KONSOLE_VERSION !== undefined ||
+    Number(env.VTE_VERSION ?? 0) >= 5000
+  );
+};
 
 /**
  * Creates the painter of one stream. A stream gets colors when it is a terminal or `FORCE_COLOR`
- * is set, and never with `NO_COLOR` or a disabled aio theme.
+ * is set, and never with `NO_COLOR` or a disabled aio theme. It gets hyperlinks only when it is a
+ * terminal known to show them, outside CI and without `NO_COLOR`.
  *
  * @param stream - The stream the text goes to.
  * @param theme - oclif's `config.theme`, aio's `theme.json`. Its `commerce` key overrides the defaults.
@@ -68,8 +95,20 @@ export const createPaint = (
   const overrides = parsed.success ? parsed.output.commerce : undefined;
   const colors = { ...DEFAULT_COLORS, ...overrides };
 
-  const paint: Paint = (token, text) =>
-    colored ? ux.colorize(colors[token], text) : text;
+  const linked =
+    stream.isTTY === true &&
+    (process.env.NO_COLOR ?? "") === "" &&
+    (process.env.CI ?? "") === "" &&
+    showsHyperlinks();
+
+  const paint: Paint = Object.assign(
+    (token: Token, text: string) =>
+      colored ? ux.colorize(colors[token], text) : text,
+    {
+      link: (text: string, href: string) =>
+        linked ? `\u001B]8;;${href}\u0007${text}\u001B]8;;\u0007` : text,
+    }
+  );
 
   return paint;
 };

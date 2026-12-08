@@ -16,6 +16,7 @@ import * as v from "valibot";
 
 import { InstanceCommand } from "#lib/instance/command";
 import { readSavedInstance } from "#lib/instance/context/store";
+import { linkUrl } from "#lib/instance/rows";
 
 /** Inspect global selection without authentication or network access. */
 export default class Where extends InstanceCommand<typeof Where> {
@@ -43,7 +44,7 @@ export default class Where extends InstanceCommand<typeof Where> {
 
     this.output.rows([
       ["Organization", orgId ?? "none"],
-      ["Instance", instance?.baseUrl ?? "none"],
+      ["Instance", linkUrl(instance?.baseUrl ?? null)],
       ["Status", status],
     ]);
 

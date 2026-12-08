@@ -8,7 +8,7 @@ The main entry point exports `readToken`, for code that runs without a command, 
 
 `missing-input` and `invalid-input` name a positional as `<name>`, and the command they suggest adds it as an argument.
 
-A table cell can be `{ text, token }` to show in that token's color, with the columns still aligned. `/output` exports the `Cell` type. A table on a terminal prints every cell in full and lets the terminal wrap a long line, and its columns stay aligned when a cell holds wide characters, such as Japanese.
+A table cell can be `{ text, token }` to show in that token's color, with the columns still aligned. `/output` exports the `Cell` type. A table on a terminal prints every cell in full and lets the terminal wrap a long line, and its columns stay aligned when a cell holds wide characters, such as Japanese. A table cell or a row value given as `{ text, href }` is a hyperlink to `href` on a terminal known to show them, outside CI and without `NO_COLOR`; elsewhere it prints as plain text. A `--dry-run` shows the base URL of its target as one.
 
 `this.output.next` prints a step the user can take next on stderr: a blank line, then its label and its command, with no guide line above them.
 

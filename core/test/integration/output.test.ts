@@ -54,6 +54,32 @@ describe("the output", () => {
     );
   });
 
+  it("links a table cell and a row value to their URLs on a terminal that shows hyperlinks, and prints them plain elsewhere", async () => {
+    vi.stubEnv("TERM_PROGRAM", "WezTerm");
+
+    vi.stubEnv("CI", undefined);
+
+    const table = await runCommand(Report, ["--view=table"], {
+      stdoutTerminal: true,
+    });
+
+    const rows = await runCommand(Report, ["--view=rows"], {
+      stdoutTerminal: true,
+    });
+
+    const piped = await runCommand(Report, ["--view=table"]);
+
+    expect(table.rawStdout).toContain(
+      "\u001B]8;;https://hotel.example.jp\u0007帝国ホテル\u001B]8;;\u0007  READY"
+    );
+
+    expect(rows.rawStdout).toContain(
+      "\u001B]8;;https://a.example.com\u0007https://a.example.com\u001B]8;;\u0007"
+    );
+
+    expect(piped.rawStdout).toContain("帝国ホテル\tREADY");
+  });
+
   it("prints labeled rows on stdout", async () => {
     const run = await runCommand(Report, ["--view=rows"]);
 

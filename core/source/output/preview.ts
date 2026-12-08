@@ -62,7 +62,7 @@ export const renderPreview = (preview: PreviewInput, output: Output) => {
   ];
 
   if (instance !== null && instance.baseUrl !== null) {
-    rows.push(["Base URL", instance.baseUrl]);
+    rows.push(["Base URL", { text: instance.baseUrl, href: instance.baseUrl }]);
   }
 
   if (instance !== null && instance.type !== null) {

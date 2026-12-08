@@ -105,12 +105,10 @@ export const reportFailure = (failure: CommandError, output: FailureOutput) => {
 
   const { stderr, paint } = output;
 
-  const rows = failure.rows.map(
-    ([label, value]) => [label, clean(value)] as const
-  );
-
   const blocks = [
-    rows.length === 0 ? message : `${message}\n${formatRows(rows, paint)}`,
+    failure.rows.length === 0
+      ? message
+      : `${message}\n${maskText(formatRows(failure.rows, paint))}`,
     hint,
     ...next.map(
       ({ label, command }) => `${label}\n\`${formatCommand(command)}\``

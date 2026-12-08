@@ -24,6 +24,7 @@ import {
 } from "#lib/instance/context/aliases";
 import { parseInstanceUrl } from "#lib/instance/context/url";
 import { previewTarget } from "#lib/instance/preview";
+import { linkUrl } from "#lib/instance/rows";
 
 /** Name an instance on this computer, or remove a name. */
 export default class Alias extends InstanceCommand<typeof Alias> {
@@ -112,7 +113,7 @@ export default class Alias extends InstanceCommand<typeof Alias> {
 
     output.receipt(name, [
       ["Alias", name],
-      ["Base URL", baseUrl],
+      ["Base URL", linkUrl(baseUrl)],
       [
         "Previous",
         outcome === "unchanged" ? "unchanged" : (previous ?? "none"),

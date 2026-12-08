@@ -16,6 +16,14 @@ import type { Row } from "@adobe/aio-cli-lib-commerce/output";
 import type { Tenant } from "#lib/ccm/types";
 
 /**
+ * A URL as a value that links to it where the terminal shows hyperlinks, or `none` without one.
+ *
+ * @param url - The URL, or null.
+ */
+export const linkUrl = (url: string | null) =>
+  url === null ? "none" : { text: url, href: url };
+
+/**
  * The rows people read about an instance.
  *
  * @param tenant - The instance as CCM returned it.
@@ -26,7 +34,7 @@ export const instanceRows = (tenant: Tenant) => {
     ["ID", tenant.tenantId],
     ["State", tenant.state],
     ["Product", tenant.product],
-    ["Base URL", instanceUrls(tenant).baseUrl ?? "none"],
+    ["Base URL", linkUrl(instanceUrls(tenant).baseUrl)],
   ];
 
   return rows;

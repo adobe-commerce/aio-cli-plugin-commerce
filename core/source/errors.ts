@@ -29,8 +29,11 @@ export const EXIT_CODES = {
  */
 type Exit = "failed" | "usage" | "not-found" | "interrupted";
 
-/** A label and its value, printed as one aligned row. */
-export type Row = readonly [label: string, value: string];
+/** A label and its value, printed as one aligned row. A `{ text, href }` value links to `href`. */
+export type Row = readonly [
+  label: string,
+  value: string | { text: string; href: string },
+];
 
 /** A command people can run next, printed on its own line under its label. */
 export interface NextCommand {

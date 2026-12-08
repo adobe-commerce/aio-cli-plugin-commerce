@@ -21,7 +21,7 @@ import { clearInstance, readSavedInstance } from "#lib/instance/context/store";
 import { followTenant, readDeletedTenant } from "#lib/instance/lifecycle/wait";
 import { followStep } from "#lib/instance/next";
 import { previewTarget, REMOTE_NOTE } from "#lib/instance/preview";
-import { instanceRows } from "#lib/instance/rows";
+import { instanceRows, linkUrl } from "#lib/instance/rows";
 
 /** Delete one checked managed instance, and clear the selection that names it. */
 export default class Delete extends InstanceCommand<typeof Delete> {
@@ -97,7 +97,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
 
     output.context([
       ["Instance", instance.name],
-      ["Base URL", baseUrl],
+      ["Base URL", linkUrl(baseUrl)],
       ["Environment", instance.type],
       ["Instance ID", instance.tenantId],
       ["Product", instance.product],

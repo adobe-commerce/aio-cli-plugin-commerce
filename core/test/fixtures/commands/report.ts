@@ -55,7 +55,11 @@ export class Report extends CommerceCommand<typeof Report> {
               "IN_PROGRESS",
               "short",
             ],
-            ["帝国ホテル", "READY", "Tokyo"],
+            [
+              { text: "帝国ホテル", href: "https://hotel.example.jp" },
+              "READY",
+              "Tokyo",
+            ],
           ]
         );
 
@@ -65,7 +69,10 @@ export class Report extends CommerceCommand<typeof Report> {
       case "rows": {
         output.rows([
           ["Name", "alpha"],
-          ["Base URL", "https://a.example.com"],
+          [
+            "Base URL",
+            { text: "https://a.example.com", href: "https://a.example.com" },
+          ],
           ["Notes", "first\nsecond"],
         ]);
 
