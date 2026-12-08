@@ -112,11 +112,14 @@ const scenarios: Scenario[] = [
       code: 2,
       output: {
         error: {
-          code: "invalid-create-input",
+          code: "invalid-input",
+          next: [
+            { argv: ["aio", "commerce", "instance", "create", "options"] },
+          ],
           details: {
             invalid: [
-              { flag: "region", value: "eu", allowed: ["na"] },
-              { flag: "data-pack", value: "nope", allowed: ["adobe-store"] },
+              { input: "region", value: "eu", allowed: ["na"] },
+              { input: "data-pack", value: "nope", allowed: ["adobe-store"] },
             ],
           },
         },
@@ -136,10 +139,10 @@ const scenarios: Scenario[] = [
       code: 2,
       output: {
         error: {
-          code: "invalid-create-input",
+          code: "invalid-input",
           details: {
             invalid: [
-              { flag: "cloud-provider", value: "azure", allowed: ["aws"] },
+              { input: "cloud-provider", value: "azure", allowed: ["aws"] },
             ],
           },
         },

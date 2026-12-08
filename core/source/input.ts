@@ -31,6 +31,16 @@ interface InputSetup {
   prompted: () => void;
 }
 
+/** A value a command can't use. */
+// oxlint-disable-next-line typescript/consistent-type-definitions -- An interface has no index signature, so the error's details would not take it as JSON.
+type InvalidValue = {
+  /** The name of its flag or positional. A flag's name has no dashes. */
+  input: string;
+  value: string;
+  /** The values allowed instead, where they are a list. */
+  allowed?: readonly string[];
+};
+
 /** Whether a clack prompt answered, rather than returned the symbol of Ctrl-C. */
 const isAnswer = <T>(answer: T): answer is Exclude<T, symbol> =>
   !isCancel(answer);
@@ -52,37 +62,11 @@ export const createInput = ({
   const named = (input: string) =>
     positionals.includes(input) ? `<${input}>` : `--${input}`;
 
-  /**
-   * Fails with one error that names every invalid value and, when the command can't prompt, every
-   * missing input. Call it before the first prompt, so a run learns all of them at once.
-   *
-   * @param inputs - The value of each input by its name, `undefined` when missing. A flag's name has
-   * no dashes.
-   * @param invalid - Each value the command can't use, with the name of its input and the values
-   * allowed instead where they are a list.
-   * @param next - Commands that help the user give valid values, such as one that lists them. They
-   * follow the rerun with the missing inputs.
-   *
-   * @throws {CommandError} `invalid-input`, exit 2, when a value is invalid.
-   * @throws {CommandError} `missing-input`, exit 2, when a value is missing and no prompt can run.
-   */
-  const require = (
-    inputs: Readonly<Record<string, string | readonly string[] | undefined>>,
-    invalid: readonly {
-      input: string;
-      value: string;
-      allowed?: readonly string[];
-    }[] = [],
-    next: readonly NextCommand[] = []
+  const inputError = (
+    missing: readonly string[],
+    invalid: readonly InvalidValue[],
+    next: readonly NextCommand[]
   ) => {
-    const missing = interactive
-      ? []
-      : Object.keys(inputs).filter((input) => inputs[input] === undefined);
-
-    if (missing.length === 0 && invalid.length === 0) {
-      return;
-    }
-
     const invalidNames = [...new Set(invalid.map(({ input }) => input))];
 
     const message = [
@@ -94,7 +78,7 @@ export const createInput = ({
         : []),
     ].join(" ");
 
-    throw new CommandError({
+    return new CommandError({
       code: invalid.length > 0 ? "invalid-input" : "missing-input",
       exit: "usage",
       message,
@@ -131,12 +115,53 @@ export const createInput = ({
     });
   };
 
+  /**
+   * Fails with one error that names every invalid value and, when the command can't prompt, every
+   * missing input. Call it before the first prompt, so a run learns all of them at once.
+   *
+   * @param inputs - The value of each input by its name, `undefined` when missing. A flag's name has
+   * no dashes.
+   * @param invalid - Each value the command can't use.
+   * @param next - Commands that help the user give valid values, such as one that lists them. They
+   * follow the rerun with the missing inputs.
+   *
+   * @throws {CommandError} `invalid-input`, exit 2, when a value is invalid.
+   * @throws {CommandError} `missing-input`, exit 2, when a value is missing and no prompt can run.
+   */
+  const require = (
+    inputs: Readonly<Record<string, string | readonly string[] | undefined>>,
+    invalid: readonly InvalidValue[] = [],
+    next: readonly NextCommand[] = []
+  ) => {
+    const missing = interactive
+      ? []
+      : Object.keys(inputs).filter((input) => inputs[input] === undefined);
+
+    if (missing.length > 0 || invalid.length > 0) {
+      throw inputError(missing, invalid, next);
+    }
+  };
+
   return {
     /** Whether a prompt can run: stdin and stderr are terminals, `--json` is off and `CI` is unset. */
     interactive,
     /** The words of the command as the user ran it, without `--json`, for a next step that runs it again. */
     command,
     require,
+    /**
+     * The `invalid-input` error {@link require} throws for invalid values, for a command that finds
+     * them only after its prompts and throws it itself.
+     *
+     * @param invalid - Each value the command can't use.
+     * @param next - Commands that help the user give valid values, such as one that lists them.
+     *
+     * @example
+     * throw input.invalid([{ input: "region", value: "mars", allowed: ["eu", "na"] }]);
+     */
+    invalid: (
+      invalid: readonly InvalidValue[],
+      next: readonly NextCommand[] = []
+    ) => inputError([], invalid, next),
     /**
      * Asks for a missing input. It checks that a prompt can run before `prompt` starts, so slow
      * work inside `prompt`, such as listing the choices, never runs where it can't ask.

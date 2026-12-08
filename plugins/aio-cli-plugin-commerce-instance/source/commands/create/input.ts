@@ -36,14 +36,6 @@ interface CreateFlags {
   description?: string;
 }
 
-/** A flag whose value the metadata doesn't allow, and the values it allows. */
-interface Invalid {
-  flag: string;
-  value: string;
-  /** What the metadata offers, or nothing for a free value such as the name. */
-  allowed?: readonly string[];
-}
-
 const requiredInput = async (
   name: string,
   value: string | undefined,
@@ -83,47 +75,25 @@ const requiredInput = async (
   );
 };
 
-// The row of an invalid flag: an empty name, or a value the metadata doesn't offer.
-const invalidRow = ({ flag, value, allowed }: Invalid) =>
-  [
-    `--${flag}`,
-    allowed === undefined
-      ? "It is empty."
-      : `${value} is not available.${allowed.length === 0 ? "" : ` Use ${allowed.join(", ")}.`}`,
-  ] as const;
-
-// The error that names every invalid input of a kind of instance, such as `accs sandbox`.
-const invalidInputError = (invalid: Invalid[], kind: string) =>
-  new CommandError({
-    code: "invalid-create-input",
-    message: `Can't create the instance. ${invalid.length === 1 ? "One input is" : `${invalid.length} inputs are`} invalid for ${kind} instances.`,
-    rows: invalid.map((entry) => invalidRow(entry)),
-    next: [
-      {
-        label: "See what is available",
-        command: ["aio", "commerce", "instance", "create", "options"],
-      },
-    ],
-    exit: "usage",
-    details: {
-      invalid: invalid.map(({ flag, value, allowed }) => ({
-        flag,
-        value,
-        allowed,
-      })),
-    },
-  });
-
 const wordsOf = (entries: Availability[]) =>
   entries.map(({ code }) => toWord(code));
 
 // The invalid entry of a flag whose value names none of the offered entries.
 const notOffered = (
-  flag: string,
+  input: string,
   value: string,
   found: Availability | undefined,
   offered: Availability[]
-) => (found === undefined ? [{ flag, value, allowed: wordsOf(offered) }] : []);
+) =>
+  found === undefined
+    ? [
+        {
+          input,
+          value,
+          allowed: offered.length === 0 ? undefined : wordsOf(offered),
+        },
+      ]
+    : [];
 
 /**
  * Asks for each input the flags leave out, then checks every input against the metadata, so all
@@ -137,8 +107,7 @@ const notOffered = (
  * @returns The request to send, with Commerce Cloud Manager's codes, the words of the inputs it
  * checked, and whether any input was asked for.
  *
- * @throws {CommandError} `invalid-create-input`, exit 2, with a row and a `details.invalid` entry
- * per invalid flag.
+ * @throws {CommandError} `invalid-input`, exit 2, naming every invalid flag.
  */
 export const creationInput = async (
   flags: CreateFlags,
@@ -234,8 +203,8 @@ export const creationInput = async (
     offeredCloudProvider === undefined ||
     (dataPack !== undefined && offeredDataPack === undefined)
   ) {
-    const invalid: Invalid[] = [
-      ...(name === "" ? [{ flag: "name", value: name }] : []),
+    const invalid = [
+      ...(name === "" ? [{ input: "name", value: name }] : []),
       ...notOffered("region", region, offeredRegion, regions),
       ...(offeredRegion === undefined
         ? []
@@ -250,7 +219,12 @@ export const creationInput = async (
         : notOffered("data-pack", dataPack, offeredDataPack, dataPacks)),
     ];
 
-    throw invalidInputError(invalid, `${flags.product} ${environment}`);
+    throw input.invalid(invalid, [
+      {
+        label: "See what is available",
+        command: ["aio", "commerce", "instance", "create", "options"],
+      },
+    ]);
   }
 
   const request: CreateInput = {
