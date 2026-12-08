@@ -104,7 +104,7 @@ const scenarios: Scenario[] = [
           "--region",
           "eu",
           "--data-pack",
-          "NOPE",
+          "nope",
         ],
       },
     ],
@@ -116,7 +116,7 @@ const scenarios: Scenario[] = [
           details: {
             invalid: [
               { flag: "region", value: "eu", allowed: ["na"] },
-              { flag: "data-pack", value: "NOPE", allowed: ["adobe-store"] },
+              { flag: "data-pack", value: "nope", allowed: ["adobe-store"] },
             ],
           },
         },

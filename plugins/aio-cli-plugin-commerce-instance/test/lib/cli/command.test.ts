@@ -89,4 +89,48 @@ describe("shared command runtime", () => {
 
     expect(result.stderr).not.toMatch(/TimeoutNaNWarning/u);
   });
+
+  it.each([
+    {
+      command: "list",
+      args: ["--product", "ACCS", "--state", "Ready"],
+      output: { instances: [{ tenantId: tenant.tenantId }] },
+    },
+    {
+      command: "create",
+      args: [
+        "--name",
+        "new",
+        "--product",
+        "ACCS",
+        "-e",
+        "SANDBOX",
+        "--region",
+        "NA",
+        "--cloud-provider",
+        "awS",
+        "--data-pack",
+        "Adobe-Store",
+        "--dry-run",
+      ],
+      output: {
+        changes: [
+          {
+            request: {
+              product: "COMMERCE_AS_A_CLOUD_SERVICE",
+              type: "SANDBOX",
+              region: "NA",
+              cloudProvider: "AWS",
+              dataPack: { code: "ADOBE_STORE" },
+            },
+          },
+        ],
+      },
+    },
+  ])(
+    "takes the words of $command's flags in any case",
+    ({ command, args, output }) => {
+      expect(runCli(command, args)).toMatchObject({ code: 0, output });
+    }
+  );
 });

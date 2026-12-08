@@ -65,11 +65,13 @@ export default class List extends InstanceCommand<typeof List> {
       options: Object.values(PRODUCT_WORDS),
       multiple: true,
       delimiter: ",",
+      parse: async (input) => input.toLowerCase(),
     }),
     state: Flags.string({
       description: `Show only instances in these states, separated by commas: ${STATES.join(", ")}.`,
       multiple: true,
       delimiter: ",",
+      parse: async (input) => input.toLowerCase(),
     }),
   };
 

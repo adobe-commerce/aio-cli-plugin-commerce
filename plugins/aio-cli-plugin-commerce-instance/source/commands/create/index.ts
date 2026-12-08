@@ -26,6 +26,19 @@ import { instanceRows } from "#lib/instance/rows";
 
 import type { Row } from "@adobe/aio-cli-lib-commerce/output";
 
+// oclif checks `options` before `parse`, so these flags check their words here, in any case.
+const parseWord =
+  <const W extends string>(words: readonly W[]) =>
+  async (input: string) => {
+    const word = words.find((entry) => entry === input.toLowerCase());
+
+    if (word === undefined) {
+      throw new Error(`Expected ${input} to be one of: ${words.join(", ")}`);
+    }
+
+    return word;
+  };
+
 /** Submit one standalone instance creation, optionally following its exact identity. */
 export default class Create extends InstanceCommand<typeof Create> {
   static override enableJsonFlag = true;
@@ -43,30 +56,35 @@ export default class Create extends InstanceCommand<typeof Create> {
     ...commerceFlags.dryRun,
     ...commerceFlags.follow,
     name: Flags.string({ description: "The instance's name." }),
-    product: Flags.option({
+    product: Flags.custom<"accs" | "aco">({
       description:
         "The product to create, Adobe Commerce as a Cloud Service (accs) or Adobe Commerce Optimizer (aco).",
-      options: ["accs", "aco"] as const,
-      default: "accs" as const,
+      default: "accs",
+      helpValue: "accs|aco",
+      parse: parseWord(["accs", "aco"]),
     })(),
-    environment: Flags.option({
+    environment: Flags.custom<"sandbox" | "production">({
       char: "e",
       aliases: ["env"],
       description: "The environment, sandbox or production.",
-      options: ["sandbox", "production"] as const,
+      helpValue: "sandbox|production",
+      parse: parseWord(["sandbox", "production"]),
     })(),
     region: Flags.string({
       description:
         "The region. Run aio commerce instance create options to list them.",
+      parse: async (input) => input.toLowerCase(),
     }),
-    "cloud-provider": Flags.option({
+    "cloud-provider": Flags.custom<"aws" | "azure">({
       description:
         "The cloud provider. Without it, create takes the only one the region offers, else aws. Run aio commerce instance create options to see the ones each region offers.",
-      options: ["aws", "azure"] as const,
+      helpValue: "aws|azure",
+      parse: parseWord(["aws", "azure"]),
     })(),
     "data-pack": Flags.string({
       description:
         "A data pack to install. Run aio commerce instance create options to list them.",
+      parse: async (input) => input.toLowerCase(),
     }),
     description: Flags.string({ description: "The instance's description." }),
   };
