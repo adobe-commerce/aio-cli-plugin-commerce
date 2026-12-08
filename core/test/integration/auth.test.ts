@@ -16,6 +16,7 @@ import {
   createCommandRunner,
   createTempAioConfig,
 } from "@adobe/aio-cli-lib-commerce/testing";
+import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import {
   afterAll,
@@ -46,6 +47,7 @@ describe("reading aio's login", () => {
 
     return () => {
       vi.unstubAllEnvs();
+      server.resetHandlers();
     };
   });
 
@@ -97,6 +99,52 @@ describe("reading aio's login", () => {
       await expect(readFile(aio.file, "utf-8")).resolves.toBe(before);
     }
   );
+
+  it("asks for aio login without a terminal when IMS refuses to renew it, without starting it", async () => {
+    server.use(
+      http.post("https://ims-na1.adobelogin.com/ims/token/v1", () =>
+        HttpResponse.json({ error: "invalid_grant" }, { status: 400 })
+      )
+    );
+
+    const payload = Buffer.from(
+      JSON.stringify({ type: "refresh_token" })
+    ).toString("base64url");
+
+    // An earlier login on a terminal, or `aio app deploy`, leaves `cli.bare-output` in the context,
+    // which lets aio-lib-ims fall back to its browser login. `open` and `timeout` keep that login
+    // from opening a browser or waiting if it starts.
+    const aio = await createTempAioConfig({
+      login: false,
+      config: {
+        ims: {
+          contexts: {
+            cli: {
+              "cli.bare-output": true,
+              open: false,
+              timeout: 1,
+              access_token: { token: "cached-token", expiry: Date.now() },
+              refresh_token: {
+                token: `e30.${payload}.signature`,
+                expiry: Date.now() + 3_600_000,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    onTestFinished(aio.cleanup);
+
+    // A started login prints its URI on the process's stderr, which fails the run.
+    const run = await runCommand(Token, ["--json"]);
+
+    expect(run.exitCode).toBe(1);
+
+    expect(run.json).toMatchObject({
+      error: { code: "not-logged-in", next: [{ argv: ["aio", "login"] }] },
+    });
+  });
 
   it("offers no aio login in CI", async () => {
     vi.stubEnv("CI", "true");

@@ -49,10 +49,13 @@ declare module "@adobe/aio-lib-ims" {
         local?: boolean
       ) => Promise<void>;
     };
-    /** A valid access token for the context: cached, renewed, or from a new login. */
+    /**
+     * A valid access token for the context: cached, renewed, or from a new login. The options
+     * override the context's data for the login.
+     */
     getToken: (
       contextName: string,
-      options: Record<string, never>
+      options: Record<string, undefined>
     ) => Promise<string>;
   };
 

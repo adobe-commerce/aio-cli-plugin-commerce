@@ -27,6 +27,13 @@ import type { OutputStream } from "#output/print";
 // The name of aio's CLI IMS context, the one `aio login` fills.
 const CLI_CONTEXT = "cli";
 
+// The setting of an IMS context that lets aio-lib-ims fall back to aio's browser login.
+const BARE_OUTPUT = "cli.bare-output";
+
+// aio-lib-ims merges getToken's options over the context's data, and the browser login checks the
+// setting again in that merge, so this makes a failed renewal fail even when the context has it.
+const WITHOUT_LOGIN = { [BARE_OUTPUT]: undefined };
+
 // The code of the error `@adobe/aio-lib-ims-oauth` throws when a login would open a browser in CI.
 const CI_LOGIN_ERROR = "IMSOAUTHCLI_LOGIN_CI_ERROR";
 
@@ -229,20 +236,23 @@ export const readToken = async ({
     });
   }
 
+  const canLogIn = login && interactive;
+
   if (contextName === CLI_CONTEXT && !hasUsableToken(data)) {
-    if (!(login && interactive)) {
+    if (!canLogIn) {
       throw notLoggedIn("aio is not logged in.");
     }
 
     diagnostics?.debug("Opening aio's browser login");
 
     // aio's browser login runs only for a context with this setting, which `aio app deploy` sets too.
-    await ims.context.setCli?.({ "cli.bare-output": true }, false);
+    await ims.context.setCli?.({ [BARE_OUTPUT]: true }, false);
   }
 
+  // When IMS refuses to renew the token, aio-lib-ims falls back to the browser login.
   const token = withConsoleLogOn(
     stderr,
-    async () => await ims.getToken(contextName, {})
+    async () => await ims.getToken(contextName, canLogIn ? {} : WITHOUT_LOGIN)
   );
 
   try {
@@ -250,6 +260,13 @@ export const readToken = async ({
       ? await token
       : await withTimeout(token, timeoutMs);
   } catch (error) {
+    if (!canLogIn) {
+      throw notLoggedIn(
+        "aio could not get an access token without a new login.",
+        error
+      );
+    }
+
     const reason = v.is(errorCodeSchema, error)
       ? "aio can't open a browser to log in in CI."
       : stringifyError(error);
