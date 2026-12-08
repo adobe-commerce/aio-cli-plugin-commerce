@@ -13,8 +13,8 @@
 import { CommandError, commerceFlags } from "@adobe/aio-cli-lib-commerce";
 
 import { getOrgId } from "#lib/auth/session";
-import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
-import { toInstance } from "#lib/commerce-cloud-manager/words";
+import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
+import { toInstance } from "#lib/ccm/words";
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import { resolveTenant, SOURCES } from "#lib/instance/context/resolve";
 import { clearInstance, readSavedInstance } from "#lib/instance/context/store";

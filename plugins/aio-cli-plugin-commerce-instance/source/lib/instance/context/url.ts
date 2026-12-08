@@ -13,7 +13,7 @@
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import { getCliEnv } from "@adobe/aio-lib-env";
 
-import type { Tenant } from "#lib/commerce-cloud-manager/types";
+import type { Tenant } from "#lib/ccm/types";
 
 const saasDomain = "api.commerce.adobe.com";
 

@@ -17,8 +17,8 @@ import { followStep } from "#lib/instance/next";
 
 import type { FollowOperation } from "@adobe/aio-cli-lib-commerce";
 import type { Options } from "ky";
-import type { CommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
-import type { Tenant } from "#lib/commerce-cloud-manager/types";
+import type { CommerceCloudManagerClient } from "#lib/ccm/api-client";
+import type { Tenant } from "#lib/ccm/types";
 
 /** What the command waits for: a creation, a deletion, or any end state. */
 type Operation = "create" | "delete" | "status";

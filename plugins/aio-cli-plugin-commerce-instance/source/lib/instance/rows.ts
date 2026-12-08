@@ -13,7 +13,7 @@
 import { instanceUrls } from "#lib/instance/context/url";
 
 import type { Row } from "@adobe/aio-cli-lib-commerce/output";
-import type { Tenant } from "#lib/commerce-cloud-manager/types";
+import type { Tenant } from "#lib/ccm/types";
 
 /**
  * The rows people read about an instance.

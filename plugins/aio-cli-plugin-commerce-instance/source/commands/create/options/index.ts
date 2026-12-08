@@ -13,14 +13,11 @@
 import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 
 import { getOrgId } from "#lib/auth/session";
-import {
-  createCommerceCloudManagerClient,
-  offers,
-} from "#lib/commerce-cloud-manager/api-client";
+import { createCommerceCloudManagerClient, offers } from "#lib/ccm/api-client";
 import { InstanceCommand } from "#lib/instance/command";
 import { nextStep } from "#lib/instance/next";
 
-import type { Availability } from "#lib/commerce-cloud-manager/types";
+import type { Availability } from "#lib/ccm/types";
 
 /** Read creation capabilities and credits for the current organization. */
 export default class CreateOptions extends InstanceCommand<

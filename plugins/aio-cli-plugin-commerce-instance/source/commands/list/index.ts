@@ -14,14 +14,14 @@ import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 
 import { getOrgId } from "#lib/auth/session";
-import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
+import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
 import {
   PRODUCT_WORDS,
   productWord,
   STATES,
   toInstance,
   toWord,
-} from "#lib/commerce-cloud-manager/words";
+} from "#lib/ccm/words";
 import { InstanceCommand } from "#lib/instance/command";
 import { readAliases } from "#lib/instance/context/aliases";
 import { readSavedInstance } from "#lib/instance/context/store";

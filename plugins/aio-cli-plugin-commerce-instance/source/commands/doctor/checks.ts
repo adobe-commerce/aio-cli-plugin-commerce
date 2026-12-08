@@ -19,7 +19,7 @@ import { instanceUrls, parseInstanceUrl } from "#lib/instance/context/url";
 
 import type { Check } from "@adobe/aio-cli-lib-commerce/output";
 import type { Session } from "#lib/auth/session";
-import type { Tenant } from "#lib/commerce-cloud-manager/types";
+import type { Tenant } from "#lib/ccm/types";
 
 /** The checks `doctor` runs, all of them by default. */
 export const CHECKS = ["graphql", "api", "admin"] as const;

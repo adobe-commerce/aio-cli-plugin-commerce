@@ -11,10 +11,7 @@
  */
 
 import type { InferOutput } from "valibot";
-import type {
-  metadataSchema,
-  tenantSchema,
-} from "#lib/commerce-cloud-manager/schema";
+import type { metadataSchema, tenantSchema } from "#lib/ccm/schema";
 
 /** Validated canonical resource identity and advertised capabilities from CCM. */
 export type Tenant = InferOutput<typeof tenantSchema>;

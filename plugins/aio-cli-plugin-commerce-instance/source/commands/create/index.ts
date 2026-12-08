@@ -15,8 +15,8 @@ import { Flags } from "@oclif/core";
 
 import { creationInput } from "#commands/create/input";
 import { getOrgId } from "#lib/auth/session";
-import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
-import { toInstance } from "#lib/commerce-cloud-manager/words";
+import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
+import { toInstance } from "#lib/ccm/words";
 import { InstanceCommand } from "#lib/instance/command";
 import { instanceUrls } from "#lib/instance/context/url";
 import { followTenant } from "#lib/instance/lifecycle/wait";

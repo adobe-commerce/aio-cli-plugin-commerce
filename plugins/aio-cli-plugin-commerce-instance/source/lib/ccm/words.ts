@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import type { Tenant } from "#lib/commerce-cloud-manager/types";
+import type { Tenant } from "#lib/ccm/types";
 
 /** The word people type for each Commerce Cloud Manager product that has one. */
 export const PRODUCT_WORDS = {

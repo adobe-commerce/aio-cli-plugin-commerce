@@ -15,7 +15,7 @@ import path from "node:path";
 
 import { parseInstanceUrl } from "#lib/instance/context/url";
 
-import type { Tenant } from "#lib/commerce-cloud-manager/types";
+import type { Tenant } from "#lib/ccm/types";
 
 /** The org and instance a change acts on. */
 interface Target {

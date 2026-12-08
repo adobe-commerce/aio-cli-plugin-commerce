@@ -10,12 +10,12 @@
  * governing permissions and limitations under the License.
  */
 
-import * as endpoints from "#lib/commerce-cloud-manager/endpoints";
-import { toCommerceCloudManagerError } from "#lib/commerce-cloud-manager/errors";
-import { CommerceCloudManagerHttpClient } from "#lib/commerce-cloud-manager/http-client";
+import * as endpoints from "#lib/ccm/endpoints";
+import { toCommerceCloudManagerError } from "#lib/ccm/errors";
+import { CommerceCloudManagerHttpClient } from "#lib/ccm/http-client";
 
-import type { CommerceCloudManagerHttpClientParams } from "#lib/commerce-cloud-manager/http-client";
-import type { Availability } from "#lib/commerce-cloud-manager/types";
+import type { CommerceCloudManagerHttpClientParams } from "#lib/ccm/http-client";
+import type { Availability } from "#lib/ccm/types";
 
 type Endpoint<TArgs extends unknown[], TResult> = (
   httpClient: CommerceCloudManagerHttpClient,

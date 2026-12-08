@@ -25,7 +25,7 @@ import * as v from "valibot";
 import { getOrgId } from "#lib/auth/session";
 import { parseInstanceUrl } from "#lib/instance/context/url";
 
-import type { Tenant } from "#lib/commerce-cloud-manager/types";
+import type { Tenant } from "#lib/ccm/types";
 
 // The key of the saved instance in aio's config, global or in a project's `.aio`.
 const INSTANCE_KEY = "commerce.instance";

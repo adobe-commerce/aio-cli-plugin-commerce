@@ -13,7 +13,7 @@
 import { getExperienceHost, getStudioUrl } from "#lib/instance/context/url";
 import { requireReady } from "#lib/instance/lifecycle/wait";
 
-import type { Tenant } from "#lib/commerce-cloud-manager/types";
+import type { Tenant } from "#lib/ccm/types";
 
 /**
  * The URL `open` opens for a ready instance. It is the Experience Cloud URL of its Commerce Admin,
