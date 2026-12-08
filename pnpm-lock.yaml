@@ -184,8 +184,8 @@ importers:
   plugins/aio-cli-plugin-commerce:
     dependencies:
       '@adobe/aio-cli-plugin-commerce-app':
-        specifier: ^0.1.0-alpha-20261208012815
-        version: 0.1.0-alpha-20261208012815(typescript@7.0.2)
+        specifier: ^0.1.0-alpha-20261208213143
+        version: 0.1.0-alpha-20261208213143(typescript@7.0.2)
       '@adobe/aio-cli-plugin-commerce-extensibility':
         specifier: workspace:^
         version: link:../legacy/aio-cli-plugin-commerce-extensibility
@@ -327,8 +327,8 @@ packages:
     resolution: {integrity: sha512-IMKuOIBM7X6ZK7cXOI3d44fhf2nq7ac7rmkzp/M5w4yarntBgSBsba30zrQsJL/rZxhBQTlwK3ia4qfbheRnjg==}
     engines: {node: '>=18'}
 
-  '@adobe/aio-cli-lib-commerce@1.0.0-alpha-20261208011938':
-    resolution: {integrity: sha512-vqFklAmLv9Lx2OEGtR/t2yEdKDs7Nb/f2y20JckM7Jg6tZcV+5+LjGw25bEEa+A9mRquIueoM/M2qjHxAS7G1Q==, tarball: https://artifactory.corp.adobe.com/artifactory/api/npm/npm-adobe-release/@adobe/aio-cli-lib-commerce/-/@adobe/aio-cli-lib-commerce-1.0.0-alpha-20261208011938.tgz}
+  '@adobe/aio-cli-lib-commerce@1.0.0-alpha-20261208213143':
+    resolution: {integrity: sha512-Du/fY368i+KAo+NVoAq6IAo9Pn1+G4EcixfYDeFYJbo+GOx8jyZB9u93d0nCCCPPSwlUz5LrNJAiZLQbakyDvg==, tarball: https://artifactory.corp.adobe.com/artifactory/api/npm/npm-adobe-release/@adobe/aio-cli-lib-commerce/-/@adobe/aio-cli-lib-commerce-1.0.0-alpha-20261208213143.tgz}
     engines: {node: ^22.23.4 || ^24.22.1 || ^26.12.1}
 
   '@adobe/aio-cli-lib-console@5.2.0':
@@ -339,8 +339,8 @@ packages:
     resolution: {integrity: sha512-qhymMtG1EmLd3HIlpvr9F51ePFA1dFIIRfIMMY4bLMM++2TqFjYCU++IKZpcYpMm2gSrzLmUkC44nlRC2ao/EQ==}
     engines: {node: '>=20'}
 
-  '@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261208012815':
-    resolution: {integrity: sha512-JH5SvnbkhNmqvj7kmGRxk+WMkNqs7PnLt8LOX23XOFEstjuBcD8yBtITINZISWgExrv82oRHipUrwi6+qDJnIQ==, tarball: https://artifactory.corp.adobe.com/artifactory/api/npm/npm-adobe-release/@adobe/aio-cli-plugin-commerce-app/-/@adobe/aio-cli-plugin-commerce-app-0.1.0-alpha-20261208012815.tgz}
+  '@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261208213143':
+    resolution: {integrity: sha512-0ysrzWNRKE7fxWjoPjk/TOpdoknxrnT8iFmJC8Yy41Fj6WaEatBqQ5MlayFuis/IAh1NkVceibpBPXtV+v3WAA==, tarball: https://artifactory.corp.adobe.com/artifactory/api/npm/npm-adobe-release/@adobe/aio-cli-plugin-commerce-app/-/@adobe/aio-cli-plugin-commerce-app-0.1.0-alpha-20261208213143.tgz}
     engines: {node: '>=22 <=26'}
 
   '@adobe/aio-commerce-lib-api@1.5.2-alpha-20261204160819':
@@ -4236,15 +4236,17 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@adobe/aio-cli-lib-commerce@1.0.0-alpha-20261208011938(typescript@7.0.2)':
+  '@adobe/aio-cli-lib-commerce@1.0.0-alpha-20261208213143(typescript@7.0.2)':
     dependencies:
       '@adobe/aio-commerce-lib-core': 1.5.0-alpha-20261204160819(typescript@7.0.2)
       '@adobe/aio-lib-core-config': 5.0.1
+      '@adobe/aio-lib-env': 3.0.1
       '@adobe/aio-lib-ims': 8.1.2
       '@clack/prompts': 1.9.0
       '@dotenvx/primitives': 4.4.0
       '@npmcli/package-json': 8.0.1
       '@oclif/core': 4.14.0
+      fast-string-width: 3.0.2
       fast-wrap-ansi: 0.2.2
       local-pkg: 2.0.0
       package-manager-detector: 1.10.0
@@ -4284,17 +4286,17 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261208012815(typescript@7.0.2)':
+  '@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261208213143(typescript@7.0.2)':
     dependencies:
       '@adobe/aio-cli-lib-app-config': 4.2.0
-      '@adobe/aio-cli-lib-commerce': 1.0.0-alpha-20261208011938(typescript@7.0.2)
+      '@adobe/aio-cli-lib-commerce': 1.0.0-alpha-20261208213143(typescript@7.0.2)
       '@adobe/aio-commerce-lib-core': 1.5.0-alpha-20261204160819(typescript@7.0.2)
       '@adobe/aio-lib-core-config': 5.0.1
       '@adobe/aio-lib-ims': 8.1.2
       '@clack/prompts': 1.9.0
       '@oclif/core': 4.14.0
       esbuild: 0.28.2
-      ky: 1.14.3
+      ky: 2.2.0
       lockparse: 0.5.3
       magicast: 0.5.5
       modern-tar: 0.8.7
