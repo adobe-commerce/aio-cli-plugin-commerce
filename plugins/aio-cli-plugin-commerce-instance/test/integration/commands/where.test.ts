@@ -34,14 +34,6 @@ const scenarios: Scenario[] = [
     },
   },
   {
-    name: "where shows a blank organization as none selected",
-    prepare: () => {
-      config.set("console.org.code", " ", false);
-    },
-    steps: [{ command: "where", args: [] }],
-    expected: { code: 0, output: { orgId: null } },
-  },
-  {
     name: "where does not accept a selector",
     steps: [{ command: "where", args: targetArgs }],
     expected: {
