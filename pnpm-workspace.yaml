@@ -33,5 +33,7 @@ allowBuilds:
   tree-sitter-json: false
 minimumReleaseAgeExclude:
   - "@adobe/aio-cli-lib-commerce@1.0.0-alpha-20261207122450"
+  - "@adobe/aio-cli-lib-commerce@1.0.0-alpha-20261208011938"
   - "@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261207125505"
+  - "@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261208012815"
   - "@adobe/aio-commerce-lib-core@1.5.0-alpha-20261204160819"
