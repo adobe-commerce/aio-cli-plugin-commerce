@@ -66,21 +66,6 @@ export default class Delete extends InstanceCommand<typeof Delete> {
       command: this.input.command,
     });
 
-    output.context([
-      ...instanceContext({
-        name: instance.name,
-        baseUrl,
-        source:
-          source === "local" || source === "global"
-            ? SOURCES[source]
-            : undefined,
-      }),
-      ["Environment", instance.type],
-      ["Instance ID", instance.tenantId],
-      ["Product", toProductName(instance.product)],
-      ["Organization", instance.ownerId],
-    ]);
-
     if ((instance.projectCode ?? "") !== "") {
       throw new CommandError({
         code: "project-owned-instance",
@@ -109,6 +94,21 @@ export default class Delete extends InstanceCommand<typeof Delete> {
         note: REMOTE_NOTE,
       });
     }
+
+    output.context([
+      ...instanceContext({
+        name: instance.name,
+        baseUrl,
+        source:
+          source === "local" || source === "global"
+            ? SOURCES[source]
+            : undefined,
+      }),
+      ["Environment", instance.type],
+      ["Instance ID", instance.tenantId],
+      ["Product", toProductName(instance.product)],
+      ["Organization", instance.ownerId],
+    ]);
 
     await this.confirm({
       action: "delete",
