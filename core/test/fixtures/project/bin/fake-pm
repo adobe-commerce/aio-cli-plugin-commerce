@@ -11,7 +11,8 @@
 
 # Stands in for npm, npx, pnpm, yarn and bun, linked under their names. It appends the name it ran
 # as, its folder, the two variables a package manager must not get, and its arguments, one per
-# line, to $PM_RECORD, then exits with $PM_EXIT.
+# line, to $PM_RECORD. It prints $PM_SAY with ` out` on stdout and with ` err` on stderr when it is
+# set, then exits with $PM_EXIT.
 {
   basename "$0"
   pwd -P
@@ -20,5 +21,10 @@
     echo "$arg"
   done
 } >> "$PM_RECORD"
+
+if [ -n "${PM_SAY-}" ]; then
+  echo "$PM_SAY out"
+  echo "$PM_SAY err" >&2
+fi
 
 exit "${PM_EXIT:-0}"

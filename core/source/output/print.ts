@@ -265,6 +265,12 @@ export const createOutput = ({
      * once as a line instead.
      */
     spinner: createSpinner(stderr, { interactive, verbose, separate }),
+    /**
+     * Whether `spinner` animates: where a prompt can run and diagnostics don't print. Pass it as
+     * the package manager's `quiet` for a command that runs under the spinner, so the command's
+     * output doesn't break it.
+     */
+    spins: interactive && !verbose,
   };
 };
 

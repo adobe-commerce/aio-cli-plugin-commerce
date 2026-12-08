@@ -45,9 +45,19 @@ const DETECTOR_COMMANDS = {
   execRemote: "execute",
 } as const;
 
+/** How a package manager's command runs. */
+interface RunOptions {
+  /**
+   * Keeps the command's output in memory instead of writing it to stderr, so it doesn't break a
+   * spinner. When the command fails, its output prints on stderr before the error. Pass the
+   * output's `spins`.
+   */
+  quiet?: boolean;
+}
+
 /**
  * Runs a command line in `root`, with its output on this process's stderr, so stdout keeps only
- * the command's result.
+ * the command's result, or kept in the error it throws when `quiet`.
  *
  * @throws {CommandError} With `code` if it can't start or exits with a failure.
  */
@@ -55,7 +65,8 @@ const run = async (
   root: string,
   { command, args }: ResolvedCommand,
   code: "install-failed" | "command-failed",
-  diagnostics: Diagnostics | undefined
+  diagnostics: Diagnostics | undefined,
+  { quiet = false }: RunOptions = {}
 ) => {
   diagnostics?.debug("Running a command", { command, args, cwd: root });
 
@@ -73,8 +84,17 @@ const run = async (
     env: childEnvironment,
     // Windows runs package managers through `.cmd` shims, which need a shell.
     shell: process.platform === "win32",
-    stdio: ["ignore", STDERR, STDERR],
+    stdio: quiet ? ["ignore", "pipe", "pipe"] : ["ignore", STDERR, STDERR],
   });
+
+  const kept: Buffer[] = [];
+
+  // Both streams are null unless the output is kept.
+  for (const stream of [child.stdout, child.stderr]) {
+    stream?.on("data", (chunk: Buffer) => {
+      kept.push(chunk);
+    });
+  }
 
   // once() rejects when the command can't start.
   const exitCode = await once(child, "close")
@@ -93,6 +113,8 @@ const run = async (
       message: `${formatCommand([command, ...args])} failed in ${root}.`,
       next: [{ label: "See why", command: [command, ...args] }],
       details: { command, args, exitCode },
+      processOutput:
+        kept.length === 0 ? undefined : Buffer.concat(kept).toString(),
     });
   }
 };
@@ -167,35 +189,52 @@ export const getPackageManager = async (
     /**
      * Installs what package.json declares.
      *
+     * @param runOptions - `quiet` keeps the package manager's output unless it fails.
+     *
      * @throws {CommandError} `install-failed` if the package manager fails.
      */
-    install: async () => {
-      await run(root, resolve("install", []), "install-failed", diagnostics);
+    install: async (runOptions?: RunOptions) => {
+      await run(
+        root,
+        resolve("install", []),
+        "install-failed",
+        diagnostics,
+        runOptions
+      );
     },
     /**
      * Adds packages to the project, as `pnpm add` or `npm install` does.
      *
      * @param specs - The packages, such as `typescript@^5`.
+     * @param runOptions - `quiet` keeps the package manager's output unless it fails.
      *
      * @throws {CommandError} `install-failed` if the package manager fails.
      */
-    add: async (specs: string[]) => {
-      await run(root, resolve("add", specs), "install-failed", diagnostics);
+    add: async (specs: string[], runOptions?: RunOptions) => {
+      await run(
+        root,
+        resolve("add", specs),
+        "install-failed",
+        diagnostics,
+        runOptions
+      );
     },
     /**
      * Runs a binary installed in the project, as `pnpm exec` or `npx` does.
      *
      * @param bin - The binary's name.
      * @param args - Its arguments.
+     * @param runOptions - `quiet` keeps the binary's output unless it fails.
      *
      * @throws {CommandError} `command-failed` if it fails.
      */
-    exec: async (bin: string, args: string[]) => {
+    exec: async (bin: string, args: string[], runOptions?: RunOptions) => {
       await run(
         root,
         resolve("exec", [bin, ...args]),
         "command-failed",
-        diagnostics
+        diagnostics,
+        runOptions
       );
     },
     /**
@@ -203,15 +242,21 @@ export const getPackageManager = async (
      *
      * @param spec - The package, such as `create-app@^2`.
      * @param args - The binary's arguments.
+     * @param runOptions - `quiet` keeps the binary's output unless it fails.
      *
      * @throws {CommandError} `command-failed` if it fails.
      */
-    execRemote: async (spec: string, args: string[]) => {
+    execRemote: async (
+      spec: string,
+      args: string[],
+      runOptions?: RunOptions
+    ) => {
       await run(
         root,
         resolve("execRemote", [spec, ...args]),
         "command-failed",
-        diagnostics
+        diagnostics,
+        runOptions
       );
     },
   };

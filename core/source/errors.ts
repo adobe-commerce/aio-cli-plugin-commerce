@@ -71,6 +71,12 @@ interface CommandErrorFields {
   retryable?: boolean;
   /** How long the service asked to wait before the call is tried again. */
   retryAfterMs?: number;
+  /**
+   * What a process the command ran printed while its output was kept, such as a package manager
+   * under a spinner. It prints on stderr as it is, before the error, and never in the `--json`
+   * document.
+   */
+  processOutput?: string;
 }
 
 /** An error a command reports to the user. The command exits with its `exit` code. */
@@ -84,6 +90,7 @@ export class CommandError extends Error {
   readonly details?: ErrorDetails;
   readonly retryable: boolean;
   readonly retryAfterMs?: number;
+  readonly processOutput?: string;
 
   constructor(fields: CommandErrorFields, options?: ErrorOptions) {
     super(fields.message, options);
@@ -96,6 +103,7 @@ export class CommandError extends Error {
     this.details = fields.details;
     this.retryable = fields.retryable ?? false;
     this.retryAfterMs = fields.retryAfterMs;
+    this.processOutput = fields.processOutput;
   }
 
   /**

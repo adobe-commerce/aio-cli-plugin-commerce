@@ -67,12 +67,19 @@ interface FailureOutput {
 /**
  * Prints a failure as the conventions shape it: the `--json` error document, or the message, its
  * rows, the hint and the next commands on stderr. An interruption prints no document and no
- * error mark. Everything printed is masked and cleaned of escape sequences.
+ * error mark. The output a process printed while it was kept goes to stderr first, as it is but
+ * masked. Everything else printed is masked and cleaned of escape sequences.
  *
  * @param failure - The error the command reports.
  * @param output - The streams and the secret keys.
  */
 export const reportFailure = (failure: CommandError, output: FailureOutput) => {
+  if (failure.processOutput !== undefined) {
+    const kept = maskText(failure.processOutput);
+
+    output.stderr.write(kept.endsWith("\n") ? kept : `${kept}\n`);
+  }
+
   const message = clean(failure.message);
   const hint = failure.hint === undefined ? undefined : clean(failure.hint);
 

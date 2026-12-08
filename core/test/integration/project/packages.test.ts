@@ -19,6 +19,7 @@ import {
   findMissingPackages,
   getPackageManager,
 } from "@adobe/aio-cli-lib-commerce/project";
+import { createCommandRunner } from "@adobe/aio-cli-lib-commerce/testing";
 import {
   afterEach,
   beforeEach,
@@ -28,7 +29,12 @@ import {
   vi,
 } from "vite-plus/test";
 
+import { Install } from "#test/fixtures/commands/install";
 import { makeProject } from "#test/utils/project";
+
+const runCommand = createCommandRunner({
+  root: new URL("../../..", import.meta.url),
+});
 
 /** The fake npm, npx, pnpm, yarn and bun, which record how they were run. */
 const FAKE_BIN = fileURLToPath(
@@ -222,6 +228,52 @@ describe(getPackageManager, () => {
       },
       next: [{ command: ["pnpm", "dlx", "create-app@^2", "--yes"] }],
     });
+  });
+});
+
+describe("a package manager run under a spinner", () => {
+  beforeEach(async () => {
+    vi.stubEnv("PATH", `${FAKE_BIN}${path.delimiter}${process.env.PATH ?? ""}`);
+
+    vi.stubEnv("PM_RECORD", path.join(await makeProject(), "record.txt"));
+
+    vi.stubEnv("PM_SAY", "fake-pm");
+
+    vi.stubEnv("CI", undefined);
+
+    vi.stubEnv("DEBUG", undefined);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("prints the package manager's output on stderr when it fails, and exits 1", async () => {
+    vi.stubEnv("PM_EXIT", "3");
+
+    const root = await makeProject({ "pnpm-lock.yaml": "" });
+
+    const run = await runCommand(Install, [`--root=${root}`], {
+      terminal: true,
+    });
+
+    expect(run.exitCode).toBe(1);
+
+    expect(run.stderr.split("\n")).toStrictEqual(
+      expect.arrayContaining(["fake-pm out", "fake-pm err"])
+    );
+  });
+
+  it("prints none of the package manager's output when it succeeds", async () => {
+    const root = await makeProject({ "pnpm-lock.yaml": "" });
+
+    const run = await runCommand(Install, [`--root=${root}`], {
+      terminal: true,
+    });
+
+    expect(run.exitCode).toBe(0);
+
+    expect(run.stderr).not.toContain("fake-pm");
   });
 });
 
