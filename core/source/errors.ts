@@ -80,9 +80,13 @@ interface CommandErrorFields {
   processOutput?: string;
 }
 
+/** Marks a {@link CommandError} of any copy of core. */
+const COMMAND_ERROR = Symbol.for("@adobe/aio-cli-lib-commerce/CommandError");
+
 /** An error a command reports to the user. The command exits with its `exit` code. */
 export class CommandError extends Error {
   override readonly name: string = "CommandError";
+  readonly [COMMAND_ERROR] = true;
   readonly code: string;
   readonly hint?: string;
   readonly rows: readonly Row[];
@@ -105,6 +109,19 @@ export class CommandError extends Error {
     this.retryable = fields.retryable ?? false;
     this.retryAfterMs = fields.retryAfterMs;
     this.processOutput = fields.processOutput;
+  }
+
+  /**
+   * Whether the value is a {@link CommandError} of any copy of core. A hook of another plugin
+   * throws the class of its own copy, which is another class when npm installs core twice.
+   *
+   * @param value - What `instanceof` checks.
+   */
+  static override [Symbol.hasInstance](
+    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- `instanceof` passes any value.
+    value: unknown
+  ): value is CommandError {
+    return value instanceof Error && COMMAND_ERROR in value;
   }
 
   /**

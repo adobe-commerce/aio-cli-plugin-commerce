@@ -16,6 +16,7 @@ import { CommandError } from "#errors";
 
 import type { Readable, Writable } from "node:stream";
 import type { Interfaces } from "@oclif/core";
+import type { Jsonifiable } from "type-fest";
 import type { NextCommand } from "#errors";
 import type { CommandStreams } from "#output/print";
 
@@ -30,6 +31,27 @@ interface InputSetup {
   positionals: readonly string[];
   /** Runs when a prompt ends, answered or interrupted. */
   prompted: () => void;
+}
+
+/** A destructive step the user confirms. */
+export interface DestructiveStep {
+  /** The verb, such as "delete". */
+  action: string;
+  /** What it acts on, as people know it, such as "test-instance (https://na1.api.commerce.adobe.com/x)". */
+  target: string;
+  /** What else happens, one sentence each. */
+  effects?: readonly string[];
+  /** Adds "This cannot be undone." */
+  irreversible?: boolean;
+  /** A name the user types to confirm, for a step too severe for a yes. */
+  typeToConfirm?: string;
+  /** Data for scripts in the `confirmation-required` error, such as the id of the plan to approve. */
+  details?: { [key: string]: Jsonifiable | undefined };
+  /**
+   * Commands that go ahead without a terminal, such as one that starts a reviewed plan. They come
+   * before core's `--dry-run` and `--yes`.
+   */
+  next?: readonly NextCommand[];
 }
 
 /** A value a command can't use. */

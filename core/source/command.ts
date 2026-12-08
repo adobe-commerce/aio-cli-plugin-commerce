@@ -21,6 +21,7 @@ import { createDiagnostics } from "#diagnostics";
 import { classifyError, CommandError, EXIT_CODES, silentExit } from "#errors";
 import { DEFAULT_FOLLOW_TIMEOUT_MS } from "#flags";
 import { followOperation } from "#follow";
+import { runPluginHook } from "#hook";
 import { createInput, matchOptions, withoutOptions } from "#input";
 import { reportFailure, unexpectedFailure } from "#output/failure";
 import { renderPreview } from "#output/preview";
@@ -28,11 +29,11 @@ import { createOutput } from "#output/print";
 import { createPaint } from "#output/style";
 
 import type { Config, Interfaces } from "@oclif/core";
-import type { Jsonifiable } from "type-fest";
+import type * as v from "valibot";
 import type { Diagnostics } from "#diagnostics";
-import type { NextCommand } from "#errors";
 import type { FollowOperation } from "#follow";
-import type { Input, InvalidValue } from "#input";
+import type { PluginHook } from "#hook";
+import type { DestructiveStep, Input, InvalidValue } from "#input";
 import type { PreviewInput } from "#output/preview";
 import type { CommandStreams, Output } from "#output/print";
 
@@ -46,27 +47,6 @@ type ErrorMap = (error: Error) => CommandError | undefined;
 
 /** The arguments of a command of type `T`. */
 type CommandArgs<T extends typeof Command> = Interfaces.InferredArgs<T["args"]>;
-
-/** A destructive step the user confirms. */
-interface DestructiveStep {
-  /** The verb, such as "delete". */
-  action: string;
-  /** What it acts on, as people know it, such as "test-instance (https://na1.api.commerce.adobe.com/x)". */
-  target: string;
-  /** What else happens, one sentence each. */
-  effects?: readonly string[];
-  /** Adds "This cannot be undone." */
-  irreversible?: boolean;
-  /** A name the user types to confirm, for a step too severe for a yes. */
-  typeToConfirm?: string;
-  /** Data for scripts in the `confirmation-required` error, such as the id of the plan to approve. */
-  details?: { [key: string]: Jsonifiable | undefined };
-  /**
-   * Commands that go ahead without a terminal, such as one that starts a reviewed plan. They come
-   * before core's `--dry-run` and `--yes`.
-   */
-  next?: readonly NextCommand[];
-}
 
 // oclif ends a parse error with a pointer to `--help`, which `next` gives, and opens a list of
 // failed flag checks with this line.
@@ -259,6 +239,19 @@ export abstract class CommerceCommand<
    */
   protected async readSelectedOrg() {
     return await readSelectedOrg(async () => await this.readToken());
+  }
+
+  /**
+   * Runs an oclif hook that another plugin answers and returns its answer parsed with `hook.answer`. It throws the error the hook threw, `plugin-missing` when no
+   * installed plugin answers, and `invalid-hook-answer` when the answer doesn't parse.
+   *
+   * @param hook - The hook, what it takes, its answer and the package that provides it.
+   */
+  protected async runHook<S extends v.GenericSchema>(hook: PluginHook<S>) {
+    return await runPluginHook(hook, {
+      config: this.config,
+      diagnostics: this.diagnostics,
+    });
   }
 
   /**
