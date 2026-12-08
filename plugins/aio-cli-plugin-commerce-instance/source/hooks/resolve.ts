@@ -26,8 +26,9 @@ export interface InstanceResolveOptions {
 /**
  * The `commerce:instance:resolve` hook, which other plugins run to learn the instance a command
  * acts on: the selector, else the instance bound in the `.aio` at `root`, else the global
- * selection. The `AIO_*` variables are never read, and the organization is not checked. A tenant id
- * is looked up in Commerce Cloud Manager with aio's login, which the hook never starts. With `DEBUG` set, it writes diagnostics on stderr.
+ * selection. The `AIO_*` variables are never read, and the organization is not checked. A tenant id,
+ * or a URL that opens an instance in a browser, is looked up in Commerce Cloud Manager with aio's
+ * login, which the hook never starts. With `DEBUG` set, it writes diagnostics on stderr.
  *
  * @param options - The root and the selector.
  *
@@ -37,7 +38,8 @@ export interface InstanceResolveOptions {
  *
  * @throws {CommandError} `invalid-instance` if the selector is neither a URL, a tenant id nor an
  * alias, and `invalid-instance-url`, `invalid-saas-host` or `invalid-saas-tenant` if its URL is not
- * an instance's base URL.
+ * an instance's base URL. `invalid-saas-host` has the base URL in `details.baseUrl` when the URL
+ * opens an instance of the organization in a browser.
  * @throws {CommandError} `instance-not-found` if no instance of the organization has the tenant id.
  * @throws {CommandError} `not-logged-in` if aio has no usable login for a lookup, or a `ccm-` code
  * if Commerce Cloud Manager fails.

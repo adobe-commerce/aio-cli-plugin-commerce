@@ -249,6 +249,24 @@ describe("saved instance", () => {
     });
   });
 
+  it.each([
+    "https://na1.admin.commerce.adobe.com/tenant-code",
+    "https://experience.adobe.com/#/@org%40AdobeOrg/in:tenant-code/commerce/cloud-service/admin/admin/dashboard/",
+  ])("refuses %s, naming the instance's base URL", (selector) => {
+    expect(runCli("use", [selector])).toMatchObject({
+      code: 2,
+      output: {
+        error: {
+          code: "invalid-saas-host",
+          details: {
+            baseUrl: "https://na1.api.commerce.adobe.com/tenant-code",
+          },
+        },
+      },
+      configChanged: false,
+    });
+  });
+
   it("refuses a SaaS URL without a tenant id before any request or write", () => {
     expect(runCli("use", ["https://na1.api.commerce.adobe.com"])).toMatchObject(
       {

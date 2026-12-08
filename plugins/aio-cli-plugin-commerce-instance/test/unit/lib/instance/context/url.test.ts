@@ -82,6 +82,7 @@ describe("instance URL parsing", () => {
     ["https://ccm.api.commerce.adobe.com/tenant-1", "invalid-saas-host"],
     ["https://ccm-stage.api.commerce.adobe.com/tenant-1", "invalid-saas-host"],
     ["https://shop.na1.api.commerce.adobe.com/tenant-1", "invalid-saas-host"],
+    ["https://na1.admin.commerce.adobe.com/tenant-1", "invalid-saas-host"],
     ["https://na1.api.commerce.adobe.com", "invalid-saas-tenant"],
     ["https://na1.api.commerce.adobe.com/", "invalid-saas-tenant"],
     [

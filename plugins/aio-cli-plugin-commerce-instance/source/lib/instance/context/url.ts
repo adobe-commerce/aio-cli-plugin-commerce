@@ -26,6 +26,13 @@ const ccmHosts = new Set([
   "ccm-stage.api.commerce.adobe.com",
 ]);
 
+// The Admin of an instance, at the same cell code and tenant id as its base URL.
+const adminHost = /^[\da-z-]+\.admin\.commerce\.adobe\.com$/u;
+const adminPath = /^\/(?<tenantId>[\dA-Za-z-]+)(?:\/|$)/u;
+
+// The pages of an instance in Experience Cloud, such as its Admin or its Optimizer Studio.
+const experienceHash = /^#\/@[^/]+\/in:(?<tenantId>[\dA-Za-z-]+)(?:\/|$)/u;
+
 const saasUrlExample = "https://na1.api.commerce.adobe.com/<tenant-id>";
 const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
@@ -88,7 +95,8 @@ export const isTenantId = (value: string) => /^[\dA-Za-z-]+$/u.test(value);
 /**
  * Validate an instance base URL and read what it says about the instance. A host under
  * `api.commerce.adobe.com` is SaaS and must be a single name in front of it, with a tenant id as
- * the path; any other host is PaaS, and a PaaS result has no tenant id.
+ * the path. An Admin host is refused like a wrong SaaS host. Any other host is PaaS, and a PaaS
+ * result has no tenant id.
  *
  * @param value - The base URL, as the user or the saved context gives it.
  */
@@ -96,7 +104,11 @@ export const parseInstanceUrl = (value: string) => {
   const baseUrl = normalizeBaseUrl(value);
   const { hostname, pathname } = new URL(baseUrl);
 
-  if (hostname !== saasDomain && !hostname.endsWith(`.${saasDomain}`)) {
+  if (
+    hostname !== saasDomain &&
+    !hostname.endsWith(`.${saasDomain}`) &&
+    !adminHost.test(hostname)
+  ) {
     return { baseUrl, type: "paas" as const };
   }
 
@@ -134,6 +146,28 @@ export const getExperienceHost = () =>
   getCliEnv() === "stage"
     ? "experience-stage.adobe.com"
     : "experience.adobe.com";
+
+/**
+ * The tenant id in a URL that opens an instance in a browser: its Admin, or its page in Experience
+ * Cloud.
+ *
+ * @param value - A URL the user gave as the instance.
+ *
+ * @returns The tenant id, or `null` for any other URL.
+ */
+export const browserUrlTenantId = (value: string) => {
+  const url = URL.parse(value);
+
+  if (url !== null && adminHost.test(url.hostname)) {
+    return adminPath.exec(url.pathname)?.groups?.tenantId ?? null;
+  }
+
+  if (url?.hostname === getExperienceHost()) {
+    return experienceHash.exec(url.hash)?.groups?.tenantId ?? null;
+  }
+
+  return null;
+};
 
 /**
  * The Optimizer Studio link of a ready Adobe Commerce Optimizer or catalog instance, as Commerce

@@ -93,6 +93,7 @@ export default class Info extends InstanceCommand<typeof Info> {
         input,
         output,
         diagnostics: this.diagnostics,
+        command: this.words,
       }
     );
 

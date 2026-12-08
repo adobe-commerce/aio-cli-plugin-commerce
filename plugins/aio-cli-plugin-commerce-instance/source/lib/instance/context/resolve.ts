@@ -18,6 +18,7 @@ import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
 import { aliasUrl } from "#lib/instance/context/aliases";
 import { getInstance } from "#lib/instance/context/store";
 import {
+  browserUrlTenantId,
   instanceUrls,
   isTenantId,
   parseInstanceUrl,
@@ -34,6 +35,8 @@ interface Resolver {
   input: Input;
   output: Output;
   diagnostics: Diagnostics;
+  /** The words of the command as the user ran it, which the next step of a refused URL repeats. */
+  command?: readonly string[];
 }
 
 /** How a command came to act on an instance, as people read it. */
@@ -184,8 +187,10 @@ const tenantIdUrl = async (
  * id. An alias wins over a tenant id of the same name. The URL is not validated here.
  *
  * @param selector - What the user passed as the instance.
- * @param resolver - The command's session and diagnostics.
+ * @param resolver - The command's session, diagnostics and words.
  *
+ * @throws {CommandError} `invalid-saas-host`, exit 2, with the base URL in `details.baseUrl`, if it
+ * is the URL of an instance's Admin or of its page in Experience Cloud.
  * @throws {CommandError} `alias-org-mismatch` if it is an alias of another organization only.
  * @throws {CommandError} `invalid-instance`, exit 2, if it is neither a URL, an alias nor a tenant
  * id.
@@ -194,9 +199,35 @@ const tenantIdUrl = async (
  */
 export const selectorUrl = async (
   selector: string,
-  resolver: Pick<Resolver, "session" | "diagnostics">
+  resolver: Pick<Resolver, "session" | "diagnostics" | "command">
 ) => {
   if (selector.includes("://")) {
+    const tenantId = browserUrlTenantId(selector);
+
+    const baseUrl =
+      tenantId === null ? null : await tenantIdUrl(tenantId, resolver);
+
+    if (baseUrl !== null) {
+      throw new CommandError({
+        code: "invalid-saas-host",
+        message: `${selector} is a page of the instance, not its base URL.`,
+        hint: `Its base URL is ${baseUrl}.`,
+        next:
+          resolver.command === undefined
+            ? []
+            : [
+                {
+                  label: "Run it with the base URL",
+                  command: resolver.command.map((word) =>
+                    word === selector ? baseUrl : word
+                  ),
+                },
+              ],
+        details: { baseUrl },
+        exit: "usage",
+      });
+    }
+
     return selector;
   }
 
@@ -238,7 +269,7 @@ export const selectorUrl = async (
 // The base URL the user named, as a URL, an alias or a tenant id.
 const readSelector = async (
   selector: string,
-  resolver: Pick<Resolver, "session" | "diagnostics">
+  resolver: Pick<Resolver, "session" | "diagnostics" | "command">
 ) => {
   const baseUrl = await selectorUrl(selector, resolver);
 
@@ -307,7 +338,7 @@ export const askInstance = async (
  * user picks on a terminal. It prints nothing, so the command names the instance itself.
  *
  * @param selector - What the user passed as `<instance>`, if anything.
- * @param resolver - The command's session, input and diagnostics.
+ * @param resolver - The command's session, input, diagnostics and words.
  *
  * @returns The instance, with its Commerce Cloud Manager record for SaaS and the key in
  * {@link SOURCES} of where it came from.
@@ -316,7 +347,7 @@ export const askInstance = async (
  */
 export const resolveInstance = async (
   selector: string | undefined,
-  resolver: Pick<Resolver, "session" | "input" | "diagnostics">
+  resolver: Pick<Resolver, "session" | "input" | "diagnostics" | "command">
 ) => {
   if (selector !== undefined) {
     return {
@@ -354,7 +385,7 @@ export const resolveInstance = async (
  * {@link resolveInstance} does.
  *
  * @param selector - What the user passed as `<instance>`, if anything.
- * @param resolver - The command's session, input, output and diagnostics.
+ * @param resolver - The command's session, input, output, diagnostics and words.
  *
  * @returns The record, the base URL it was found by and the key in {@link SOURCES} of where it
  * came from.

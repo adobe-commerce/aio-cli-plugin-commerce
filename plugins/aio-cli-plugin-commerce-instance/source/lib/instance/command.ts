@@ -43,4 +43,13 @@ export abstract class InstanceCommand<
 
     return this.#session;
   }
+
+  /** The words of the command as the user ran it, without `--json`, as next steps print them. */
+  protected get words() {
+    return [
+      this.config.bin,
+      ...(this.id ?? "").split(":"),
+      ...this.argv.filter((word) => word !== "--json"),
+    ];
+  }
 }
