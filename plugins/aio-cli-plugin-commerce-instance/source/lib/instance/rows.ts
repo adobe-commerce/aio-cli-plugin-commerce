@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { productWord, wordOf } from "#lib/commerce-cloud-manager/words";
+import { productWord, toWord } from "#lib/commerce-cloud-manager/words";
 import { instanceUrls } from "#lib/instance/context/url";
 
 import type { Row } from "@adobe/aio-cli-lib-commerce/output";
@@ -25,7 +25,7 @@ export const instanceRows = (tenant: Tenant) => {
   const rows: Row[] = [
     ["Name", tenant.name],
     ["ID", tenant.tenantId],
-    ["State", wordOf(tenant.state)],
+    ["State", toWord(tenant.state)],
     ["Product", productWord(tenant.product)],
     ["Base URL", instanceUrls(tenant).baseUrl ?? "none"],
   ];

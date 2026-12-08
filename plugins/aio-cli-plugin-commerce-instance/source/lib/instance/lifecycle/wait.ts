@@ -13,7 +13,7 @@
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import { HTTPError } from "ky";
 
-import { wordOf } from "#lib/commerce-cloud-manager/words";
+import { toWord } from "#lib/commerce-cloud-manager/words";
 import { followStep } from "#lib/instance/next";
 
 import type { FollowOperation } from "@adobe/aio-cli-lib-commerce";
@@ -150,7 +150,7 @@ export const requireReady = (tenant: Tenant) => {
   throw new CommandError({
     code: "instance-not-ready",
     message: `${tenant.name} is not ready.`,
-    rows: [["State", wordOf(tenant.state)]],
+    rows: [["State", toWord(tenant.state)]],
     next: [{ label, command: ["aio", ...command] }],
   });
 };

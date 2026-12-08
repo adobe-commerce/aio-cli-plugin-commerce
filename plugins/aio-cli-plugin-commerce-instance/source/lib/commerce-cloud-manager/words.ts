@@ -46,5 +46,5 @@ export const STATES = [
  *
  * @param value - The value as Commerce Cloud Manager names it.
  */
-export const wordOf = (value: string) =>
+export const toWord = (value: string) =>
   value.toLowerCase().replaceAll("_", "-");

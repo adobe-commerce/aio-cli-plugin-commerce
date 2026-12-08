@@ -19,7 +19,7 @@ import {
   PRODUCT_WORDS,
   productWord,
   STATES,
-  wordOf,
+  toWord,
 } from "#lib/commerce-cloud-manager/words";
 import { InstanceCommand } from "#lib/instance/command";
 import { readAliases } from "#lib/instance/context/aliases";
@@ -31,7 +31,7 @@ import type { Cell } from "@adobe/aio-cli-lib-commerce/output";
 
 // A state in the color of what it means: ready, failed, gone, or on its way.
 const stateCell = (state: string) => {
-  const word = wordOf(state);
+  const word = toWord(state);
 
   if (word === "ready") {
     return { text: word, token: "success" } satisfies Cell;
@@ -100,7 +100,7 @@ export default class List extends InstanceCommand<typeof List> {
       .filter(
         (tenant) =>
           (flags.product?.includes(productWord(tenant.product)) ?? true) &&
-          (flags.state?.includes(wordOf(tenant.state)) ?? true)
+          (flags.state?.includes(toWord(tenant.state)) ?? true)
       )
       .map((tenant) => {
         const { baseUrl } = instanceUrls(tenant);
