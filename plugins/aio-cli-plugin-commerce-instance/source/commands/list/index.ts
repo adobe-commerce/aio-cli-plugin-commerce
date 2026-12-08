@@ -19,6 +19,7 @@ import {
   PRODUCT_WORDS,
   STATES,
   toInstance,
+  toProductName,
   toProductWord,
   toWord,
 } from "#lib/ccm/words";
@@ -142,7 +143,7 @@ export default class List extends InstanceCommand<typeof List> {
       listed.map(({ instance, ui }) => [
         instance.name,
         stateCell(instance.state),
-        instance.product,
+        toProductName(instance.product),
         linkUrl(instance.baseUrl, ui),
         instance.aliases.join(","),
         instance.selected ? { text: "yes", token: "success" } : "no",

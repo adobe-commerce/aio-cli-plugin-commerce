@@ -10,6 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
+import { stripVTControlCharacters } from "node:util";
+
 import { describe, expect, it } from "vite-plus/test";
 
 import { tenant } from "#test/fixtures/ccm.fixture";
@@ -137,6 +139,7 @@ describe("list command", () => {
                     code: "pending-code",
                     cellCode: "eu1-sandbox",
                     state: "IN_PROGRESS",
+                    product: "CATALOG_LITE",
                     serviceURLs: {},
                   },
                 ],
@@ -148,6 +151,13 @@ describe("list command", () => {
     });
 
     expect(result.code).toBe(0);
+
+    const products = stripVTControlCharacters(result.stdout)
+      .trim()
+      .split("\n")
+      .map((line) => line.split(/ {2,}/u)[2]);
+
+    expect(products).toStrictEqual(["PRODUCT", "ACO", "CATALOG_LITE", "ACCS"]);
 
     expect(result.stdout).toContain(
       `\u001B]8;;https://experience.adobe.com/#/@org%40AdobeOrg/commerce/cloud-service/admin/tenant-code\u0007${tenant.serviceURLs.rest}\u001B]8;;\u0007`

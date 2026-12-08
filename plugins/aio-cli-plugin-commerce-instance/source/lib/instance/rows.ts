@@ -10,6 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
+import { toProductName } from "#lib/ccm/words";
 import { instanceUrls } from "#lib/instance/context/url";
 
 import type { Row } from "@adobe/aio-cli-lib-commerce/output";
@@ -34,7 +35,7 @@ export const instanceRows = (tenant: Tenant) => {
     ["Name", tenant.name],
     ["ID", tenant.tenantId],
     ["State", tenant.state],
-    ["Product", tenant.product],
+    ["Product", toProductName(tenant.product)],
     ["Base URL", linkUrl(instanceUrls(tenant).baseUrl)],
   ];
 

@@ -16,7 +16,7 @@ import { Flags } from "@oclif/core";
 import { creationInput } from "#commands/create/input";
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
-import { toInstance, toWord } from "#lib/ccm/words";
+import { toInstance, toProductName, toWord } from "#lib/ccm/words";
 import { InstanceCommand } from "#lib/instance/command";
 import { instanceUrls } from "#lib/instance/context/url";
 import { followTenant } from "#lib/instance/lifecycle/wait";
@@ -113,7 +113,7 @@ export default class Create extends InstanceCommand<typeof Create> {
 
     const rows: Row[] = [
       ["Name", request.name],
-      ["Product", request.product],
+      ["Product", toProductName(request.product)],
       ["Environment", request.type],
       ["Region", request.region],
       ["Cloud provider", request.cloudProvider],

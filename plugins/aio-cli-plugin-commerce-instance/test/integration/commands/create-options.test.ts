@@ -46,10 +46,10 @@ describe("create options command", () => {
     expect({ code, stdout }).toStrictEqual({
       code: 0,
       stdout: [
-        "NA\tCOMMERCE_AS_A_CLOUD_SERVICE\tSANDBOX\tAWS,AZURE\tADOBE_STORE\t3 of 5 left",
-        "NA\tCOMMERCE_AS_A_CLOUD_SERVICE\tPRODUCTION\tAWS\t\t",
-        "NA\tCOMMERCE_OPTIMIZER\tSANDBOX\tAWS\t\t",
-        "NA\tCOMMERCE_OPTIMIZER\tPRODUCTION\tAWS\t\t",
+        "NA\tACCS\tSANDBOX\tAWS,AZURE\tADOBE_STORE\t3 of 5 left",
+        "NA\tACCS\tPRODUCTION\tAWS\t\t",
+        "NA\tACO\tSANDBOX\tAWS\t\t",
+        "NA\tACO\tPRODUCTION\tAWS\t\t",
         "",
       ].join("\n"),
     });
@@ -63,10 +63,10 @@ describe("create options command", () => {
     expect({ code, stdout }).toStrictEqual({
       code: 0,
       stdout: [
-        "NA\tCOMMERCE_AS_A_CLOUD_SERVICE\tSANDBOX\tAWS,AZURE\tADOBE_STORE",
-        "NA\tCOMMERCE_AS_A_CLOUD_SERVICE\tPRODUCTION\tAWS\t",
-        "NA\tCOMMERCE_OPTIMIZER\tSANDBOX\tAWS\t",
-        "NA\tCOMMERCE_OPTIMIZER\tPRODUCTION\tAWS\t",
+        "NA\tACCS\tSANDBOX\tAWS,AZURE\tADOBE_STORE",
+        "NA\tACCS\tPRODUCTION\tAWS\t",
+        "NA\tACO\tSANDBOX\tAWS\t",
+        "NA\tACO\tPRODUCTION\tAWS\t",
         "",
       ].join("\n"),
     });

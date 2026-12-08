@@ -23,14 +23,9 @@ describe("shared command runtime", () => {
 
     expect(result.stdout).toBe(
       [
-        [
-          tenant.name,
-          "READY",
-          "COMMERCE_AS_A_CLOUD_SERVICE",
-          tenant.serviceURLs.rest,
-          "",
-          "no",
-        ].join("\t"),
+        [tenant.name, "READY", "ACCS", tenant.serviceURLs.rest, "", "no"].join(
+          "\t"
+        ),
         "",
       ].join("\n")
     );

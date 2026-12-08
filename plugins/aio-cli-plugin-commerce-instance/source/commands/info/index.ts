@@ -14,6 +14,7 @@ import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
+import { toProductName } from "#lib/ccm/words";
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import { readAliases } from "#lib/instance/context/aliases";
 import { resolveTenant, SOURCES } from "#lib/instance/context/resolve";
@@ -131,7 +132,7 @@ export default class Info extends InstanceCommand<typeof Info> {
       ["Name", instance.name],
       ["ID", instance.id],
       ["State", instance.state],
-      ["Product", instance.product],
+      ["Product", toProductName(instance.product)],
       ["Environment", instance.environment],
       ["Region", instance.region],
       ["Base URL", linkUrl(instance.baseUrl)],

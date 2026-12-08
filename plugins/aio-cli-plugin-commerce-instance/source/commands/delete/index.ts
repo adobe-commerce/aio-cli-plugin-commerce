@@ -14,7 +14,7 @@ import { CommandError, commerceFlags } from "@adobe/aio-cli-lib-commerce";
 
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
-import { toInstance } from "#lib/ccm/words";
+import { toInstance, toProductName } from "#lib/ccm/words";
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import { resolveTenant, SOURCES } from "#lib/instance/context/resolve";
 import { clearInstance, readSavedInstance } from "#lib/instance/context/store";
@@ -108,7 +108,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
       ["Base URL", linkUrl(baseUrl)],
       ["Environment", instance.type],
       ["Instance ID", instance.tenantId],
-      ["Product", instance.product],
+      ["Product", toProductName(instance.product)],
       ["Organization", instance.ownerId],
       ["Source", SOURCES[source]],
     ]);

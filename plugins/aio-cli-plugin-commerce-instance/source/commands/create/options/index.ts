@@ -14,6 +14,7 @@ import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient, offers } from "#lib/ccm/api-client";
+import { toProductName } from "#lib/ccm/words";
 import { InstanceCommand } from "#lib/instance/command";
 
 import type { Availability } from "#lib/ccm/types";
@@ -91,7 +92,7 @@ export default class CreateOptions extends InstanceCommand<
       rows.map((row) => {
         const cells = [
           row.region,
-          row.product,
+          toProductName(row.product),
           row.environment,
           row.cloudProviders.join(","),
           row.dataPacks.join(","),
