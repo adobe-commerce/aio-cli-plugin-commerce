@@ -11,7 +11,6 @@
  */
 
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
-import { HTTPError } from "ky";
 
 import { followStep } from "#lib/instance/next";
 
@@ -76,11 +75,7 @@ export const readDeletedTenant = async (
       options
     );
   } catch (error) {
-    if (
-      error instanceof CommandError &&
-      error.cause instanceof HTTPError &&
-      error.cause.response.status === 404
-    ) {
+    if (error instanceof CommandError && error.code === "ccm-not-found") {
       return { ...tenant, state: "DEPROVISIONED" };
     }
 
