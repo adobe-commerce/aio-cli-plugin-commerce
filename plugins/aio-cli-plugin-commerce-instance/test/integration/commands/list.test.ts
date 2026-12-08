@@ -100,9 +100,15 @@ describe("list command", () => {
     expect(result.requests).not.toContain("?");
   });
 
-  it("marks the saved instance and links each base URL to the UI open opens, on a terminal that shows hyperlinks", () => {
+  it("marks the saved instance and shows the UI open opens as each ready instance's URL, as a link on a terminal that shows hyperlinks", () => {
     const optimizer = "https://na1.api.commerce.adobe.com/optimizer-code";
     const pending = "https://eu1-sandbox.api.commerce.adobe.com/pending-code";
+
+    const studio =
+      "https://experience.adobe.com/#/@org%40AdobeOrg/in:optimizer-code/commerce-optimizer-studio";
+
+    const experience =
+      "https://experience.adobe.com/#/@org%40AdobeOrg/commerce/cloud-service/admin/tenant-code";
 
     const result = runScenario({
       steps: [
@@ -134,8 +140,7 @@ describe("list command", () => {
                         product: "COMMERCE_OPTIMIZER",
                         serviceURLs: {
                           graphQL: `${optimizer}/graphql`,
-                          commerceOptimizerStudio:
-                            "https://experience.adobe.com/#/@org%40AdobeOrg/in:optimizer-code/commerce-optimizer-studio",
+                          commerceOptimizerStudio: studio,
                         },
                       },
                       {
@@ -166,17 +171,13 @@ describe("list command", () => {
 
     expect(table).toStrictEqual([
       ["", "NAME", "STATE", "PRODUCT", "URL", "ALIASES"],
-      ["", "optimizer", "READY", "ACO", optimizer],
+      ["", "optimizer", "READY", "ACO", studio],
       ["", "pending", "IN_PROGRESS", "CATALOG_LITE", pending],
-      ["*", tenant.name, "READY", "ACCS", tenant.serviceURLs.rest],
+      ["*", tenant.name, "READY", "ACCS", experience],
     ]);
 
     expect(result.stdout).toContain(
-      `\u001B]8;;https://experience.adobe.com/#/@org%40AdobeOrg/commerce/cloud-service/admin/tenant-code\u0007${tenant.serviceURLs.rest}\u001B]8;;\u0007`
-    );
-
-    expect(result.stdout).toContain(
-      `\u001B]8;;https://experience.adobe.com/#/@org%40AdobeOrg/in:optimizer-code/commerce-optimizer-studio\u0007${optimizer}\u001B]8;;\u0007`
+      `\u001B]8;;${experience}\u0007${experience}\u001B]8;;\u0007`
     );
 
     expect(result.stdout).toContain(
