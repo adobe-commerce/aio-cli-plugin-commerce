@@ -15,6 +15,7 @@ import { isCancel } from "@clack/prompts";
 import { CommandError } from "#errors";
 
 import type { Readable, Writable } from "node:stream";
+import type { NextCommand } from "#errors";
 import type { CommandStreams } from "#output/print";
 
 /** Where a command asks for input. */
@@ -59,6 +60,8 @@ export const createInput = ({
    * no dashes.
    * @param invalid - Each value the command can't use, with the name of its input and the values
    * allowed instead where they are a list.
+   * @param next - Commands that help the user give valid values, such as one that lists them. They
+   * follow the rerun with the missing inputs.
    *
    * @throws {CommandError} `invalid-input`, exit 2, when a value is invalid.
    * @throws {CommandError} `missing-input`, exit 2, when a value is missing and no prompt can run.
@@ -69,7 +72,8 @@ export const createInput = ({
       input: string;
       value: string;
       allowed?: readonly string[];
-    }[] = []
+    }[] = [],
+    next: readonly NextCommand[] = []
   ) => {
     const missing = interactive
       ? []
@@ -105,8 +109,8 @@ export const createInput = ({
           ? "There is no terminal to ask in, so add them to the command."
           : undefined,
       // A rerun with the missing inputs would still carry the invalid values.
-      next:
-        invalid.length > 0
+      next: [
+        ...(invalid.length > 0
           ? []
           : [
               {
@@ -120,7 +124,9 @@ export const createInput = ({
                   ),
                 ],
               },
-            ],
+            ]),
+        ...next,
+      ],
       details: { missing, invalid },
     });
   };

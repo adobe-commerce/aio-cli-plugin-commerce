@@ -39,7 +39,8 @@ export class Create extends CommerceCommand<typeof Create> {
       },
       flags.region === undefined || REGIONS.includes(flags.region)
         ? []
-        : [{ input: "region", value: flags.region, allowed: REGIONS }]
+        : [{ input: "region", value: flags.region, allowed: REGIONS }],
+      [{ label: "See the regions", command: ["aio", "regions"] }]
     );
 
     const name =

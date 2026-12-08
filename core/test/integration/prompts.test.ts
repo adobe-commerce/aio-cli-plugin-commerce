@@ -170,6 +170,7 @@ describe("prompts", () => {
                 "<region>",
               ],
             },
+            { argv: ["aio", "regions"] },
           ],
         },
       });
@@ -187,7 +188,7 @@ describe("prompts", () => {
       expect(JSON.parse(run.stdout)).toMatchObject({
         error: {
           code: "invalid-input",
-          next: [],
+          next: [{ argv: ["aio", "regions"] }],
           details: {
             missing: ["target", "name"],
             invalid: [
