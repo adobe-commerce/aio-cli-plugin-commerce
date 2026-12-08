@@ -14,7 +14,12 @@ import { commerceFlags, readSelectedOrg } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 
 import { creationInput } from "#commands/create/input";
-import { toInstance, toProductName, toWord } from "#lib/ccm/words";
+import {
+  PRODUCT_WORDS,
+  toInstance,
+  toProductName,
+  toWord,
+} from "#lib/ccm/words";
 import { InstanceCommand } from "#lib/instance/command";
 import { instanceUrls } from "#lib/instance/context/url";
 import { followTenant } from "#lib/instance/lifecycle/wait";
@@ -23,6 +28,7 @@ import { previewTarget, REMOTE_NOTE } from "#lib/instance/preview";
 import { instanceRows } from "#lib/instance/rows";
 
 import type { Row } from "@adobe/aio-cli-lib-commerce/output";
+import type { ProductWord } from "#lib/ccm/words";
 
 // oclif checks `options` before `parse`, so these flags check their words here, in any case.
 const parseWord =
@@ -54,12 +60,12 @@ export default class Create extends InstanceCommand<typeof Create> {
     ...commerceFlags.dryRun,
     ...commerceFlags.follow,
     name: Flags.string({ description: "The instance's name." }),
-    product: Flags.custom<"accs" | "aco">({
+    product: Flags.custom<ProductWord>({
       description:
         "The product to create, Adobe Commerce as a Cloud Service (accs) or Adobe Commerce Optimizer (aco).",
       default: "accs",
-      helpValue: "accs|aco",
-      parse: parseWord(["accs", "aco"]),
+      helpValue: Object.values(PRODUCT_WORDS).join("|"),
+      parse: parseWord(Object.values(PRODUCT_WORDS)),
     })(),
     environment: Flags.custom<"sandbox" | "production">({
       char: "e",

@@ -18,16 +18,17 @@ import { toWord } from "#lib/ccm/words";
 
 import type { Diagnostics, Input } from "@adobe/aio-cli-lib-commerce";
 import type { Availability, CreateInput, Metadata } from "#lib/ccm/types";
+import type { ProductWord } from "#lib/ccm/words";
 
-// The products `create` makes, by the word `--product` takes.
+// The product each word of `--product` names.
 const CREATABLE = {
   accs: "COMMERCE_AS_A_CLOUD_SERVICE",
   aco: "COMMERCE_OPTIMIZER",
-} as const satisfies Record<string, CreateInput["product"]>;
+} as const satisfies Record<ProductWord, CreateInput["product"]>;
 
 interface CreateFlags {
   name?: string;
-  product: keyof typeof CREATABLE;
+  product: ProductWord;
   environment?: string;
   region?: string;
   "cloud-provider"?: string;

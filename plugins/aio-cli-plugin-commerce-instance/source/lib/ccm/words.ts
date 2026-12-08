@@ -12,13 +12,21 @@
 
 import type { Tenant } from "#lib/ccm/types";
 
-/** The word people type for each Commerce Cloud Manager product that has one. */
+/**
+ * The word people type for each Commerce Cloud Manager product that has one. Human output shows the
+ * word in capitals as the product's short name.
+ */
 export const PRODUCT_WORDS = {
   COMMERCE_AS_A_CLOUD_SERVICE: "accs",
   COMMERCE_OPTIMIZER: "aco",
 } as const satisfies Partial<Record<Tenant["product"], string>>;
 
-const productWords = new Map<string, string>(Object.entries(PRODUCT_WORDS));
+/** The word for a product, such as `accs`. */
+export type ProductWord = (typeof PRODUCT_WORDS)[keyof typeof PRODUCT_WORDS];
+
+const productWords = new Map<string, ProductWord>(
+  Object.entries(PRODUCT_WORDS)
+);
 
 /**
  * The word for a product, such as `accs`. A product without a word, such as `CATALOG_LITE`, keeps
@@ -29,13 +37,6 @@ const productWords = new Map<string, string>(Object.entries(PRODUCT_WORDS));
 export const toProductWord = (product: string) =>
   productWords.get(product) ?? product;
 
-const productNames = new Map<string, string>(
-  Object.entries({
-    COMMERCE_AS_A_CLOUD_SERVICE: "ACCS",
-    COMMERCE_OPTIMIZER: "ACO",
-  } satisfies Partial<Record<Tenant["product"], string>>)
-);
-
 /**
  * The short name human output shows for a product, such as `ACCS`. A product without one, such
  * as `CATALOG_LITE`, keeps the name Commerce Cloud Manager gives it.
@@ -43,7 +44,7 @@ const productNames = new Map<string, string>(
  * @param product - The product as Commerce Cloud Manager names it.
  */
 export const toProductName = (product: string) =>
-  productNames.get(product) ?? product;
+  productWords.get(product)?.toUpperCase() ?? product;
 
 /** The states Commerce Cloud Manager reports, in the words people type. */
 export const STATES = [
