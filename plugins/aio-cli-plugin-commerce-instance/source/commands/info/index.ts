@@ -14,7 +14,7 @@ import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
-import { productWord, wordOf } from "#lib/commerce-cloud-manager/words";
+import { productWord, toWord } from "#lib/commerce-cloud-manager/words";
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import { readAliases } from "#lib/instance/context/aliases";
 import { resolveTenant, SOURCES } from "#lib/instance/context/resolve";
@@ -39,10 +39,10 @@ const factsOf = (tenant: Tenant) => {
   return {
     name: tenant.name,
     id: tenant.tenantId,
-    state: wordOf(tenant.state),
+    state: toWord(tenant.state),
     product: productWord(tenant.product),
-    environment: wordOf(tenant.type),
-    region: wordOf(tenant.region),
+    environment: toWord(tenant.type),
+    region: toWord(tenant.region),
     baseUrl,
     adminUrl,
     graphqlUrl,

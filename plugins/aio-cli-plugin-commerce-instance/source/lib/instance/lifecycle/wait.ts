@@ -13,7 +13,7 @@
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import { HTTPError } from "ky";
 
-import { wordOf } from "#lib/commerce-cloud-manager/words";
+import { toWord } from "#lib/commerce-cloud-manager/words";
 import { followStep } from "#lib/instance/next";
 
 import type { FollowOperation } from "@adobe/aio-cli-lib-commerce";
@@ -47,13 +47,13 @@ const failed = (instance: Tenant) =>
     rows: [
       ["Instance", instance.name],
       ["ID", instance.tenantId],
-      ["State", wordOf(instance.state)],
+      ["State", toWord(instance.state)],
     ],
     details: {
       instance: {
         tenantId: instance.tenantId,
         name: instance.name,
-        state: wordOf(instance.state),
+        state: toWord(instance.state),
       },
     },
   });
@@ -107,7 +107,7 @@ export const followTenant = (
     initial,
     activity: `${ACTIVITIES[operation]} ${initial.name}`,
     describe: (tenant) => [
-      `${tenant.name} (${tenant.tenantId}) is ${wordOf(tenant.state)}.`,
+      `${tenant.name} (${tenant.tenantId}) is ${toWord(tenant.state)}.`,
     ],
     resume: [
       "aio",
@@ -150,7 +150,7 @@ export const requireReady = (tenant: Tenant) => {
   throw new CommandError({
     code: "instance-not-ready",
     message: `${tenant.name} is not ready.`,
-    rows: [["State", wordOf(tenant.state)]],
+    rows: [["State", toWord(tenant.state)]],
     next: [{ label, command: ["aio", ...command] }],
   });
 };

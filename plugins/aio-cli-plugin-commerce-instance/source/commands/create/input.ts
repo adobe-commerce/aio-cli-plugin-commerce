@@ -13,8 +13,7 @@
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import { autocomplete, text } from "@clack/prompts";
 
-import { metadataWords, offers } from "#lib/commerce-cloud-manager/metadata";
-import { valueOf } from "#lib/commerce-cloud-manager/words";
+import { toWord } from "#lib/commerce-cloud-manager/words";
 
 import type { Input } from "@adobe/aio-cli-lib-commerce";
 import type {
@@ -86,36 +85,6 @@ const requiredInput = async (
   );
 };
 
-// The only cloud provider the region offers, else the one picked at the prompt when create asks
-// for other inputs, else aws.
-const defaultCloudProvider = async (
-  cloudProviders: string[],
-  prompted: boolean,
-  input: Input
-) => {
-  const [only, ...others] = cloudProviders;
-
-  if (only !== undefined && others.length === 0) {
-    return only;
-  }
-
-  return prompted && others.length > 0
-    ? await input.ask(
-        "cloud-provider",
-        async (io) =>
-          await autocomplete({
-            ...io,
-            message: "Instance cloud provider?",
-            initialValue: "aws",
-            options: cloudProviders.map((value) => ({
-              value,
-              hint: value === "aws" ? "default" : undefined,
-            })),
-          })
-      )
-    : "aws";
-};
-
 // The row of an invalid flag: an empty name, or a value the metadata doesn't offer.
 const invalidRow = ({ flag, value, allowed }: Invalid) =>
   [
@@ -125,6 +94,55 @@ const invalidRow = ({ flag, value, allowed }: Invalid) =>
       : `${value} is not available.${allowed.length === 0 ? "" : ` Use ${allowed.join(", ")}.`}`,
   ] as const;
 
+// Asks which of the cloud providers to take, starting on aws when it is one of them.
+const askCloudProvider = async (cloudProviders: string[], input: Input) =>
+  await input.ask(
+    "cloud-provider",
+    async (io) =>
+      await autocomplete({
+        ...io,
+        message: "Instance cloud provider?",
+        initialValue: cloudProviders.includes("aws") ? "aws" : undefined,
+        options: cloudProviders.map((value) => ({
+          value,
+          hint: value === "aws" ? "default" : undefined,
+        })),
+      })
+  );
+
+// The error that names every invalid input, with the values each allows.
+const invalidInputError = (invalid: Invalid[], kind: string) =>
+  new CommandError({
+    code: "invalid-create-input",
+    message: `Can't create the instance. ${invalid.length === 1 ? "One input is" : `${invalid.length} inputs are`} invalid for ${kind} instances.`,
+    rows: invalid.map((entry) => invalidRow(entry)),
+    next: [
+      {
+        label: "See what is available",
+        command: ["aio", "commerce", "instance", "create", "options"],
+      },
+    ],
+    exit: "usage",
+    details: {
+      invalid: invalid.map(({ flag, value, allowed }) => ({
+        flag,
+        value,
+        allowed,
+      })),
+    },
+  });
+
+const wordsOf = (entries: Availability[]) =>
+  entries.map(({ code }) => toWord(code));
+
+// Reports `value` as invalid when it matched none of the offered entries.
+const notOffered = (
+  flag: string,
+  value: string,
+  found: Availability | undefined,
+  offered: Availability[]
+) => (found === undefined ? [{ flag, value, allowed: wordsOf(offered) }] : []);
+
 /**
  * Asks for each input the flags leave out, then checks every input against the metadata, so all
  * the invalid ones fail together.
@@ -133,7 +151,8 @@ const invalidRow = ({ flag, value, allowed }: Invalid) =>
  * @param metadata - What the organization can create.
  * @param input - The command's input, which asks on a terminal.
  *
- * @returns The request to send, and whether any input was asked for.
+ * @returns The request to send, with Commerce Cloud Manager's codes, the words of the inputs it
+ * checked, and whether any input was asked for.
  *
  * @throws {CommandError} `invalid-create-input`, exit 2, with a row and a `details.invalid` entry
  * per invalid flag.
@@ -143,8 +162,7 @@ export const creationInput = async (
   metadata: Metadata,
   input: Input
 ) => {
-  const { product } = flags;
-  const words = metadataWords(metadata);
+  const product = CREATABLE[flags.product];
 
   const prompted = [flags.name, flags.environment, flags.region].includes(
     undefined
@@ -159,83 +177,95 @@ export const creationInput = async (
     input,
     [
       ...new Set(
-        words.regions
+        metadata.regions
           .filter((region) => region.products.includes(product))
-          .flatMap((region) => region.environments)
+          .flatMap((region) => region.environments.map((code) => toWord(code)))
       ),
     ]
   );
 
-  const offered = (entry: Availability) => offers(entry, product, environment);
-  const regions = words.regions.filter(offered).map(({ code }) => code);
-  const region = await requiredInput("region", flags.region, input, regions);
+  const offered = (entry: Availability) =>
+    entry.products.includes(product) &&
+    entry.environments.some((code) => toWord(code) === environment);
 
-  const cloudProviders = (
-    words.regions.find(({ code }) => code === region)?.cloudProviders ?? []
-  )
-    .filter(offered)
-    .map(({ code }) => code);
+  const regions = metadata.regions.filter(offered);
 
-  const cloudProvider =
-    flags["cloud-provider"] ??
-    (await defaultCloudProvider(cloudProviders, prompted, input));
+  const region = await requiredInput(
+    "region",
+    flags.region,
+    input,
+    wordsOf(regions)
+  );
+
+  const offeredRegion = regions.find(({ code }) => toWord(code) === region);
+  const cloudProviders = (offeredRegion?.cloudProviders ?? []).filter(offered);
+  const cloudProviderWords = wordsOf(cloudProviders);
+  const [firstOffered = "aws", ...moreOffered] = cloudProviderWords;
+  let cloudProvider = flags["cloud-provider"] ?? firstOffered;
+
+  if (flags["cloud-provider"] === undefined && moreOffered.length > 0) {
+    cloudProvider = prompted
+      ? await askCloudProvider(cloudProviderWords, input)
+      : "aws";
+  }
+
+  const offeredCloudProvider = cloudProviders.find(
+    ({ code }) => toWord(code) === cloudProvider
+  );
 
   const dataPack = flags["data-pack"];
+  const dataPacks = metadata.availableDataPacks.filter(offered);
 
-  const dataPacks = words.availableDataPacks
-    .filter(offered)
-    .map(({ code }) => code);
+  const offeredDataPack = dataPacks.find(
+    ({ code }) => toWord(code) === dataPack
+  );
 
-  const invalid: Invalid[] = [
-    ...(name === "" ? [{ flag: "name", value: name }] : []),
-    ...(regions.includes(region)
-      ? []
-      : [{ flag: "region", value: region, allowed: regions }]),
-    ...(!regions.includes(region) || cloudProviders.includes(cloudProvider)
-      ? []
-      : [
-          {
-            flag: "cloud-provider",
-            value: cloudProvider,
-            allowed: cloudProviders,
-          },
-        ]),
-    ...(dataPack === undefined || dataPacks.includes(dataPack)
-      ? []
-      : [{ flag: "data-pack", value: dataPack, allowed: dataPacks }]),
-  ];
+  const offeredEnvironment = offeredRegion?.environments.find(
+    (code) => toWord(code) === environment
+  );
 
-  if (invalid.length > 0) {
-    throw new CommandError({
-      code: "invalid-create-input",
-      message: `Can't create the instance. ${invalid.length === 1 ? "One input is" : `${invalid.length} inputs are`} invalid for ${flags.product} ${environment} instances.`,
-      rows: invalid.map((entry) => invalidRow(entry)),
-      next: [
-        {
-          label: "See what is available",
-          command: ["aio", "commerce", "instance", "create", "options"],
-        },
-      ],
-      exit: "usage",
-      details: {
-        invalid: invalid.map(({ flag, value, allowed }) => ({
-          flag,
-          value,
-          allowed,
-        })),
-      },
-    });
+  if (
+    name === "" ||
+    offeredRegion === undefined ||
+    offeredEnvironment === undefined ||
+    offeredCloudProvider === undefined ||
+    (dataPack !== undefined && offeredDataPack === undefined)
+  ) {
+    const invalid: Invalid[] = [
+      ...(name === "" ? [{ flag: "name", value: name }] : []),
+      ...notOffered("region", region, offeredRegion, regions),
+      ...(offeredRegion === undefined
+        ? []
+        : notOffered(
+            "cloud-provider",
+            cloudProvider,
+            offeredCloudProvider,
+            cloudProviders
+          )),
+      ...(dataPack === undefined
+        ? []
+        : notOffered("data-pack", dataPack, offeredDataPack, dataPacks)),
+    ];
+
+    throw invalidInputError(invalid, `${flags.product} ${environment}`);
   }
 
   const request: CreateInput = {
     name,
-    product: CREATABLE[product],
-    type: valueOf(environment),
-    region: valueOf(region),
-    cloudProvider: valueOf(cloudProvider),
+    product,
+    type: offeredEnvironment,
+    region: offeredRegion.code,
+    cloudProvider: offeredCloudProvider.code,
     description: flags.description,
-    dataPack: dataPack === undefined ? undefined : { code: dataPack },
+    dataPack:
+      offeredDataPack === undefined
+        ? undefined
+        : { code: offeredDataPack.code },
   };
 
-  return { request, prompted };
+  return {
+    request,
+    words: { environment, region, cloudProvider, dataPack },
+    prompted,
+  };
 };

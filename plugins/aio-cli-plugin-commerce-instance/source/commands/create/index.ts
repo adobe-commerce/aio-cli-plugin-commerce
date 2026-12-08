@@ -16,7 +16,7 @@ import { Flags } from "@oclif/core";
 import { creationInput } from "#commands/create/input";
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
-import { tenantWords, wordOf } from "#lib/commerce-cloud-manager/words";
+import { toTenantWords } from "#lib/commerce-cloud-manager/words";
 import { InstanceCommand } from "#lib/instance/command";
 import { instanceUrls } from "#lib/instance/context/url";
 import { followTenant } from "#lib/instance/lifecycle/wait";
@@ -82,15 +82,13 @@ export default class Create extends InstanceCommand<typeof Create> {
 
     const client = createCommerceCloudManagerClient({ auth: this.session });
 
-    const { request, prompted } = await creationInput(
+    const { request, words, prompted } = await creationInput(
       flags,
       await client.getMetadata(),
       input
     );
 
-    const environment = wordOf(request.type);
-    const region = wordOf(request.region);
-    const cloudProvider = wordOf(request.cloudProvider);
+    const { environment, region, cloudProvider, dataPack } = words;
 
     const rows: Row[] = [
       ["Name", request.name],
@@ -98,7 +96,7 @@ export default class Create extends InstanceCommand<typeof Create> {
       ["Environment", environment],
       ["Region", region],
       ["Cloud provider", cloudProvider],
-      ["Data pack", request.dataPack?.code ?? "none"],
+      ["Data pack", dataPack ?? "none"],
     ];
 
     if (flags["dry-run"]) {
@@ -140,9 +138,7 @@ export default class Create extends InstanceCommand<typeof Create> {
       region,
       "--cloud-provider",
       cloudProvider,
-      ...(request.dataPack === undefined
-        ? []
-        : ["--data-pack", request.dataPack.code]),
+      ...(dataPack === undefined ? [] : ["--data-pack", dataPack]),
       ...(request.description === undefined
         ? []
         : ["--description", request.description]),
@@ -159,7 +155,7 @@ export default class Create extends InstanceCommand<typeof Create> {
 
       output.log.info(nextStep(`${label}.`, command));
 
-      return { outcome: "accepted", instance: tenantWords(submitted) };
+      return { outcome: "accepted", instance: toTenantWords(submitted) };
     }
 
     const followed = await this.follow(
@@ -187,7 +183,7 @@ export default class Create extends InstanceCommand<typeof Create> {
 
     return {
       outcome: followed.timedOut ? "accepted" : "created",
-      instance: tenantWords(followed.state),
+      instance: toTenantWords(followed.state),
       timedOut: followed.timedOut,
     };
   }

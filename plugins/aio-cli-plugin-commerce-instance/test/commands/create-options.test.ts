@@ -46,7 +46,7 @@ describe("create options command", () => {
     expect({ code, stdout }).toStrictEqual({
       code: 0,
       stdout: [
-        "na\taccs\tsandbox\taws,azure\tSAMPLE\t3 of 5 left",
+        "na\taccs\tsandbox\taws,azure\tadobe-store\t3 of 5 left",
         "na\taccs\tproduction\taws\t\t",
         "na\taco\tsandbox\taws\t\t",
         "na\taco\tproduction\taws\t\t",
@@ -63,7 +63,7 @@ describe("create options command", () => {
     expect({ code, stdout }).toStrictEqual({
       code: 0,
       stdout: [
-        "na\taccs\tsandbox\taws,azure\tSAMPLE",
+        "na\taccs\tsandbox\taws,azure\tadobe-store",
         "na\taccs\tproduction\taws\t",
         "na\taco\tsandbox\taws\t",
         "na\taco\tproduction\taws\t",
@@ -89,6 +89,7 @@ describe("create options command", () => {
             ],
           },
         ],
+        availableDataPacks: [{ code: "adobe-store" }],
         credits: [
           { product: "accs", environment: "sandbox", used: 2, total: 5 },
         ],

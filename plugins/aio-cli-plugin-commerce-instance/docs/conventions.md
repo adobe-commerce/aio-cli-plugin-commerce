@@ -24,7 +24,7 @@ These add to section 9 of the conventions.
 | environment | `sandbox` or `production`, the kind of instance `create` makes. | type |
 | product | `accs` (Adobe Commerce as a Cloud Service) or `aco` (Adobe Commerce Optimizer). `source/lib/commerce-cloud-manager/words.ts` maps them to Commerce Cloud Manager's names. | saas, optimizer |
 
-Regions, environments, cloud providers, products and states are short lowercase words in flags, human output and `--json` alike, as `source/lib/commerce-cloud-manager/words.ts` maps Commerce Cloud Manager's values, so a value read from `--json` can be passed back to a flag.
+Regions, environments, cloud providers, data packs, products and states are short lowercase words in flags, human output and `--json` alike, as `source/lib/commerce-cloud-manager/words.ts` maps Commerce Cloud Manager's values, so a value read from `--json` can be passed back to a flag.
 
 Verbs: `alias` names an instance on this computer, `open` opens the instance's Admin in the browser, and `where` shows the selection without connecting. `create options` shows what `create` accepts.
 

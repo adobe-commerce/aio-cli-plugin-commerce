@@ -16,8 +16,8 @@ import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import {
   productWord,
-  tenantWords,
-  wordOf,
+  toTenantWords,
+  toWord,
 } from "#lib/commerce-cloud-manager/words";
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import { resolveTenant, SOURCES } from "#lib/instance/context/resolve";
@@ -102,7 +102,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
     output.context([
       ["Instance", instance.name],
       ["Base URL", baseUrl],
-      ["Environment", wordOf(instance.type)],
+      ["Environment", toWord(instance.type)],
       ["Instance ID", instance.tenantId],
       ["Product", productWord(instance.product)],
       ["Organization", instance.ownerId],
@@ -150,7 +150,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
 
       return {
         outcome: deleted ? "deleted" : "accepted",
-        instance: tenantWords(state),
+        instance: toTenantWords(state),
       };
     }
 
@@ -162,7 +162,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
 
     return {
       outcome: followed.timedOut ? "accepted" : "deleted",
-      instance: tenantWords(followed.state),
+      instance: toTenantWords(followed.state),
       timedOut: followed.timedOut,
     };
   }

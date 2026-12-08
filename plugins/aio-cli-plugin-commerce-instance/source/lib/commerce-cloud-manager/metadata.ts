@@ -10,32 +10,32 @@
  * governing permissions and limitations under the License.
  */
 
-import { productWord, wordOf } from "#lib/commerce-cloud-manager/words";
+import { productWord, toWord } from "#lib/commerce-cloud-manager/words";
 
 import type { Availability, Metadata } from "#lib/commerce-cloud-manager/types";
 
 const availabilityWords = ({ products, environments }: Availability) => ({
   products: products.map((product) => productWord(product)),
-  environments: environments.map((environment) => wordOf(environment)),
+  environments: environments.map((environment) => toWord(environment)),
 });
 
 /**
- * What the organization can create, with regions, products, environments and cloud providers in
- * the words people type and read. Data packs keep their codes.
+ * What the organization can create, with regions, products, environments, cloud providers and data
+ * packs in the words people type and read.
  *
  * @param metadata - The metadata as Commerce Cloud Manager returned it.
  */
-export const metadataWords = (metadata: Metadata) => ({
+export const toMetadataWords = (metadata: Metadata) => ({
   regions: metadata.regions.map((region) => ({
-    code: wordOf(region.code),
+    code: toWord(region.code),
     ...availabilityWords(region),
     cloudProviders: region.cloudProviders.map((cloudProvider) => ({
-      code: wordOf(cloudProvider.code),
+      code: toWord(cloudProvider.code),
       ...availabilityWords(cloudProvider),
     })),
   })),
   availableDataPacks: metadata.availableDataPacks.map((dataPack) => ({
-    code: dataPack.code,
+    code: toWord(dataPack.code),
     ...availabilityWords(dataPack),
   })),
 });
