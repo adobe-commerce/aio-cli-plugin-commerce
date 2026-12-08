@@ -33,7 +33,7 @@ import pjson from "#package.json" with { type: "json" };
 import {
   commerceCloudManagerHandlers,
   tenant,
-} from "#test/fixtures/commerce-cloud-manager.fixture";
+} from "#test/fixtures/ccm.fixture";
 import { fixtureHandlers } from "#test/fixtures/http.fixture";
 
 import type { Command } from "@oclif/core";

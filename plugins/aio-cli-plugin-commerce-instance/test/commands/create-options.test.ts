@@ -12,8 +12,8 @@
 
 import { describe, expect, it } from "vite-plus/test";
 
+import { tenant } from "#test/fixtures/ccm.fixture";
 import { runCli } from "#test/fixtures/cli.test-utils";
-import { tenant } from "#test/fixtures/commerce-cloud-manager.fixture";
 
 const listingWithCredits = {
   method: "get" as const,

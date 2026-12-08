@@ -18,7 +18,7 @@ import { setupServer } from "msw/node";
 import * as v from "valibot";
 
 import pjson from "#package.json" with { type: "json" };
-import { commerceCloudManagerHandlers } from "#test/fixtures/commerce-cloud-manager.fixture";
+import { commerceCloudManagerHandlers } from "#test/fixtures/ccm.fixture";
 
 const [hook = "", options = "{}"] = process.argv.slice(2);
 
