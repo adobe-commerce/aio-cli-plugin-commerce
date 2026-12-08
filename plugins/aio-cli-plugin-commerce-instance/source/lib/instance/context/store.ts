@@ -146,6 +146,20 @@ export const getInstance = (root: string) => {
 };
 
 /**
+ * The instance one of aio's config files holds, without failing on an entry that is not one. The
+ * `AIO_*` variables are never read.
+ *
+ * @param scope - `local` for the `.aio` of the current folder, `global` for aio's global config.
+ *
+ * @returns The instance, or `null` when the file holds none or its entry is not an instance.
+ */
+export const readInstanceEntry = (scope: "local" | "global") => {
+  const parsed = v.safeParse(savedSchema, config.get(INSTANCE_KEY, scope));
+
+  return parsed.success ? parsed.output : null;
+};
+
+/**
  * Saves an instance as the global selection. The global selection that was there before is kept
  * when it holds the same entry.
  *
@@ -156,8 +170,7 @@ export const getInstance = (root: string) => {
  */
 export const setInstance = (selected: Selected) => {
   const instance = entryOf(selected);
-  const saved = v.safeParse(savedSchema, config.get(INSTANCE_KEY, "global"));
-  const previous = saved.success ? saved.output : null;
+  const previous = readInstanceEntry("global");
 
   if (isDeepStrictEqual(previous, instance)) {
     return { outcome: "unchanged" as const, instance, previous };

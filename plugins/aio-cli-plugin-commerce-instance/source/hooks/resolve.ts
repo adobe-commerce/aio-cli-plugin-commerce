@@ -12,7 +12,10 @@
 
 import { createHookSession, getOrgId } from "#lib/auth/session";
 import { selectorUrl } from "#lib/instance/context/resolve";
-import { readSavedInstance } from "#lib/instance/context/store";
+import {
+  readInstanceEntry,
+  readSavedInstance,
+} from "#lib/instance/context/store";
 import { parseInstanceUrl } from "#lib/instance/context/url";
 
 /** What a plugin passes to the `commerce:instance:resolve` hook. */
@@ -35,6 +38,8 @@ export interface InstanceResolveOptions {
  * @returns The instance as `aio commerce instance use` saves it, with `source` set to `selector`,
  * `local` or `global`, or `null` when no instance is selected. A saved SaaS instance has the region
  * and environment of its Commerce Cloud Manager record; an instance the selector names has none.
+ * When the source is not `global`, `global` holds the global selection as saved, or `null` when
+ * there is none or it is not an instance.
  *
  * @throws {CommandError} `invalid-instance` if the selector is neither a URL, a tenant id nor an
  * alias, and `invalid-instance-url`, `invalid-saas-host` or `invalid-saas-tenant` if its URL is not
@@ -52,13 +57,18 @@ export default async function resolve({
   root,
   selector,
 }: InstanceResolveOptions) {
-  if (selector === undefined) {
-    return readSavedInstance(root);
+  const instance =
+    selector === undefined
+      ? readSavedInstance(root)
+      : {
+          orgId: getOrgId(),
+          ...parseInstanceUrl(await selectorUrl(selector, createHookSession())),
+          source: "selector" as const,
+        };
+
+  if (instance === null || instance.source === "global") {
+    return instance;
   }
 
-  return {
-    orgId: getOrgId(),
-    ...parseInstanceUrl(await selectorUrl(selector, createHookSession())),
-    source: "selector" as const,
-  };
+  return { ...instance, global: readInstanceEntry("global") };
 }

@@ -58,7 +58,7 @@ describe("commerce:instance:bind", () => {
     ).toStrictEqual({ results: [instance], errors: [] });
 
     expect(runHook("commerce:instance:resolve", { root })).toStrictEqual({
-      results: [{ ...instance, source: "local" }],
+      results: [{ ...instance, source: "local", global: null }],
       errors: [],
     });
 

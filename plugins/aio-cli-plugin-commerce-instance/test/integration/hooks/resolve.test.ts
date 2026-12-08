@@ -64,7 +64,7 @@ describe("commerce:instance:resolve", () => {
       tenantId: "tenant-code",
     },
   ])(
-    "returns the instance $selector names over the saved ones",
+    "returns the instance $selector names over the saved ones, with the global one next to it",
     ({ selector, baseUrl, tenantId }) => {
       config.set("commerce.instance", globalInstance);
 
@@ -84,6 +84,7 @@ describe("commerce:instance:resolve", () => {
             type: "saas",
             tenantId,
             source: "selector",
+            global: globalInstance,
           },
         ],
         errors: [],
@@ -128,7 +129,7 @@ describe("commerce:instance:resolve", () => {
     });
   });
 
-  it("returns the instance bound in the root's .aio over the global one", () => {
+  it("returns the instance bound in the root's .aio over the global one, with the global one next to it", () => {
     config.set("commerce.instance", globalInstance);
 
     bindLocally({
@@ -144,6 +145,7 @@ describe("commerce:instance:resolve", () => {
           baseUrl: "https://shop.example.com",
           type: "paas",
           source: "local",
+          global: globalInstance,
         },
       ],
       errors: [],
