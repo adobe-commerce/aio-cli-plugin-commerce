@@ -55,6 +55,7 @@ export class Report extends CommerceCommand<typeof Report> {
               "IN_PROGRESS",
               "short",
             ],
+            ["帝国ホテル", "READY", "Tokyo"],
           ]
         );
 

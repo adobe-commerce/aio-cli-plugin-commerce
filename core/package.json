@@ -64,6 +64,7 @@
     "@dotenvx/primitives": "^4.4.0",
     "@npmcli/package-json": "^8.0.1",
     "@oclif/core": "catalog:",
+    "fast-string-width": "catalog:",
     "fast-wrap-ansi": "catalog:",
     "local-pkg": "^2.0.0",
     "package-manager-detector": "^1.10.0",

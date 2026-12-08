@@ -24,6 +24,9 @@ catalogs:
     '@types/node':
       specifier: 24.19.4
       version: 24.19.4
+    fast-string-width:
+      specifier: ^3.0.2
+      version: 3.0.2
     fast-wrap-ansi:
       specifier: ^0.2.2
       version: 0.2.2
@@ -113,6 +116,9 @@ importers:
       '@oclif/core':
         specifier: 'catalog:'
         version: 4.14.0
+      fast-string-width:
+        specifier: 'catalog:'
+        version: 3.0.2
       fast-wrap-ansi:
         specifier: 'catalog:'
         version: 0.2.2

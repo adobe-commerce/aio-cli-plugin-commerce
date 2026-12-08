@@ -11,6 +11,7 @@
  */
 
 import { log as clackLog } from "@clack/prompts";
+import stringWidth from "fast-string-width";
 
 import { formatChecks } from "#output/checks";
 import { cleanText, formatRows, formatText, widthOf } from "#output/format";
@@ -109,8 +110,9 @@ export const createOutput = ({
      */
     print,
     /**
-     * Prints rows of data as the command's result on stdout. On a terminal: a header, columns
-     * padded with two spaces, lines cut at the terminal's width. Elsewhere: no header, one line per
+     * Prints rows of data as the command's result on stdout, every cell in full. On a terminal: a
+     * header and columns padded to the widest cell, measured in terminal columns, with two spaces
+     * between them; the terminal wraps a line wider than itself. Elsewhere: no header, one line per
      * row with its cells separated by tabs, for `cut` and `awk`.
      *
      * @param columns - The header of each column.
@@ -140,31 +142,22 @@ export const createOutput = ({
 
       const widths = columns.map((column, index) =>
         Math.max(
-          column.length,
-          ...cells.map((row) => row[index]?.text.length ?? 0)
+          stringWidth(column),
+          ...cells.map((row) => stringWidth(row[index]?.text ?? ""))
         )
       );
 
-      // Cuts the plain text at the terminal's width, then paints what is left of each cell.
-      const line = (row: readonly { text: string; token?: Token }[]) => {
-        let room = widthOf(stdout);
-        let result = "";
+      const line = (row: readonly { text: string; token?: Token }[]) =>
+        row
+          .map(({ text, token }, index) => {
+            const padding =
+              index === row.length - 1
+                ? 0
+                : (widths[index] ?? 0) - stringWidth(text);
 
-        for (const [index, { text, token }] of row.entries()) {
-          const padded =
-            index === row.length - 1
-              ? text
-              : `${text.padEnd(widths[index] ?? 0)}  `;
-
-          const shown = padded.slice(0, room);
-          const value = shown.slice(0, text.length);
-
-          result += `${painted(value, token)}${shown.slice(value.length)}`;
-          room -= shown.length;
-        }
-
-        return result;
-      };
+            return `${painted(text, token)}${" ".repeat(padding)}`;
+          })
+          .join("  ");
 
       print(paint.stdout("muted", line(columns.map((text) => ({ text })))));
 

@@ -27,7 +27,7 @@ describe("the output", () => {
     vi.unstubAllEnvs();
   });
 
-  it("prints a table with a header and lines cut at 80 columns on a terminal, and tab-separated rows without one elsewhere", async () => {
+  it("prints a table with a header, every cell in full and columns aligned by display width on a terminal, and tab-separated rows without one elsewhere", async () => {
     const terminal = await runCommand(Report, ["--view=table"], {
       stdoutTerminal: true,
     });
@@ -36,9 +36,10 @@ describe("the output", () => {
 
     expect(terminal.stdout).toBe(
       [
-        "NAME   STATE        NOTES",
-        "alpha  READY        word word word word word word word word word word word word ",
-        "beta   IN_PROGRESS  short",
+        "NAME        STATE        NOTES",
+        "alpha       READY        word word word word word word word word word word word word word word word word word word word word",
+        "beta        IN_PROGRESS  short",
+        "帝国ホテル  READY        Tokyo",
         "",
       ].join("\n")
     );
@@ -47,6 +48,7 @@ describe("the output", () => {
       [
         "alpha\tREADY\tword word word word word word word word word word word word word word word word word word word word",
         "beta\tIN_PROGRESS\tshort",
+        "帝国ホテル\tREADY\tTokyo",
         "",
       ].join("\n")
     );
@@ -256,7 +258,7 @@ describe("the output", () => {
       });
 
       expect(run.rawStdout).toContain(
-        `alpha  ${GREEN}READY${DEFAULT_COLOR}        word`
+        `alpha       ${GREEN}READY${DEFAULT_COLOR}        word`
       );
     });
 

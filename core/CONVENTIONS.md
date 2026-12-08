@@ -79,7 +79,7 @@ When a rule changes, change it here, not in a copy. This package implements the 
 
 ## 7. Output
 
-- Results go to stdout as plain text: a table, detail rows, a bare id or a body as the service sent it. On a terminal a table has a header and aligned columns; elsewhere it has no header and tab-separated, unpadded, untruncated columns. A mutation prints a receipt on a terminal and only the new resource's id elsewhere.
+- Results go to stdout as plain text: a table, detail rows, a bare id or a body as the service sent it. A table never cuts a cell. On a terminal it has a header and aligned columns, and the terminal wraps a line wider than itself; elsewhere it has no header and tab-separated, unpadded columns. A mutation prints a receipt on a terminal and only the new resource's id elsewhere.
 - Messages, prompts and progress go to stderr through clack. Nothing else writes to stdout or stderr: no `console.*`, no oclif `this.log` or `this.warn`, no consola. Core's renderers and its follow progress are the only direct writers.
 - Slow work before a result, such as service calls that a report waits for, shows a spinner on stderr that names its phase, only where a prompt could run, and clears it before the result. A list inside a message, or inside a check's message, has one item per indented line, with no bullets or tree glyphs. A check prints its message and remediation indented under its name, every line of them, then its `next` commands under their labels as an error does.
 - Prose wraps between words at the terminal width, 80 columns when it is unknown or below 20. A URL, path, id, command or JSON block is never broken.
