@@ -54,7 +54,7 @@ describe("the output", () => {
     );
   });
 
-  it("links a table cell, a row value and printed text to their URLs on a terminal that shows hyperlinks, and prints them plain elsewhere", async () => {
+  it("links and underlines a table cell, a row value and printed text on a terminal that shows hyperlinks, and prints them plain elsewhere", async () => {
     vi.stubEnv("TERM_PROGRAM", "WezTerm");
 
     vi.stubEnv("CI", undefined);
@@ -70,15 +70,15 @@ describe("the output", () => {
     const piped = await runCommand(Report, ["--view=table"]);
 
     expect(table.rawStdout).toContain(
-      "\u001B]8;;https://hotel.example.jp\u0007帝国ホテル\u001B]8;;\u0007  READY"
+      "\u001B]8;;https://hotel.example.jp\u0007\u001B[4m帝国ホテル\u001B[24m\u001B]8;;\u0007  READY"
     );
 
     expect(rows.rawStdout).toContain(
-      "\u001B]8;;https://a.example.com\u0007https://a.example.com\u001B]8;;\u0007"
+      "\u001B]8;;https://a.example.com\u0007\u001B[4mhttps://a.example.com\u001B[24m\u001B]8;;\u0007"
     );
 
     expect(rows.rawStdout).toContain(
-      "\u001B]8;;https://docs.example.com\u0007Docs\u001B]8;;\u0007\n"
+      "\u001B]8;;https://docs.example.com\u0007\u001B[4mDocs\u001B[24m\u001B]8;;\u0007\n"
     );
 
     expect(piped.rawStdout).toContain("帝国ホテル\tREADY");

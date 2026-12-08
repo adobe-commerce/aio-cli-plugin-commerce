@@ -176,14 +176,14 @@ describe("list command", () => {
     ]);
 
     expect(result.stdout).toContain(
-      `\u001B]8;;${experience}\u0007${tenant.name}\u001B]8;;\u0007`
+      `\u001B]8;;${experience}\u0007\u001B[4m${tenant.name}\u001B[24m\u001B]8;;\u0007`
     );
 
     expect(result.stdout).toContain(
-      `\u001B]8;;${studio}\u0007optimizer\u001B]8;;\u0007`
+      `\u001B]8;;${studio}\u0007\u001B[4moptimizer\u001B[24m\u001B]8;;\u0007`
     );
 
-    expect(result.stdout).not.toContain(`\u0007pending\u001B]8;;`);
+    expect(result.stdout).not.toContain(`\u0007\u001B[4mpending`);
   });
 
   it("refuses a state it doesn't know before any request", () => {

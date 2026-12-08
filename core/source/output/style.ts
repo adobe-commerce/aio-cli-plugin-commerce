@@ -41,7 +41,7 @@ const themeSchema = v.object({
 
 /**
  * Colors text by its token, or returns it as it is where the stream gets no colors. Its `link`
- * makes text open a URL where the stream is a terminal that shows hyperlinks.
+ * makes text open a URL, underlined, where the stream is a terminal that shows hyperlinks.
  */
 export type Paint = ((token: Token, text: string) => string) & {
   link: (text: string, href: string) => string;
@@ -106,7 +106,9 @@ export const createPaint = (
       colored ? ux.colorize(colors[token], text) : text,
     {
       link: (text: string, href: string) =>
-        linked ? `\u001B]8;;${href}\u0007${text}\u001B]8;;\u0007` : text,
+        linked
+          ? `\u001B]8;;${href}\u0007\u001B[4m${text}\u001B[24m\u001B]8;;\u0007`
+          : text,
     }
   );
 
