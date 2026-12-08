@@ -137,7 +137,6 @@ export abstract class CommerceCommand<
   ) {
     super(argv, config);
 
-    const disabled = this.config.scopedEnvVarTrue?.("DISABLE_THEME") ?? false;
     const json = this.jsonEnabled();
 
     // oclif parses `--verbose` later; read it from argv now, as `jsonEnabled` does.
@@ -151,7 +150,7 @@ export abstract class CommerceCommand<
       (process.env.CI ?? "") === "";
 
     this.#streams = streams;
-    this.#paint = createPaint(streams.stderr, this.config.theme, disabled);
+    this.#paint = createPaint(streams.stderr, this.config);
 
     this.output = createOutput({
       streams,
@@ -159,7 +158,7 @@ export abstract class CommerceCommand<
       interactive,
       verbose: this.#verbose,
       paint: {
-        stdout: createPaint(streams.stdout, this.config.theme, disabled),
+        stdout: createPaint(streams.stdout, this.config),
         stderr: this.#paint,
       },
       separate: this.#separate,
@@ -183,9 +182,9 @@ export abstract class CommerceCommand<
    */
   override async init() {
     this.diagnostics = createDiagnostics({
-      enabled: this.#verbose,
+      config: this.config,
       stream: this.#streams.stderr,
-      paint: this.#paint,
+      verbose: this.#verbose,
       secretKeys: this.secretKeys,
     });
 

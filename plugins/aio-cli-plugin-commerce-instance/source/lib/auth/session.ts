@@ -13,7 +13,6 @@
 import {
   CommandError,
   createDiagnostics,
-  createPaint,
   readToken as readLoginToken,
 } from "@adobe/aio-cli-lib-commerce";
 import config from "@adobe/aio-lib-core-config";
@@ -150,13 +149,8 @@ export type Session = ReturnType<typeof createSession>;
  */
 export const createHookSession = (cliConfig: Interfaces.Config) => {
   const diagnostics = createDiagnostics({
-    enabled: (process.env.DEBUG ?? "") !== "",
+    config: cliConfig,
     stream: process.stderr,
-    paint: createPaint(
-      process.stderr,
-      cliConfig.theme,
-      cliConfig.scopedEnvVarTrue?.("DISABLE_THEME") ?? false
-    ),
   });
 
   const session = createSession({

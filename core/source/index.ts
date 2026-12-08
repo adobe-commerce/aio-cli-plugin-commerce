@@ -22,8 +22,6 @@ export { commerceFlags, DEFAULT_FOLLOW_TIMEOUT_MS } from "#flags";
 
 export { BACKGROUND_RETRY } from "#follow";
 
-export { createPaint } from "#output/style";
-
 export type { FollowOperation, FollowStep } from "#follow";
 
 export type { Input } from "#input";

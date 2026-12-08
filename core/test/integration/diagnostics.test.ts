@@ -11,8 +11,10 @@
  */
 
 import { Writable } from "node:stream";
+import { fileURLToPath } from "node:url";
 
 import { createDiagnostics } from "@adobe/aio-cli-lib-commerce";
+import { Config } from "@oclif/core";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import {
@@ -31,6 +33,10 @@ import { runCommand } from "#test/utils/run-command";
 const DIM = "\u001B[2m";
 const NORMAL = "\u001B[22m";
 
+const config = await Config.load(
+  fileURLToPath(new URL("../..", import.meta.url))
+);
+
 /** Diagnostics on a terminal, with what they wrote. */
 const logOnTerminal = () => {
   const chunks: string[] = [];
@@ -48,7 +54,7 @@ const logOnTerminal = () => {
   );
 
   return {
-    diagnostics: createDiagnostics({ enabled: true, stream }),
+    diagnostics: createDiagnostics({ config, stream, verbose: true }),
     written: () => chunks.join(""),
   };
 };

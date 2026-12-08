@@ -13,7 +13,7 @@
 import { ux } from "@oclif/core";
 import * as v from "valibot";
 
-import type { Config } from "@oclif/core";
+import type { Interfaces } from "@oclif/core";
 
 /** The color tokens of core's output. Users override them under `commerce` in aio's `theme.json`. */
 const DEFAULT_COLORS = {
@@ -71,18 +71,18 @@ const showsHyperlinks = () => {
 
 /**
  * Creates the painter of one stream. A stream gets colors when it is a terminal or `FORCE_COLOR`
- * is set, and never with `NO_COLOR` or a disabled aio theme. It gets hyperlinks only when it is a
+ * is set, and never with `NO_COLOR` or `AIO_DISABLE_THEME`. It gets hyperlinks only when it is a
  * terminal known to show them, outside CI and without `NO_COLOR`.
  *
  * @param stream - The stream the text goes to.
- * @param theme - oclif's `config.theme`, aio's `theme.json`. Its `commerce` key overrides the defaults.
- * @param disabled - Whether `AIO_DISABLE_THEME` is set.
+ * @param config - The oclif config, whose `theme` is aio's `theme.json`. Its `commerce` key
+ * overrides the default colors.
  */
 export const createPaint = (
   stream: { isTTY?: boolean },
-  theme: Config["theme"],
-  disabled: boolean
+  config: Interfaces.Config
 ) => {
+  const disabled = config.scopedEnvVarTrue?.("DISABLE_THEME") ?? false;
   const force = process.env.FORCE_COLOR;
   const forced = force !== undefined && force !== "0";
 
@@ -91,7 +91,7 @@ export const createPaint = (
     (process.env.NO_COLOR ?? "") === "" &&
     (forced || (force === undefined && stream.isTTY === true));
 
-  const parsed = v.safeParse(themeSchema, theme);
+  const parsed = v.safeParse(themeSchema, config.theme);
 
   const overrides = parsed.success ? parsed.output.commerce : undefined;
   const colors = { ...DEFAULT_COLORS, ...overrides };

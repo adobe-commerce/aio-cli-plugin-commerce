@@ -17,6 +17,7 @@ import { cleanText } from "#output/format";
 import { BEARER_TOKEN, MASK, SECRET_KEYS, SECRET_PAIR } from "#output/mask";
 import { createPaint } from "#output/style";
 
+import type { Interfaces } from "@oclif/core";
 import type { IMeta } from "tslog";
 import type { OutputStream } from "#output/print";
 import type { Paint } from "#output/style";
@@ -118,21 +119,23 @@ const formatLine = (meta: IMeta, values: readonly unknown[], paint: Paint) => {
 };
 
 /**
- * Creates the diagnostics logger: tslog on `stream`, only when `enabled`, with secrets masked.
- * It writes readable lines on a terminal and JSON lines otherwise. A command has its own
- * `diagnostics`; this one is for code that runs without a command, such as an oclif hook.
+ * Creates the diagnostics logger: tslog on `stream`, only with `verbose` or `DEBUG`, with secrets
+ * masked. It writes lines in aio's theme on a terminal and JSON lines otherwise. A command has its
+ * own `diagnostics`; this one is for code that runs without a command, such as an oclif hook.
  *
- * @param options - `enabled` with `--verbose` or `DEBUG`, `stream` the command's stderr,
- * `paint` the stream's painter, one without aio's theme by default, and `secretKeys` the
- * plugin's own secret keys.
+ * @param options - `config` the oclif config, `stream` where the lines go, such as stderr,
+ * `verbose` whether `--verbose` was given, and `secretKeys` the plugin's own secret keys.
+ *
+ * @example
+ * const diagnostics = createDiagnostics({ config, stream: process.stderr });
  */
 export const createDiagnostics = (options: {
-  enabled: boolean;
+  config: Interfaces.Config;
   stream: OutputStream;
-  paint?: Paint;
+  verbose?: boolean;
   secretKeys?: readonly string[];
 }) => {
-  const paint = options.paint ?? createPaint(options.stream, undefined, false);
+  const paint = createPaint(options.stream, options.config);
 
   // tslog puts its meta under `_logMeta` on every record.
   const logger = new Logger<{ _logMeta: IMeta }>({
@@ -148,7 +151,7 @@ export const createDiagnostics = (options: {
     },
   });
 
-  if (!options.enabled) {
+  if (!(options.verbose === true || (process.env.DEBUG ?? "") !== "")) {
     return logger.setMinLevel(SILENT);
   }
 
