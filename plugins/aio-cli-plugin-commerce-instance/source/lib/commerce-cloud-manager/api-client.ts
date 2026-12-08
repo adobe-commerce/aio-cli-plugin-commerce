@@ -15,6 +15,7 @@ import { toCommerceCloudManagerError } from "#lib/commerce-cloud-manager/errors"
 import { CommerceCloudManagerHttpClient } from "#lib/commerce-cloud-manager/http-client";
 
 import type { CommerceCloudManagerHttpClientParams } from "#lib/commerce-cloud-manager/http-client";
+import type { Availability } from "#lib/commerce-cloud-manager/types";
 
 type Endpoint<TArgs extends unknown[], TResult> = (
   httpClient: CommerceCloudManagerHttpClient,
@@ -53,3 +54,18 @@ export const createCommerceCloudManagerClient = (
 export type CommerceCloudManagerClient = ReturnType<
   typeof createCommerceCloudManagerClient
 >;
+
+/**
+ * Whether a region, cloud provider or data pack of the client's metadata is available for a
+ * product in an environment.
+ *
+ * @param entry - The region, cloud provider or data pack.
+ * @param product - The product, as Commerce Cloud Manager names it.
+ * @param environment - The environment, as Commerce Cloud Manager names it.
+ */
+export const offers = (
+  entry: Availability,
+  product: string,
+  environment: string
+) =>
+  entry.products.includes(product) && entry.environments.includes(environment);

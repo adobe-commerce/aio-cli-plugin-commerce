@@ -13,8 +13,10 @@
 import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 
 import { getOrgId } from "#lib/auth/session";
-import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
-import { offers } from "#lib/commerce-cloud-manager/metadata";
+import {
+  createCommerceCloudManagerClient,
+  offers,
+} from "#lib/commerce-cloud-manager/api-client";
 import { InstanceCommand } from "#lib/instance/command";
 import { nextStep } from "#lib/instance/next";
 

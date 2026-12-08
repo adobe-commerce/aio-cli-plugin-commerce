@@ -13,7 +13,7 @@
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import { autocomplete, text } from "@clack/prompts";
 
-import { offers } from "#lib/commerce-cloud-manager/metadata";
+import { offers } from "#lib/commerce-cloud-manager/api-client";
 import { toWord } from "#lib/commerce-cloud-manager/words";
 
 import type { Input } from "@adobe/aio-cli-lib-commerce";
