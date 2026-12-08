@@ -111,9 +111,9 @@ export const readSavedInstance = (root: string) => {
   }
 
   // A saved URL that is not an instance's fails as it would when the user types it.
-  parseInstanceUrl(parsed.output.baseUrl);
+  const { baseUrl } = parseInstanceUrl(parsed.output.baseUrl);
 
-  return { ...parsed.output, source: saved.source };
+  return { ...parsed.output, baseUrl, source: saved.source };
 };
 
 /**
