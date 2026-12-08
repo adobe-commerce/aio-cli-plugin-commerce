@@ -10,7 +10,9 @@
  * governing permissions and limitations under the License.
  */
 
-import { createHookSession, getOrgId } from "#lib/auth/session";
+import { readSelectedOrg } from "@adobe/aio-cli-lib-commerce";
+
+import { createHookSession } from "#lib/auth/session";
 import { selectorUrl } from "#lib/instance/context/resolve";
 import {
   readInstanceEntry,
@@ -64,7 +66,7 @@ export default async function resolve({
     selector === undefined
       ? readSavedInstance(root)
       : {
-          orgId: getOrgId(),
+          orgId: readSelectedOrg(),
           ...parseInstanceUrl(
             await selectorUrl(selector, createHookSession(config))
           ),

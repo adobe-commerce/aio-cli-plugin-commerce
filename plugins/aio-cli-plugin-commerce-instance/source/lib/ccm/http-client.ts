@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { getCliEnv } from "@adobe/aio-lib-env";
+import { readCliEnv } from "@adobe/aio-cli-lib-commerce";
 import ky from "ky";
 
 import type { KyInstance, KyRequest, Options } from "ky";
@@ -62,7 +62,7 @@ export class CommerceCloudManagerHttpClient implements KyHttpClient {
   constructor(params: CommerceCloudManagerHttpClientParams) {
     this.baseUrl =
       params.baseUrl ??
-      (getCliEnv() === "stage"
+      (readCliEnv() === "stage"
         ? "https://ccm-stage.api.commerce.adobe.com"
         : "https://ccm.api.commerce.adobe.com");
 

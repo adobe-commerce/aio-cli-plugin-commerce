@@ -13,7 +13,7 @@
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
-import { CommandError } from "@adobe/aio-cli-lib-commerce";
+import { CommandError, readSelectedOrg } from "@adobe/aio-cli-lib-commerce";
 import {
   deleteAioConfig,
   readAioConfig,
@@ -22,7 +22,6 @@ import {
 import config from "@adobe/aio-lib-core-config";
 import * as v from "valibot";
 
-import { getOrgId } from "#lib/auth/session";
 import { parseInstanceUrl } from "#lib/instance/context/url";
 
 import type { Tenant } from "#lib/ccm/types";
@@ -129,7 +128,7 @@ export const readSavedInstance = (root: string) => {
 export const getInstance = (root: string) => {
   const saved = readSavedInstance(root);
 
-  if (saved !== null && saved.orgId !== getOrgId()) {
+  if (saved !== null && saved.orgId !== readSelectedOrg()) {
     throw new CommandError({
       code: "org-mismatch",
       message: `The saved instance belongs to ${saved.orgId}, not to the organization aio is logged in to.`,

@@ -10,11 +10,14 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommandError, commerceFlags } from "@adobe/aio-cli-lib-commerce";
+import {
+  CommandError,
+  commerceFlags,
+  readSelectedOrg,
+} from "@adobe/aio-cli-lib-commerce";
 import { text } from "@clack/prompts";
 import { Args, Flags } from "@oclif/core";
 
-import { getOrgId } from "#lib/auth/session";
 import { InstanceCommand } from "#lib/instance/command";
 import {
   isAliasName,
@@ -123,7 +126,7 @@ export default class Alias extends InstanceCommand<typeof Alias> {
     this.diagnostics.debug("Saving the alias", {
       alias: name,
       baseUrl,
-      orgId: getOrgId(),
+      orgId: readSelectedOrg(),
     });
 
     const { outcome, previous } = saveAlias(name, baseUrl);
@@ -151,7 +154,7 @@ export default class Alias extends InstanceCommand<typeof Alias> {
     );
 
     if (aliases.length === 0) {
-      this.output.log.info(`No aliases in ${getOrgId()}.`);
+      this.output.log.info(`No aliases in ${readSelectedOrg()}.`);
       this.output.next({
         label: "To add one, run",
         command: [
@@ -185,7 +188,7 @@ export default class Alias extends InstanceCommand<typeof Alias> {
 
     this.diagnostics.debug("Removing the alias", {
       alias: name,
-      orgId: getOrgId(),
+      orgId: readSelectedOrg(),
     });
 
     const { outcome, baseUrl } = removeAlias(name);

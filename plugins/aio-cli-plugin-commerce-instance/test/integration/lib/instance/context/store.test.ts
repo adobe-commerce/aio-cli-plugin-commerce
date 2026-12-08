@@ -15,7 +15,6 @@ import { tmpdir } from "node:os";
 import config from "@adobe/aio-lib-core-config";
 import { describe, expect, it } from "vite-plus/test";
 
-import { getOrgId } from "#lib/auth/session";
 import {
   getInstance,
   readSavedInstance,
@@ -23,7 +22,7 @@ import {
 } from "#lib/instance/context/store";
 
 describe("global instance context", () => {
-  it("persists the instance across config reloads without changing Console", () => {
+  it("persists the instance across config reloads", () => {
     setInstance({
       orgId: "org@AdobeOrg",
       baseUrl: "https://store.example.com/path",
@@ -38,8 +37,6 @@ describe("global instance context", () => {
       type: "paas",
       source: "global",
     });
-
-    expect(getOrgId()).toBe("org@AdobeOrg");
   });
 
   it.each([

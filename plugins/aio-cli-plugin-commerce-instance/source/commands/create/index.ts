@@ -10,11 +10,10 @@
  * governing permissions and limitations under the License.
  */
 
-import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
+import { commerceFlags, readSelectedOrg } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 
 import { creationInput } from "#commands/create/input";
-import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
 import { toInstance, toProductName, toWord } from "#lib/ccm/words";
 import { InstanceCommand } from "#lib/instance/command";
@@ -122,7 +121,7 @@ export default class Create extends InstanceCommand<typeof Create> {
 
     if (flags["dry-run"]) {
       return this.preview({
-        target: previewTarget({ orgId: getOrgId(), name: request.name }),
+        target: previewTarget({ orgId: readSelectedOrg(), name: request.name }),
         changes: [
           {
             action: "create",
@@ -143,7 +142,7 @@ export default class Create extends InstanceCommand<typeof Create> {
     this.diagnostics.debug("Creating the instance", { request });
 
     const submitted = await client.createTenant({
-      ownerId: getOrgId(),
+      ownerId: readSelectedOrg(),
       input: request,
     });
 

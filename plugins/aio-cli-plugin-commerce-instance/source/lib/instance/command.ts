@@ -34,12 +34,9 @@ export abstract class InstanceCommand<
 
   protected override mapError = mapKyError;
 
-  /** The command's aio session, which reads the org and a token for each request. */
+  /** The command's aio session, which reads a token for each request. */
   protected get session() {
-    this.#session ??= createSession({
-      readToken: async () => await this.readToken(),
-      diagnostics: this.diagnostics,
-    });
+    this.#session ??= createSession(async () => await this.readToken());
 
     return this.#session;
   }

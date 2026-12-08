@@ -10,10 +10,9 @@
  * governing permissions and limitations under the License.
  */
 
-import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
+import { commerceFlags, readSelectedOrg } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 
-import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
 import {
   PRODUCT_WORDS,
@@ -90,7 +89,7 @@ export default class List extends InstanceCommand<typeof List> {
       )
     );
 
-    const orgId = getOrgId();
+    const orgId = readSelectedOrg();
     const saved = readSavedInstance(process.cwd());
     const aliases = [...readAliases()];
 

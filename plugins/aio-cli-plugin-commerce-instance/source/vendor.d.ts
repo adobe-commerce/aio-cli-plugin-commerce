@@ -30,7 +30,3 @@ declare module "@adobe/aio-lib-core-config" {
 
   export default config;
 }
-
-declare module "@adobe/aio-lib-env" {
-  export function getCliEnv(): "prod" | "stage";
-}

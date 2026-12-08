@@ -10,10 +10,13 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommerceCommand } from "@adobe/aio-cli-lib-commerce";
+import { CommerceCommand, readSelectedOrg } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 
-/** Reads the user's token and returns its length, never the token. */
+/**
+ * Reads the organization selected in aio, then the user's token, as a command that calls a service
+ * does. It returns the organization and the token's length, never the token.
+ */
 export class Token extends CommerceCommand<typeof Token> {
   static override id = "token";
   static override enableJsonFlag = true;
@@ -22,8 +25,9 @@ export class Token extends CommerceCommand<typeof Token> {
   };
 
   override async run() {
+    const org = readSelectedOrg();
     const token = await this.readToken({ login: this.flags.login });
 
-    return { length: token.length };
+    return { org, length: token.length };
   }
 }

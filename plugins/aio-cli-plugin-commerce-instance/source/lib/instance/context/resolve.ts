@@ -10,10 +10,9 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommandError } from "@adobe/aio-cli-lib-commerce";
+import { CommandError, readSelectedOrg } from "@adobe/aio-cli-lib-commerce";
 import { autocomplete } from "@clack/prompts";
 
-import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
 import { aliasUrl } from "#lib/instance/context/aliases";
 import { getInstance } from "#lib/instance/context/store";
@@ -55,7 +54,7 @@ const findTenant = async (
   baseUrl: string,
   diagnostics: Diagnostics
 ) => {
-  const orgId = getOrgId();
+  const orgId = readSelectedOrg();
 
   diagnostics.debug("Finding the instance in Commerce Cloud Manager", {
     baseUrl,
@@ -95,7 +94,7 @@ const pickTenant = async (
 ) => {
   input.require({ instance: undefined });
 
-  const orgId = getOrgId();
+  const orgId = readSelectedOrg();
   const { tenants } = await client.listTenants({ ownerId: orgId });
 
   // An instance without a base URL can't be named, so it can't be picked either.
@@ -161,7 +160,7 @@ const tenantIdUrl = async (
   tenantId: string,
   { session, diagnostics }: Pick<Resolver, "session" | "diagnostics">
 ) => {
-  const orgId = getOrgId();
+  const orgId = readSelectedOrg();
 
   diagnostics.debug("Finding the tenant id in Commerce Cloud Manager", {
     tenantId,
@@ -252,7 +251,7 @@ export const selectorUrl = async (
   if (baseUrl === null) {
     throw new CommandError({
       code: "instance-not-found",
-      message: `Couldn't find an instance with tenant id ${selector} in ${getOrgId()}.`,
+      message: `Couldn't find an instance with tenant id ${selector} in ${readSelectedOrg()}.`,
       next: [{ label: "List the instances you can use", command: listCommand }],
       exit: "not-found",
     });
@@ -308,7 +307,7 @@ export const findInstance = async (
 ) =>
   await withTenant(
     createCommerceCloudManagerClient({ auth: session, diagnostics }),
-    { orgId: getOrgId(), ...parseInstanceUrl(baseUrl) },
+    { orgId: readSelectedOrg(), ...parseInstanceUrl(baseUrl) },
     diagnostics
   );
 
@@ -330,7 +329,7 @@ export const askInstance = async (
     resolver
   );
 
-  return { orgId: getOrgId(), ...parseInstanceUrl(baseUrl), tenant };
+  return { orgId: readSelectedOrg(), ...parseInstanceUrl(baseUrl), tenant };
 };
 
 /**

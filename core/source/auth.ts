@@ -14,6 +14,7 @@ import timers from "node:timers/promises";
 import { format } from "node:util";
 
 import { stringifyError } from "@adobe/aio-commerce-lib-core/error";
+import config from "@adobe/aio-lib-core-config";
 import ims from "@adobe/aio-lib-ims";
 import * as v from "valibot";
 
@@ -31,6 +32,14 @@ const CI_LOGIN_ERROR = "IMSOAUTHCLI_LOGIN_CI_ERROR";
 // aio-lib-ims uses a token only while it has more than 10 minutes left.
 const MIN_TOKEN_LIFE_MS = 600_000;
 
+const orgSchema = v.pipe(v.string(), v.trim(), v.nonEmpty());
+
+const cliEnvSchema = v.pipe(
+  v.string(),
+  v.toLowerCase(),
+  v.picklist(["prod", "stage"])
+);
+
 const tokenSchema = v.object({
   token: v.string(),
   expiry: v.union([v.number(), v.string()]),
@@ -39,6 +48,7 @@ const tokenSchema = v.object({
 const contextSchema = v.object({
   data: v.optional(
     v.object({
+      env: v.optional(v.string()),
       access_token: v.optional(tokenSchema),
       refresh_token: v.optional(tokenSchema),
     })
@@ -48,17 +58,12 @@ const contextSchema = v.object({
 const errorCodeSchema = v.object({ code: v.literal(CI_LOGIN_ERROR) });
 
 // Whether aio-lib-ims can give a token for the context without a new login.
-const hasUsableToken = async (contextName: string) => {
-  const parsed = v.safeParse(contextSchema, await ims.context.get(contextName));
-
-  const data = parsed.success ? parsed.output.data : undefined;
-
-  return [data?.access_token, data?.refresh_token].some(
+const hasUsableToken = (data: v.InferOutput<typeof contextSchema>["data"]) =>
+  [data?.access_token, data?.refresh_token].some(
     (token) =>
       token !== undefined &&
       Number(token.expiry) > Date.now() + MIN_TOKEN_LIFE_MS
   );
-};
 
 // aio's browser login prints its progress with `console.log`, which would land in stdout and break `--json`.
 const withConsoleLogOn = async <T>(
@@ -118,6 +123,61 @@ const notLoggedIn = (message: string, cause?: unknown) => {
   );
 };
 
+/**
+ * Reads aio's CLI environment as `@adobe/aio-lib-env` does: `AIO_CLI_ENV`, else `cli.env`, in any
+ * case, and `prod` when neither names `prod` or `stage`.
+ */
+export const readCliEnv = () => {
+  const variable = process.env.AIO_CLI_ENV ?? "";
+
+  const parsed = v.safeParse(
+    cliEnvSchema,
+    variable === "" ? config.get("cli.env") : variable
+  );
+
+  return parsed.success ? parsed.output : "prod";
+};
+
+/**
+ * Reads the IMS organization selected in aio's global config, which `aio console org select` sets.
+ * It is the organization's IMS id, never its numeric Console id.
+ *
+ * @returns The organization, or `undefined` when none is selected.
+ */
+export const findSelectedOrg = () => {
+  const parsed = v.safeParse(
+    orgSchema,
+    config.get("console.org.code", "global")
+  );
+
+  return parsed.success ? parsed.output : undefined;
+};
+
+/**
+ * Reads the IMS organization selected in aio, as {@link findSelectedOrg} does.
+ *
+ * @throws {CommandError} `org-required`, exit 2, when none is selected.
+ */
+export const readSelectedOrg = () => {
+  const org = findSelectedOrg();
+
+  if (org === undefined) {
+    throw new CommandError({
+      code: "org-required",
+      exit: "usage",
+      message: "aio has no organization selected.",
+      next: [
+        {
+          label: "Select an organization",
+          command: ["aio", "console", "org", "select"],
+        },
+      ],
+    });
+  }
+
+  return org;
+};
+
 /** What {@link readToken} needs from the caller. */
 interface TokenRead {
   /** Where aio's browser login prints, such as the command's stderr. */
@@ -128,7 +188,7 @@ interface TokenRead {
   login?: boolean;
   /** How long the read may take, for a process that can't answer a login. */
   timeoutMs?: number;
-  /** Where the read says that it opens aio's browser login. */
+  /** Where the read says which IMS context it reads and that it opens aio's browser login. */
   diagnostics?: Diagnostics;
 }
 
@@ -140,6 +200,8 @@ interface TokenRead {
  *
  * @param read - Where the login prints, whether a prompt can run, and the caller's options.
  *
+ * @throws {CommandError} `login-env-mismatch` when the IMS context was logged in to another CLI
+ * environment than the one {@link readCliEnv} reads.
  * @throws {CommandError} `not-logged-in` when no token can be read without a login that can't run.
  */
 export const readToken = async ({
@@ -154,14 +216,31 @@ export const readToken = async ({
   const contextName =
     current === undefined || current === "" ? CLI_CONTEXT : current;
 
-  if (contextName === CLI_CONTEXT && !(await hasUsableToken(contextName))) {
+  const context = v.safeParse(
+    contextSchema,
+    await ims.context.get(contextName)
+  );
+
+  const data = context.success ? context.output.data : undefined;
+  const env = readCliEnv();
+
+  diagnostics?.debug("Reading the token", { imsContext: contextName, env });
+
+  if (data?.env !== undefined && data.env !== env) {
+    throw new CommandError({
+      code: "login-env-mismatch",
+      message: "The aio login belongs to a different CLI environment.",
+      hint: "Log in again in the selected aio environment.",
+      next: [{ label: "Log in", command: ["aio", "login"] }],
+    });
+  }
+
+  if (contextName === CLI_CONTEXT && !hasUsableToken(data)) {
     if (!(login && interactive)) {
       throw notLoggedIn("aio is not logged in.");
     }
 
-    diagnostics?.debug("Opening aio's browser login", {
-      imsContext: contextName,
-    });
+    diagnostics?.debug("Opening aio's browser login");
 
     // aio's browser login runs only for a context with this setting, which `aio app deploy` sets too.
     await ims.context.setCli?.({ "cli.bare-output": true }, false);

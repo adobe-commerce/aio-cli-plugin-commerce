@@ -10,11 +10,9 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommandError } from "@adobe/aio-cli-lib-commerce";
+import { CommandError, readSelectedOrg } from "@adobe/aio-cli-lib-commerce";
 import config from "@adobe/aio-lib-core-config";
 import * as v from "valibot";
-
-import { getOrgId } from "#lib/auth/session";
 
 import type { Diagnostics } from "@adobe/aio-cli-lib-commerce";
 
@@ -24,7 +22,7 @@ const ALIASES_KEY = "commerce.aliases";
 const aliasesSchema = v.record(v.string(), v.string());
 const byOrgSchema = v.record(v.string(), v.unknown());
 
-const orgAliasesKey = () => `${ALIASES_KEY}.${getOrgId()}`;
+const orgAliasesKey = () => `${ALIASES_KEY}.${readSelectedOrg()}`;
 
 /**
  * The aliases of the organization aio is logged in to, saved on this computer in aio's global
@@ -71,7 +69,7 @@ export const aliasUrl = (name: string, diagnostics: Diagnostics) => {
     diagnostics.debug("Resolved the alias", {
       alias: name,
       baseUrl,
-      orgId: getOrgId(),
+      orgId: readSelectedOrg(),
     });
 
     return baseUrl;

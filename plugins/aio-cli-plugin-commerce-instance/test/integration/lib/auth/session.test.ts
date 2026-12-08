@@ -13,7 +13,6 @@
 import config from "@adobe/aio-lib-core-config";
 import { describe, expect, it } from "vite-plus/test";
 
-import { getOrgId } from "#lib/auth/session";
 import { runCli, runScenario } from "#test/utils/cli";
 
 import type { Scenario } from "#test/utils/cli";
@@ -73,12 +72,6 @@ describe("aio session", () => {
       output: { error: { code: "not-logged-in" } },
       requests: "",
     });
-  });
-
-  it("fails without a selected organization", () => {
-    config.delete("console.org");
-
-    expect(getOrgId).toThrow(expect.objectContaining({ code: "org-required" }));
   });
 });
 

@@ -10,9 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
-import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
+import { commerceFlags, readSelectedOrg } from "@adobe/aio-cli-lib-commerce";
 
-import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
 import { toProductName } from "#lib/ccm/words";
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
@@ -107,7 +106,7 @@ export default class Info extends InstanceCommand<typeof Info> {
     });
 
     const initial = await client.getTenant({
-      ownerId: getOrgId(),
+      ownerId: readSelectedOrg(),
       tenantId: selected.tenantId,
     });
 

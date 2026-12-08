@@ -10,9 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
-import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
+import { commerceFlags, readSelectedOrg } from "@adobe/aio-cli-lib-commerce";
 
-import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient, offers } from "#lib/ccm/api-client";
 import { toProductName } from "#lib/ccm/words";
 import { InstanceCommand } from "#lib/instance/command";
@@ -43,7 +42,7 @@ export default class CreateOptions extends InstanceCommand<
 
     const [metadata, { credits }] = await Promise.all([
       client.getMetadata(),
-      client.listTenants({ ownerId: getOrgId() }),
+      client.listTenants({ ownerId: readSelectedOrg() }),
     ]);
 
     const reported = credits ?? [];

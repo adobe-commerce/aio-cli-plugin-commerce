@@ -10,9 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
-import config from "@adobe/aio-lib-core-config";
-import * as v from "valibot";
+import { commerceFlags, findSelectedOrg } from "@adobe/aio-cli-lib-commerce";
 
 import { InstanceCommand } from "#lib/instance/command";
 import { readSavedInstance } from "#lib/instance/context/store";
@@ -29,12 +27,7 @@ export default class Where extends InstanceCommand<typeof Where> {
   static override examples = ["<%= config.bin %> <%= command.id %>"];
 
   override async run() {
-    const org = v.safeParse(
-      v.string(),
-      config.get("console.org.code", "global")
-    );
-
-    const orgId = org.success ? org.output : null;
+    const orgId = findSelectedOrg() ?? null;
     const instance = readSavedInstance(process.cwd());
 
     const selectedStatus =
