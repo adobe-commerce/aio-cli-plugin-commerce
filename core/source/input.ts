@@ -15,6 +15,7 @@ import { isCancel } from "@clack/prompts";
 import { CommandError } from "#errors";
 
 import type { Readable, Writable } from "node:stream";
+import type { Interfaces } from "@oclif/core";
 import type { NextCommand } from "#errors";
 import type { CommandStreams } from "#output/print";
 
@@ -33,7 +34,7 @@ interface InputSetup {
 
 /** A value a command can't use. */
 // oxlint-disable-next-line typescript/consistent-type-definitions -- An interface has no index signature, so the error's details would not take it as JSON.
-type InvalidValue = {
+export type InvalidValue = {
   /** The name of its flag or positional. A flag's name has no dashes. */
   input: string;
   value: string;
@@ -197,6 +198,70 @@ export const createInput = ({
       return answer;
     },
   };
+};
+
+/**
+ * The flags without their `options`, for oclif's parse, which matches them with case and stops at
+ * the first value outside them. {@link matchOptions} checks them after the parse instead.
+ *
+ * @param flags - The command's flags.
+ */
+export const withoutOptions = (flags: Interfaces.FlagInput = {}) =>
+  Object.fromEntries<Interfaces.FlagInput[string]>(
+    Object.entries(flags).map(([name, flag]) => [
+      name,
+      flag.type === "option" ? { ...flag, options: undefined } : flag,
+    ])
+  );
+
+/**
+ * Sets each value of a flag with `options` to the option it names, in any case.
+ *
+ * @param parsed - The values oclif parsed with the flags {@link withoutOptions} returns.
+ * @param flags - The command's flags.
+ *
+ * @returns The values, and each one that names none of its flag's options, as the user typed it.
+ */
+export const matchOptions = (
+  parsed: Readonly<
+    Record<string, string | string[] | number | boolean | undefined>
+  >,
+  flags: Interfaces.FlagInput = {}
+) => {
+  const values = { ...parsed };
+  const invalid: InvalidValue[] = [];
+
+  for (const [name, flag] of Object.entries(flags)) {
+    const given = parsed[name];
+
+    if (
+      flag.type !== "option" ||
+      flag.options === undefined ||
+      given === undefined
+    ) {
+      continue;
+    }
+
+    const { options } = flag;
+
+    const matched = [given].flat().map((value) => {
+      const typed = String(value);
+
+      const option = options.find(
+        (entry) => entry.toLowerCase() === typed.toLowerCase()
+      );
+
+      if (option === undefined) {
+        invalid.push({ input: name, value: typed, allowed: options });
+      }
+
+      return option ?? typed;
+    });
+
+    values[name] = Array.isArray(given) ? matched : matched[0];
+  }
+
+  return { values, invalid };
 };
 
 /** The input of a command. Helpers outside the command class take it as a parameter. */

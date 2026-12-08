@@ -11,6 +11,7 @@
  */
 
 import { stringifyError } from "@adobe/aio-commerce-lib-core/error";
+import { Errors } from "@oclif/core";
 
 import type { Jsonifiable } from "type-fest";
 
@@ -161,4 +162,15 @@ export const classifyError = (
     .values()
     .map((item) => map?.(item))
     .find((mapped) => mapped !== undefined);
+};
+
+/** An exit that oclif and aio's launcher end the process with, printing nothing. */
+export const silentExit = (code: number) => {
+  const exit = new Errors.ExitError(code);
+
+  // aio's launcher passes this to its own copy of oclif's `handle`, where `instanceof ExitError`
+  // fails for this copy's error, so it would print "EEXIT: <code>". This flag stops that.
+  exit.skipOclifErrorHandling = true;
+
+  return exit;
 };

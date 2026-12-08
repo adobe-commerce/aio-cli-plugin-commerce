@@ -203,6 +203,50 @@ describe("prompts", () => {
       });
     });
 
+    it("takes a flag's options in any case", async () => {
+      const run = await runCommand(Create, [
+        "t",
+        "--json",
+        "--name=a",
+        "--region=eu",
+        "--label=a",
+        "--size=LARGE",
+        "--colors=Red,blue",
+      ]);
+
+      expect(run).toMatchObject({
+        exitCode: 0,
+        json: { size: "large", colors: ["red", "blue"] },
+      });
+    });
+
+    it("reports every flag value outside its options in one error, as typed", async () => {
+      const run = await runCommand(Create, [
+        "t",
+        "--json",
+        "--name=a",
+        "--region=eu",
+        "--label=a",
+        "--size=Huge",
+        "--colors=red,Green,pink",
+      ]);
+
+      expect(run.exitCode).toBe(2);
+
+      expect(run.json).toMatchObject({
+        error: {
+          code: "invalid-input",
+          details: {
+            invalid: [
+              { input: "size", value: "Huge", allowed: ["small", "large"] },
+              { input: "colors", value: "Green", allowed: ["red", "blue"] },
+              { input: "colors", value: "pink", allowed: ["red", "blue"] },
+            ],
+          },
+        },
+      });
+    });
+
     it("reports invalid values on a terminal before it asks for the missing inputs", async () => {
       const run = await runCommand(Create, ["--region=mars"], {
         terminal: true,

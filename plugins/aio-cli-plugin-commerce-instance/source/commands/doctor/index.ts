@@ -40,7 +40,6 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
       multiple: true,
       multipleNonGreedy: true,
       delimiter: ",",
-      parse: async (input) => input.toLowerCase(),
     }),
   };
 

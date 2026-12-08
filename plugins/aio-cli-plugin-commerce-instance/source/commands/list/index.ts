@@ -64,28 +64,20 @@ export default class List extends InstanceCommand<typeof List> {
       options: Object.values(PRODUCT_WORDS),
       multiple: true,
       delimiter: ",",
-      parse: async (input) => input.toLowerCase(),
     }),
     state: Flags.string({
-      description: `Show only instances in these states, separated by commas: ${STATES.join(", ")}.`,
+      description: "Show only instances in these states, separated by commas.",
+      options: STATES,
       multiple: true,
       delimiter: ",",
-      parse: async (input) => toWord(input),
+      // A state copied from the output, such as IN_PROGRESS, names its word.
+      parse: async (input) =>
+        STATES.find((state) => state === toWord(input)) ?? input,
     }),
   };
 
   override async run() {
-    const { flags, input, output } = this;
-    const states: readonly string[] = STATES;
-
-    input.require(
-      {},
-      (flags.state ?? []).flatMap((value) =>
-        states.includes(value)
-          ? []
-          : [{ input: "state", value, allowed: STATES }]
-      )
-    );
+    const { flags, output } = this;
 
     const orgId = await this.readSelectedOrg();
     const saved = readSavedInstance(process.cwd());

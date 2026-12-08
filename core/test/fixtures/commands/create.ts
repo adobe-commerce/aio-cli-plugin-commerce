@@ -25,6 +25,12 @@ export class Create extends CommerceCommand<typeof Create> {
     name: Flags.string(),
     region: Flags.string(),
     label: Flags.string({ multiple: true }),
+    size: Flags.option({ options: ["small", "large"] as const })(),
+    colors: Flags.option({
+      options: ["red", "blue"] as const,
+      multiple: true,
+      delimiter: ",",
+    })(),
   };
 
   override async run() {
@@ -59,6 +65,6 @@ export class Create extends CommerceCommand<typeof Create> {
 
     output.print(`${name} ${region}`);
 
-    return { name, region };
+    return { name, region, size: flags.size, colors: flags.colors };
   }
 }

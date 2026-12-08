@@ -152,7 +152,10 @@ export const creationInput = async (
     wordsOf(regions)
   );
 
-  const offeredRegion = regions.find(({ code }) => toWord(code) === region);
+  const offeredRegion = regions.find(
+    ({ code }) => toWord(code) === toWord(region)
+  );
+
   const cloudProviders = (offeredRegion?.cloudProviders ?? []).filter(offered);
   const cloudProviderWords = wordsOf(cloudProviders);
   let cloudProvider = flags["cloud-provider"] ?? cloudProviderWords[0] ?? "aws";
@@ -193,7 +196,7 @@ export const creationInput = async (
   const dataPacks = metadata.availableDataPacks.filter(offered);
 
   const offeredDataPack = dataPacks.find(
-    ({ code }) => toWord(code) === dataPack
+    ({ code }) => dataPack !== undefined && toWord(code) === toWord(dataPack)
   );
 
   if (

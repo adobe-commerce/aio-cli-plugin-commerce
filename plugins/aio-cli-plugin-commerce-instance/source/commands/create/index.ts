@@ -14,12 +14,7 @@ import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 
 import { creationInput } from "#commands/create/input";
-import {
-  PRODUCT_WORDS,
-  toInstance,
-  toProductName,
-  toWord,
-} from "#lib/ccm/words";
+import { PRODUCT_WORDS, toInstance, toProductName } from "#lib/ccm/words";
 import { InstanceCommand } from "#lib/instance/command";
 import { instanceUrls } from "#lib/instance/context/url";
 import { followStep, followTenant } from "#lib/instance/lifecycle/wait";
@@ -27,20 +22,6 @@ import { previewTarget, REMOTE_NOTE } from "#lib/instance/preview";
 import { instanceRows } from "#lib/instance/rows";
 
 import type { Row } from "@adobe/aio-cli-lib-commerce/output";
-import type { ProductWord } from "#lib/ccm/words";
-
-// oclif checks `options` before `parse`, so these flags check their words here, in any case.
-const parseWord =
-  <const W extends string>(words: readonly W[]) =>
-  async (input: string) => {
-    const word = words.find((entry) => entry === input.toLowerCase());
-
-    if (word === undefined) {
-      throw new Error(`Expected ${input} to be one of: ${words.join(", ")}`);
-    }
-
-    return word;
-  };
 
 /** Submit one standalone instance creation, optionally following its exact identity. */
 export default class Create extends InstanceCommand<typeof Create> {
@@ -59,35 +40,33 @@ export default class Create extends InstanceCommand<typeof Create> {
     ...commerceFlags.dryRun,
     ...commerceFlags.follow,
     name: Flags.string({ description: "The instance's name." }),
-    product: Flags.custom<ProductWord>({
+    product: Flags.option({
       description:
         "The product to create, Adobe Commerce as a Cloud Service (accs) or Adobe Commerce Optimizer (aco).",
       default: "accs",
       helpValue: Object.values(PRODUCT_WORDS).join("|"),
-      parse: parseWord(Object.values(PRODUCT_WORDS)),
+      options: Object.values(PRODUCT_WORDS),
     })(),
-    environment: Flags.custom<"sandbox" | "production">({
+    environment: Flags.option({
       char: "e",
       aliases: ["env"],
       description: "The environment, sandbox or production.",
       helpValue: "sandbox|production",
-      parse: parseWord(["sandbox", "production"]),
+      options: ["sandbox", "production"] as const,
     })(),
     region: Flags.string({
       description:
         "The region. Run aio commerce instance create options to list them.",
-      parse: async (input) => toWord(input),
     }),
-    "cloud-provider": Flags.custom<"aws" | "azure">({
+    "cloud-provider": Flags.option({
       description:
         "The cloud provider. Without it, create takes the only one the region offers, else aws. Run aio commerce instance create options to see the ones each region offers.",
       helpValue: "aws|azure",
-      parse: parseWord(["aws", "azure"]),
+      options: ["aws", "azure"] as const,
     })(),
     "data-pack": Flags.string({
       description:
         "A data pack to install. Run aio commerce instance create options to list them.",
-      parse: async (input) => toWord(input),
     }),
     description: Flags.string({ description: "The instance's description." }),
   };

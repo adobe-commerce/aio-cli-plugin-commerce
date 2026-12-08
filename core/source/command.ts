@@ -18,10 +18,10 @@ import { Command, Errors, Flags, ux } from "@oclif/core";
 
 import { readSelectedOrg, readToken } from "#auth";
 import { createDiagnostics } from "#diagnostics";
-import { classifyError, CommandError, EXIT_CODES } from "#errors";
+import { classifyError, CommandError, EXIT_CODES, silentExit } from "#errors";
 import { DEFAULT_FOLLOW_TIMEOUT_MS } from "#flags";
 import { followOperation } from "#follow";
-import { createInput } from "#input";
+import { createInput, matchOptions, withoutOptions } from "#input";
 import { reportFailure, unexpectedFailure } from "#output/failure";
 import { renderPreview } from "#output/preview";
 import { createOutput } from "#output/print";
@@ -32,7 +32,7 @@ import type { Jsonifiable } from "type-fest";
 import type { Diagnostics } from "#diagnostics";
 import type { NextCommand } from "#errors";
 import type { FollowOperation } from "#follow";
-import type { Input } from "#input";
+import type { Input, InvalidValue } from "#input";
 import type { PreviewInput } from "#output/preview";
 import type { CommandStreams, Output } from "#output/print";
 
@@ -67,17 +67,6 @@ interface DestructiveStep {
    */
   next?: readonly NextCommand[];
 }
-
-/** An exit that oclif and aio's launcher end the process with, printing nothing. */
-const silentExit = (code: number) => {
-  const exit = new Errors.ExitError(code);
-
-  // aio's launcher passes this to its own copy of oclif's `handle`, where `instanceof ExitError`
-  // fails for this copy's error, so it would print "EEXIT: <code>". This flag stops that.
-  exit.skipOclifErrorHandling = true;
-
-  return exit;
-};
 
 // oclif ends a parse error with a pointer to `--help`, which `next` gives, and opens a list of
 // failed flag checks with this line.
@@ -176,9 +165,10 @@ export abstract class CommerceCommand<
   }
 
   /**
-   * Parses the flags and arguments.
+   * Parses the flags and arguments. A flag with `options` takes them in any case.
    *
    * @throws {CommandError} `invalid-usage`, exit 2, if they are invalid.
+   * @throws {CommandError} `invalid-input`, exit 2, naming every flag value outside its `options`.
    */
   override async init() {
     this.diagnostics = createDiagnostics({
@@ -190,17 +180,21 @@ export abstract class CommerceCommand<
 
     await super.init();
 
+    let invalid: InvalidValue[] = [];
+
     try {
       const { args, flags } = await this.parse({
         args: this.ctor.args,
         baseFlags: this.ctor.baseFlags,
         enableJsonFlag: this.ctor.enableJsonFlag,
-        flags: this.ctor.flags,
+        flags: withoutOptions(this.ctor.flags),
         strict: this.ctor.strict,
       });
 
+      const matched = matchOptions(flags, this.ctor.flags);
+      ({ invalid } = matched);
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- oclif types the flags it parsed from `this.ctor` loosely; they are the flags of T.
-      this.flags = flags as CommandFlags<T>;
+      this.flags = matched.values as CommandFlags<T>;
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- oclif types the args it parsed from `this.ctor` loosely; they are the args of T.
       this.args = args as CommandArgs<T>;
     } catch (error) {
@@ -217,6 +211,10 @@ export abstract class CommerceCommand<
           { label: "See the usage", command: [...this.#words(), "--help"] },
         ],
       });
+    }
+
+    if (invalid.length > 0) {
+      throw this.input.invalid(invalid);
     }
 
     this.diagnostics.debug("Parsed the input", {
