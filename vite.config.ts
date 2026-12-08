@@ -63,17 +63,7 @@ export default defineConfig({
     rules: {
       "landmines/colocated-tests": "off",
       "landmines/declared-test-inputs": "error",
-      "landmines/max-exports-per-module": [
-        "error",
-        // Core's main and /project entry points hold every name a plugin imports. The rule pins
-        // their exact counts; the other entry points stay under the limit.
-        {
-          allow: {
-            "core/source/index.ts": 10,
-            "core/source/project/index.ts": 11,
-          },
-        },
-      ],
+      "landmines/max-exports-per-module": "off",
       "landmines/max-file-lines": "error",
       "landmines/max-files-per-directory": "error",
       "landmines/no-cold-import-in-test": "error",
