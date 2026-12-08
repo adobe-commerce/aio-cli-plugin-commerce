@@ -16,7 +16,7 @@
 // publishes. aio's own plugins once shipped without their oclif manifests although their
 // prepack scripts were unchanged, and without one oclif imports every command on each run.
 
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
@@ -32,22 +32,28 @@ if (folder === undefined) {
   process.exit(2);
 }
 
-const tarballs = readdirSync(folder).filter((name) => name.endsWith(".tgz"));
+const tarballs = await Promise.all(
+  readdirSync(folder)
+    .filter((name) => name.endsWith(".tgz"))
+    .map(async (file) => ({
+      file,
+      files: await readTarball(path.join(folder, file)),
+    }))
+);
+
 let checked = 0;
 
-for (const file of tarballs) {
-  const files = readTarball(readFileSync(path.join(folder, file)));
-
+for (const { file, files } of tarballs) {
   // oxlint-disable-next-line typescript/no-unsafe-assignment -- pnpm wrote it, and the check reads only the fields of the type.
   const pkg: PackageJson = JSON.parse(
-    files.get("package/package.json")?.toString() ?? "{}"
+    files.get("package/package.json") ?? "{}"
   );
 
   if (pkg.oclif?.commands === undefined) {
     continue;
   }
 
-  const text = files.get("package/oclif.manifest.json")?.toString();
+  const text = files.get("package/oclif.manifest.json");
 
   // oxlint-disable-next-line typescript/no-unsafe-assignment -- findManifestProblems checks each field of the type it reads.
   const manifest: Manifest | undefined =

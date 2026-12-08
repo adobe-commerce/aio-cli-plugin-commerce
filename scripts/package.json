@@ -24,6 +24,7 @@
   "devDependencies": {
     "@aio-cli-plugin-commerce/config-typescript": "workspace:*",
     "@types/node": "catalog:",
+    "modern-tar": "^0.8.7",
     "vite-plus": "catalog:"
   }
 }

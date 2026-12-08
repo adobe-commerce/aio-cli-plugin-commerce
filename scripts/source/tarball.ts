@@ -10,45 +10,22 @@
  * governing permissions and limitations under the License.
  */
 
+import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 
-const blockSize = 512;
-
-/** Reads a NUL-terminated text field of a tar header. */
-const readField = (header: Buffer, start: number, length: number) => {
-  const field = header.subarray(start, start + length);
-  const end = field.indexOf(0);
-
-  return field.toString("utf-8", 0, end === -1 ? length : end).trim();
-};
+import { unpackTar } from "modern-tar";
 
 /**
- * Reads the files of a gzipped tarball, such as one `pnpm pack` writes, by their path inside it
- * (`package/package.json`). It reads ustar headers only, which hold paths of up to 255 characters.
+ * Reads the files of a gzipped tarball, such as one `pnpm pack` writes, as text by their path
+ * inside it (`package/package.json`).
+ *
+ * @param tarball - The tarball's path.
  */
-export const readTarball = (gzipped: Buffer) => {
-  const tar = gunzipSync(gzipped);
-  const files = new Map<string, Buffer>();
-  let offset = 0;
+export const readTarball = async (tarball: string) => {
+  const entries = await unpackTar(gunzipSync(await readFile(tarball)));
+  const decoder = new TextDecoder();
 
-  while (offset + blockSize <= tar.length) {
-    const header = tar.subarray(offset, offset + blockSize);
-    const name = readField(header, 0, 100);
-
-    if (name === "") {
-      break;
-    }
-
-    const prefix = readField(header, 345, 155);
-    const size = Number.parseInt(readField(header, 124, 12), 8);
-    const start = offset + blockSize;
-
-    files.set(
-      prefix === "" ? name : `${prefix}/${name}`,
-      tar.subarray(start, start + size)
-    );
-    offset = start + Math.ceil(size / blockSize) * blockSize;
-  }
-
-  return files;
+  return new Map(
+    entries.map(({ header, data }) => [header.name, decoder.decode(data)])
+  );
 };
