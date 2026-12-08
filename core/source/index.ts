@@ -18,7 +18,7 @@ export { createDiagnostics, createRequestHooks } from "#diagnostics";
 
 export { CommandError } from "#errors";
 
-export { commerceFlags } from "#flags";
+export { commerceFlags, DEFAULT_FOLLOW_TIMEOUT_MS } from "#flags";
 
 export { BACKGROUND_RETRY } from "#follow";
 

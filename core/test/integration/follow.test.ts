@@ -121,14 +121,14 @@ describe("following an operation", () => {
     expect(run.stderr).toContain("op-1 is done");
   });
 
-  it("draws the steps under the root with their labels cleaned", async () => {
+  it("draws every step with its label cleaned", async () => {
     const run = await settle(
       runCommand(Watch, ["--follow", "--state=running", "--state=done"])
     );
 
-    expect(run.stderr).toContain("deploy");
+    expect(run.stderr).toContain("build");
 
-    expect(run.stderr).not.toContain("pipeline");
+    expect(run.stderr).toContain("deploy");
   });
 
   it("says it is still following after 30 quiet seconds off a terminal", async () => {

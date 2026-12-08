@@ -38,12 +38,8 @@ interface Retry {
   limit: number;
 }
 
-/** The progress lines of a state: a sentence that sums it up, then its steps from the root down. */
-type Description = readonly [
-  summary: string,
-  root?: FollowStep,
-  ...steps: FollowStep[],
-];
+/** The progress lines of a state: a sentence that sums it up, then its steps. */
+type Description = readonly [summary: string, ...steps: FollowStep[]];
 
 /** How a follow shows its progress. Under `--json` it shows none. */
 interface Progress {
@@ -85,10 +81,7 @@ export interface FollowOperation<S> {
   initial: S;
   /** What the operation does, such as "creating test-instance", for "Still creating test-instance." */
   activity: string;
-  /**
-   * The progress lines of a state: a sentence that sums it up, then its steps from the root down.
-   * Progress doesn't draw the root, since the sentence stands for it, and cleans each label.
-   */
+  /** The progress lines of a state: a sentence that sums it up, then its steps. Progress cleans each label. */
   describe: (state: S) => Description;
   /** The command that continues following, shown when following stops before the end. */
   resume: readonly string[];
@@ -178,7 +171,7 @@ const createProgress = (context: FollowContext, activity: string) => {
   const { stderr, paint } = context;
   let printedAt = Date.now();
 
-  const render = ([summary, , ...steps]: Description) => [
+  const render = ([summary, ...steps]: Description) => [
     cleanText(summary),
     ...steps.map(({ label, status, depth = 0 }) => {
       const [glyph, token] = GLYPHS[status];
