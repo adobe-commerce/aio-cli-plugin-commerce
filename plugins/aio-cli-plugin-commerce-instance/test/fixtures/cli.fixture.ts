@@ -112,11 +112,16 @@ if (
 
   server.use(
     http.get(
+      "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org",
+      () =>
+        HttpResponse.json({ tenants: [{ ...tenant, state: "IN_PROGRESS" }] })
+    ),
+    http.get(
       "https://ccm.api.commerce.adobe.com/api/v1/tenants/:id/owner/:org",
       () => {
         reads += 1;
 
-        if (process.env.TEST_SCENARIO === "interrupt" && reads === 2) {
+        if (process.env.TEST_SCENARIO === "interrupt" && reads === 1) {
           setImmediate(() => {
             process.kill(process.pid, "SIGINT");
           });

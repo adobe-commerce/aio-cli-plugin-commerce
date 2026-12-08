@@ -52,7 +52,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
     input.require({ instance: args.instance });
 
     const {
-      tenant: selected,
+      tenant: instance,
       baseUrl,
       source,
     } = await resolveTenant(args.instance, {
@@ -61,15 +61,6 @@ export default class Delete extends InstanceCommand<typeof Delete> {
       output,
       diagnostics: this.diagnostics,
       command: this.input.command,
-    });
-
-    this.diagnostics.debug("Reading the instance", {
-      tenantId: selected.tenantId,
-    });
-
-    const instance = await this.ccm.getTenant({
-      ownerId: readSelectedOrg(),
-      tenantId: selected.tenantId,
     });
 
     if ((instance.projectCode ?? "") !== "") {

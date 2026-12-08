@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { commerceFlags, readSelectedOrg } from "@adobe/aio-cli-lib-commerce";
+import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 
 import { toProductName } from "#lib/ccm/words";
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
@@ -84,7 +84,7 @@ export default class Info extends InstanceCommand<typeof Info> {
   override async run() {
     const { flags, input, output } = this;
 
-    const { tenant: selected, baseUrl } = await resolveTenant(
+    const { tenant: initial, baseUrl } = await resolveTenant(
       this.args.instance,
       {
         ccm: this.ccm,
@@ -94,15 +94,6 @@ export default class Info extends InstanceCommand<typeof Info> {
         command: this.input.command,
       }
     );
-
-    this.diagnostics.debug("Reading the instance", {
-      tenantId: selected.tenantId,
-    });
-
-    const initial = await this.ccm.getTenant({
-      ownerId: readSelectedOrg(),
-      tenantId: selected.tenantId,
-    });
 
     const followed = flags.follow
       ? await this.follow(

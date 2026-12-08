@@ -214,12 +214,20 @@ describe("lifecycle observation", () => {
         routes: [
           {
             method: "get",
-            url: detail,
+            url: "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org",
             responses: [
               {
                 status: 200,
-                text: JSON.stringify({ ...tenant, state: "ERROR" }),
+                text: JSON.stringify({
+                  tenants: [{ ...tenant, state: "ERROR" }],
+                }),
               },
+            ],
+          },
+          {
+            method: "get",
+            url: detail,
+            responses: [
               {
                 status: 200,
                 text: JSON.stringify({ ...tenant, state: "DEPROVISIONED" }),
