@@ -65,13 +65,3 @@ export const STATES = [
  */
 export const toWord = (value: string) =>
   value.toLowerCase().replaceAll("_", "-");
-
-/**
- * An instance as Commerce Cloud Manager returned it, with its `type` named `environment`.
- *
- * @param tenant - The instance's Commerce Cloud Manager record.
- */
-export const toInstance = ({ type, ...tenant }: Tenant) => ({
-  ...tenant,
-  environment: type,
-});

@@ -207,6 +207,59 @@ describe("create command", () => {
     });
   });
 
+  it("returns the instance by the tenant id other commands take, without Commerce Cloud Manager's people and contract fields", () => {
+    const created = runCli("create", create, {
+      routes: [
+        {
+          method: "post",
+          url: listing,
+          responses: [
+            {
+              status: 200,
+              text: JSON.stringify({
+                ...tenant,
+                ownerName: "Example organization",
+                contractId: "contract-1",
+                aqoId: "aqo-1",
+                cellId: "cell-1",
+                createdBy: {
+                  firstName: "Ada",
+                  lastName: "Example",
+                  email: "ada@example.com",
+                  username: "ada",
+                },
+              }),
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(created).toMatchObject({
+      code: 0,
+      output: {
+        outcome: "accepted",
+        instance: { id: tenant.tenantId, tenantId: "tenant-code" },
+      },
+    });
+
+    for (const field of [
+      "ownerId",
+      "ownerName",
+      "contractId",
+      "aqoId",
+      "cellId",
+      "createdBy",
+    ]) {
+      expect(created.output).not.toHaveProperty(["instance", field]);
+    }
+
+    expect(runCli("info", ["tenant-code"])).toMatchObject({
+      code: 0,
+      output: { instance: { id: tenant.tenantId, tenantId: "tenant-code" } },
+    });
+  });
+
   it.each([
     {
       name: "the one --cloud-provider names",
@@ -267,7 +320,6 @@ describe("create command", () => {
     ).toMatchObject({
       code: 0,
       mutations: 1,
-      output: { instance: { cloudProvider: "AZURE" } },
     });
   });
 

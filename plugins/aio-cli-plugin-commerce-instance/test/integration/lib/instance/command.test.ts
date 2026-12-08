@@ -28,7 +28,7 @@ describe("shared command runtime", () => {
     {
       command: "list",
       args: ["--product", "ACCS", "--state", "Ready,IN_PROGRESS"],
-      output: { instances: [{ tenantId: tenant.tenantId }] },
+      output: { instances: [{ id: tenant.tenantId }] },
     },
     {
       command: "create",

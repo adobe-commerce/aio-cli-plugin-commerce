@@ -83,7 +83,8 @@ const failed = (instance: Tenant) =>
     ],
     details: {
       instance: {
-        tenantId: instance.tenantId,
+        id: instance.tenantId,
+        tenantId: instance.code,
         name: instance.name,
         state: instance.state,
       },

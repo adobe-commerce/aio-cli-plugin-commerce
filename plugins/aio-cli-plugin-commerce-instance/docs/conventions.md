@@ -24,7 +24,7 @@ These add to section 9 of the conventions.
 | environment | `sandbox` or `production`, the kind of instance `create` makes. | type |
 | product | `accs` (Adobe Commerce as a Cloud Service) or `aco` (Adobe Commerce Optimizer). | saas, optimizer |
 
-Flags, filters and prompts take Commerce Cloud Manager's values, such as regions, products and states, as short lowercase words, such as `--region na`, matched without regard to case. Human output and `--json` show the values as Commerce Cloud Manager sends them, except that human output shows a product by its short name. `--json` names an instance's environment `environment`, not `type`.
+Flags, filters and prompts take Commerce Cloud Manager's values, such as regions, products and states, as short lowercase words, such as `--region na`, matched without regard to case. Human output and `--json` show the values as Commerce Cloud Manager sends them, except that human output shows a product by its short name. In `--json`, every command shows an instance with the same fields, chosen by name: `id` is its Commerce Cloud Manager id, `tenantId` is the tenant id the commands take, and its environment is `environment`, not `type`.
 
 Verbs: `alias` names an instance on this computer, or lists the names without connecting, `open` opens the instance's UI in the browser, and `where` shows the selection without connecting. `create options` shows what `create` accepts.
 

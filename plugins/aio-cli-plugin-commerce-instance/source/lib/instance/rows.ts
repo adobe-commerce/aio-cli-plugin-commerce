@@ -41,3 +41,21 @@ export const instanceRows = (tenant: Tenant) => {
 
   return rows;
 };
+
+/**
+ * The instance document of `--json`: Commerce Cloud Manager's id as `id`, the tenant id that the
+ * commands take as `tenantId`, and the facts and URLs people use, chosen by name. Values are as
+ * Commerce Cloud Manager sends them, with its `type` named `environment`.
+ *
+ * @param tenant - The instance as CCM returned it.
+ */
+export const toInstance = (tenant: Tenant) => ({
+  id: tenant.tenantId,
+  tenantId: tenant.code,
+  name: tenant.name,
+  state: tenant.state,
+  product: tenant.product,
+  environment: tenant.type,
+  region: tenant.region,
+  ...instanceUrls(tenant),
+});

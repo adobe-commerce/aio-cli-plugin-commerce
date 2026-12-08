@@ -16,7 +16,6 @@ import { Flags } from "@oclif/core";
 import {
   PRODUCT_WORDS,
   STATES,
-  toInstance,
   toProductName,
   toProductWord,
   toWord,
@@ -24,8 +23,8 @@ import {
 import { InstanceCommand } from "#lib/instance/command";
 import { aliasesOf } from "#lib/instance/context/aliases";
 import { readSavedInstance } from "#lib/instance/context/store";
-import { adminDestination, instanceUrls } from "#lib/instance/context/url";
-import { linkUrl } from "#lib/instance/rows";
+import { adminDestination } from "#lib/instance/context/url";
+import { linkUrl, toInstance } from "#lib/instance/rows";
 
 import type { Cell } from "@adobe/aio-cli-lib-commerce/output";
 
@@ -99,15 +98,14 @@ export default class List extends InstanceCommand<typeof List> {
         )
         .toSorted((a, b) => a.name.localeCompare(b.name))
         .map(async (tenant) => {
-          const { baseUrl, experienceUrl } = instanceUrls(tenant);
+          const instance = toInstance(tenant);
 
           return {
             instance: {
-              ...toInstance(tenant),
-              baseUrl,
-              experienceUrl,
-              aliases: await aliasesOf(baseUrl, this.readOrg),
-              selected: saved?.orgId === orgId && saved.baseUrl === baseUrl,
+              ...instance,
+              aliases: await aliasesOf(instance.baseUrl, this.readOrg),
+              selected:
+                saved?.orgId === orgId && saved.baseUrl === instance.baseUrl,
             },
             ui: tenant.state === "READY" ? adminDestination(tenant) : null,
           };

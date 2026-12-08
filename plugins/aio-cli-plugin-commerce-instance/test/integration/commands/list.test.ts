@@ -30,7 +30,7 @@ const scenarios: Scenario[] = [
       output: {
         instances: [
           {
-            tenantId: tenant.tenantId,
+            id: tenant.tenantId,
             environment: "PRODUCTION",
             baseUrl: tenant.serviceURLs.rest,
             experienceUrl:
@@ -50,9 +50,7 @@ const scenarios: Scenario[] = [
     expected: {
       code: 0,
       output: {
-        instances: [
-          { tenantId: tenant.tenantId, selected: true, aliases: ["prod"] },
-        ],
+        instances: [{ id: tenant.tenantId, selected: true, aliases: ["prod"] }],
       },
     },
   },
@@ -225,7 +223,7 @@ describe("list command", () => {
       })
     ).toMatchObject({
       code: 0,
-      output: { instances: [{ tenantId: tenant.tenantId, baseUrl: null }] },
+      output: { instances: [{ id: tenant.tenantId, baseUrl: null }] },
     });
   });
 
@@ -264,7 +262,7 @@ describe("list command", () => {
       output: {
         instances: [
           {
-            tenantId: tenant.tenantId,
+            id: tenant.tenantId,
             state: "IN_PROGRESS",
             baseUrl: "https://eu1-sandbox.api.commerce.adobe.com/pending-code",
           },

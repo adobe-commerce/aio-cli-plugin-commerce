@@ -14,12 +14,12 @@ import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 
 import { creationInput } from "#commands/create/input";
-import { PRODUCT_WORDS, toInstance, toProductName } from "#lib/ccm/words";
+import { PRODUCT_WORDS, toProductName } from "#lib/ccm/words";
 import { InstanceCommand } from "#lib/instance/command";
 import { instanceUrls } from "#lib/instance/context/url";
 import { followStep, followTenant } from "#lib/instance/lifecycle/wait";
 import { previewTarget, REMOTE_NOTE } from "#lib/instance/preview";
-import { instanceRows } from "#lib/instance/rows";
+import { instanceRows, toInstance } from "#lib/instance/rows";
 
 import type { Row } from "@adobe/aio-cli-lib-commerce/output";
 

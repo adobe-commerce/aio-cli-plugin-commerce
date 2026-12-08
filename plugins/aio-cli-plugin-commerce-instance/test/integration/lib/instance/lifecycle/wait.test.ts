@@ -45,7 +45,7 @@ describe("lifecycle observation", () => {
       output: {
         outcome: "accepted",
         timedOut: true,
-        instance: { tenantId: tenant.tenantId, state: "IN_PROGRESS" },
+        instance: { id: tenant.tenantId, state: "IN_PROGRESS" },
       },
       mutations: 1,
       configChanged: false,
@@ -94,7 +94,7 @@ describe("lifecycle observation", () => {
       output: {
         error: {
           code: "operation-failed",
-          details: { instance: { tenantId: tenant.tenantId } },
+          details: { instance: { id: tenant.tenantId } },
         },
       },
       mutations: 1,

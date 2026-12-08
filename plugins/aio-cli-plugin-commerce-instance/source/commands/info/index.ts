@@ -17,38 +17,24 @@ import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import { aliasesOf } from "#lib/instance/context/aliases";
 import { resolveTenant, SOURCES } from "#lib/instance/context/resolve";
 import { readSavedInstance } from "#lib/instance/context/store";
-import { instanceUrls } from "#lib/instance/context/url";
 import { followStep, followTenant } from "#lib/instance/lifecycle/wait";
-import { linkUrl } from "#lib/instance/rows";
+import { linkUrl, toInstance } from "#lib/instance/rows";
 
 import type { Tenant } from "#lib/ccm/types";
 
-// Every fact about the instance: Commerce Cloud Manager's record, and how this computer names and
-// selects it.
+// Every fact about the instance, and how this computer names and selects it.
 const factsOf = async (tenant: Tenant, readOrg: () => Promise<string>) => {
-  const { baseUrl, adminUrl, experienceUrl, graphqlUrl, apiUrl } =
-    instanceUrls(tenant);
-
+  const instance = toInstance(tenant);
   const saved = readSavedInstance(process.cwd());
 
   const selection =
-    saved?.orgId === tenant.ownerId && saved.baseUrl === baseUrl
+    saved?.orgId === tenant.ownerId && saved.baseUrl === instance.baseUrl
       ? saved.source
       : null;
 
   return {
-    name: tenant.name,
-    id: tenant.tenantId,
-    state: tenant.state,
-    product: tenant.product,
-    environment: tenant.type,
-    region: tenant.region,
-    baseUrl,
-    adminUrl,
-    experienceUrl,
-    graphqlUrl,
-    apiUrl,
-    aliases: await aliasesOf(baseUrl, readOrg),
+    ...instance,
+    aliases: await aliasesOf(instance.baseUrl, readOrg),
     selected: selection !== null,
     selection,
   };
