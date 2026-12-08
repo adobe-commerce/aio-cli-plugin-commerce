@@ -128,6 +128,8 @@ export const createInput = ({
   return {
     /** Whether a prompt can run: stdin and stderr are terminals, `--json` is off and `CI` is unset. */
     interactive,
+    /** The words of the command as the user ran it, without `--json`, for a next step that runs it again. */
+    command,
     require,
     /**
      * Asks for a missing input. It checks that a prompt can run before `prompt` starts, so slow

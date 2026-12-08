@@ -64,7 +64,7 @@ export default class Use extends InstanceCommand<typeof Use> {
             await selectorUrl(args.instance, {
               session: this.session,
               diagnostics: this.diagnostics,
-              command: this.words,
+              command: this.input.command,
             }),
             { session: this.session, diagnostics: this.diagnostics }
           );

@@ -53,7 +53,7 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
       session: this.session,
       input,
       diagnostics: this.diagnostics,
-      command: this.words,
+      command: this.input.command,
     });
 
     if (target.tenant !== undefined) {

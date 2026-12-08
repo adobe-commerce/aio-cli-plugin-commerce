@@ -83,7 +83,7 @@ export default class Alias extends InstanceCommand<typeof Alias> {
       await selectorUrl(args.instance, {
         session: this.session,
         diagnostics: this.diagnostics,
-        command: this.words,
+        command: this.input.command,
       })
     );
 

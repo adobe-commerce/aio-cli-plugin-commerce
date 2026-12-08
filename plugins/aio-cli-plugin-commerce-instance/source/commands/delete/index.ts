@@ -58,7 +58,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
       input,
       output,
       diagnostics: this.diagnostics,
-      command: this.words,
+      command: this.input.command,
     });
 
     const client = createCommerceCloudManagerClient({

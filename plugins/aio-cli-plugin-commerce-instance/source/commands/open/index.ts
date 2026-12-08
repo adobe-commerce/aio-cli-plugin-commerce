@@ -36,7 +36,7 @@ export default class Open extends InstanceCommand<typeof Open> {
       input,
       output,
       diagnostics: this.diagnostics,
-      command: this.words,
+      command: this.input.command,
     });
 
     const url = adminDestination(tenant);

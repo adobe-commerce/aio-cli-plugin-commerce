@@ -285,10 +285,7 @@ export abstract class CommerceCommand<
     if (!this.input.interactive) {
       const dryRun = Object.hasOwn(this.ctor.flags ?? {}, "dry-run");
 
-      const words = [
-        ...this.#words(),
-        ...this.argv.filter((word) => word !== "--json"),
-      ];
+      const words = this.input.command;
 
       throw new CommandError({
         code: "confirmation-required",
