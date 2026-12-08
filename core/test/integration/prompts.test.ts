@@ -109,7 +109,17 @@ describe("prompts", () => {
       expect(run.stderr).toMatch(/alpha\n\n\S/u);
     });
 
-    it("previews with --dry-run without asking", async () => {
+    it("refuses a command that confirms without declaring --yes", async () => {
+      const run = await runCommand(Careless, ["--json"]);
+
+      expect(JSON.parse(run.stdout)).toMatchObject({
+        error: { code: "unexpected-error" },
+      });
+    });
+  });
+
+  describe("--dry-run", () => {
+    it("previews without asking, with the command's own fields", async () => {
       const run = await runCommand(Remove, ["--dry-run", "--json"]);
 
       expect(JSON.parse(run.stdout)).toMatchObject({
@@ -119,20 +129,38 @@ describe("prompts", () => {
       });
     });
 
-    it("prints the preview's target and changes on stdout", async () => {
+    it("prints the organization, the instance by its name, and the changes on stdout", async () => {
       const run = await runCommand(Remove, ["--dry-run"]);
 
-      expect(run.stdout).toContain("org@AdobeOrg");
-
-      expect(run.stdout).toContain("https://a.example.com");
+      expect(run.stdout).toBe(
+        [
+          "Organization    org@AdobeOrg",
+          "Instance        alpha",
+          "Base URL        https://a.example.com",
+          "Type            saas",
+          "",
+          "Would delete alpha. This cannot be undone.",
+          "",
+        ].join("\n")
+      );
     });
 
-    it("refuses a command that confirms without declaring --yes", async () => {
-      const run = await runCommand(Careless, ["--json"]);
+    it("prints only the file of a change to local files, then the note", async () => {
+      const run = await runCommand(Remove, [
+        "--dry-run",
+        "--file=/tmp/things.yaml",
+      ]);
 
-      expect(JSON.parse(run.stdout)).toMatchObject({
-        error: { code: "unexpected-error" },
-      });
+      expect(run.stdout).toBe(
+        [
+          "File            /tmp/things.yaml",
+          "",
+          "Would remove alpha.",
+          "",
+          "Only the file was checked.",
+          "",
+        ].join("\n")
+      );
     });
   });
 

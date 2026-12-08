@@ -13,7 +13,10 @@
 import { CommerceCommand, commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 
-/** Removes a thing after a confirmation, or previews it with `--dry-run`. */
+/**
+ * Removes a thing after a confirmation, or previews it with `--dry-run`. With `--file`, the thing is
+ * an entry of that local file.
+ */
 export class Remove extends CommerceCommand<typeof Remove> {
   static override id = "remove";
   static override enableJsonFlag = true;
@@ -21,9 +24,25 @@ export class Remove extends CommerceCommand<typeof Remove> {
     ...commerceFlags.dryRun,
     ...commerceFlags.yes,
     severe: Flags.boolean(),
+    file: Flags.string(),
   };
 
   override async run() {
+    if (this.flags["dry-run"] && this.flags.file !== undefined) {
+      return this.preview({
+        target: { org: null, instance: null, file: this.flags.file },
+        changes: [
+          {
+            action: "remove",
+            resource: "entry",
+            id: "alpha",
+            summary: "Would remove alpha.",
+          },
+        ],
+        note: "Only the file was checked.",
+      });
+    }
+
     if (this.flags["dry-run"]) {
       return this.preview({
         target: {
