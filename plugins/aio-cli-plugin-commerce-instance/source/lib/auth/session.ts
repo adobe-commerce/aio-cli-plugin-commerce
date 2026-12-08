@@ -13,6 +13,7 @@
 import {
   CommandError,
   createDiagnostics,
+  createPaint,
   readToken as readLoginToken,
 } from "@adobe/aio-cli-lib-commerce";
 import config from "@adobe/aio-lib-core-config";
@@ -20,6 +21,7 @@ import { getCliEnv } from "@adobe/aio-lib-env";
 import * as v from "valibot";
 
 import type { Diagnostics } from "@adobe/aio-cli-lib-commerce";
+import type { Interfaces } from "@oclif/core";
 
 // The name of aio's CLI IMS context, the one `aio login` fills.
 const CLI_CONTEXT = "cli";
@@ -142,12 +144,19 @@ export type Session = ReturnType<typeof createSession>;
 
 /**
  * The aio session and diagnostics of a hook another plugin runs. The session reads aio's login and
- * never starts one. With `DEBUG` set, the diagnostics write on stderr.
+ * never starts one. With `DEBUG` set, the diagnostics write on stderr in aio's theme.
+ *
+ * @param cliConfig - The oclif config the hook runs with.
  */
-export const createHookSession = () => {
+export const createHookSession = (cliConfig: Interfaces.Config) => {
   const diagnostics = createDiagnostics({
     enabled: (process.env.DEBUG ?? "") !== "",
     stream: process.stderr,
+    paint: createPaint(
+      process.stderr,
+      cliConfig.theme,
+      cliConfig.scopedEnvVarTrue?.("DISABLE_THEME") ?? false
+    ),
   });
 
   const session = createSession({

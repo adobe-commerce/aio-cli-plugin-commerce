@@ -18,6 +18,8 @@ import {
 } from "#lib/instance/context/store";
 import { parseInstanceUrl } from "#lib/instance/context/url";
 
+import type { Interfaces } from "@oclif/core";
+
 /** What a plugin passes to the `commerce:instance:resolve` hook. */
 export interface InstanceResolveOptions {
   /** The folder whose `.aio` to read, such as the root of the app project. */
@@ -33,7 +35,7 @@ export interface InstanceResolveOptions {
  * or a URL that opens an instance in a browser, is looked up in Commerce Cloud Manager with aio's
  * login, which the hook never starts. With `DEBUG` set, it writes diagnostics on stderr.
  *
- * @param options - The root and the selector.
+ * @param options - The root and the selector, and the oclif config the hook runs with.
  *
  * @returns The instance as `aio commerce instance use` saves it, with `source` set to `selector`,
  * `local` or `global`, or `null` when no instance is selected. A saved SaaS instance has the region
@@ -56,13 +58,16 @@ export interface InstanceResolveOptions {
 export default async function resolve({
   root,
   selector,
-}: InstanceResolveOptions) {
+  config,
+}: InstanceResolveOptions & { config: Interfaces.Config }) {
   const instance =
     selector === undefined
       ? readSavedInstance(root)
       : {
           orgId: getOrgId(),
-          ...parseInstanceUrl(await selectorUrl(selector, createHookSession())),
+          ...parseInstanceUrl(
+            await selectorUrl(selector, createHookSession(config))
+          ),
           source: "selector" as const,
         };
 

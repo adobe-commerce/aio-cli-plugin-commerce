@@ -14,6 +14,8 @@ import { createHookSession } from "#lib/auth/session";
 import { findInstance } from "#lib/instance/context/resolve";
 import { bindInstance, unbindInstance } from "#lib/instance/context/store";
 
+import type { Interfaces } from "@oclif/core";
+
 /** What a plugin passes to the `commerce:instance:bind` hook. */
 export interface InstanceBindOptions {
   /** The folder whose `.aio` to write, such as the root of the app project. */
@@ -29,7 +31,7 @@ export interface InstanceBindOptions {
  * Manager with aio's login, which the hook never starts, for its region and environment. Clearing
  * leaves a `.aio` that binds nothing as it is. With `DEBUG` set, it writes diagnostics on stderr.
  *
- * @param options - The root and the base URL.
+ * @param options - The root and the base URL, and the oclif config the hook runs with.
  *
  * @returns The instance as bound, or `null` when the binding is cleared.
  *
@@ -43,7 +45,11 @@ export interface InstanceBindOptions {
  * @throws {CommandError} `invalid-project-file` if the `.aio` at `root` has content aio can't
  * parse, which it would replace.
  */
-export default async function bind({ root, baseUrl }: InstanceBindOptions) {
+export default async function bind({
+  root,
+  baseUrl,
+  config,
+}: InstanceBindOptions & { config: Interfaces.Config }) {
   if (baseUrl === null) {
     unbindInstance(root);
 
@@ -52,6 +58,6 @@ export default async function bind({ root, baseUrl }: InstanceBindOptions) {
 
   return await bindInstance(
     root,
-    await findInstance(baseUrl, createHookSession())
+    await findInstance(baseUrl, createHookSession(config))
   );
 }
