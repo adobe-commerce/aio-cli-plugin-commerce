@@ -62,7 +62,10 @@ export const getTenant = async (
       code: "ccm-target-mismatch",
       message:
         "Commerce Cloud Manager returned a different instance or organization.",
-      hint: "Verify your aio login and selected instance.",
+      possibleCauses: [
+        "Does your aio login belong to the organization selected in aio?",
+        "Is the instance this command used the one you meant?",
+      ],
     });
   }
 
