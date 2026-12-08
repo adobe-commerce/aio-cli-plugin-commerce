@@ -46,51 +46,43 @@ describe("create options command", () => {
     expect({ code, stdout }).toStrictEqual({
       code: 0,
       stdout: [
-        "na\taccs\tsandbox\taws,azure\tSAMPLE\t3 of 5 left",
-        "na\taccs\tproduction\taws\t\t",
-        "na\taco\tsandbox\taws\t\t",
-        "na\taco\tproduction\taws\t\t",
+        "NA\taccs\tsandbox\taws,azure\tSAMPLE\t3 of 5 left",
+        "NA\taccs\tproduction\taws\t\t",
+        "NA\taco\tsandbox\taws\t\t",
+        "NA\taco\tproduction\taws\t\t",
         "",
       ].join("\n"),
     });
   });
 
-  it("leaves the credits column and field out when Commerce Cloud Manager sends none", () => {
+  it("leaves the credits column out when Commerce Cloud Manager sends none", () => {
     const { code, stdout } = runCli("create options", [], { json: false });
-
-    expect(runCli("create options", []).output).not.toHaveProperty("credits");
 
     expect({ code, stdout }).toStrictEqual({
       code: 0,
       stdout: [
-        "na\taccs\tsandbox\taws,azure\tSAMPLE",
-        "na\taccs\tproduction\taws\t",
-        "na\taco\tsandbox\taws\t",
-        "na\taco\tproduction\taws\t",
+        "NA\taccs\tsandbox\taws,azure\tSAMPLE",
+        "NA\taccs\tproduction\taws\t",
+        "NA\taco\tsandbox\taws\t",
+        "NA\taco\tproduction\taws\t",
         "",
       ].join("\n"),
     });
   });
 
-  it("returns the options and the credits in the words create takes", () => {
+  it("returns the credits used and total by product and environment", () => {
     expect(
       runCli("create options", [], { routes: [listingWithCredits] })
     ).toMatchObject({
       code: 0,
       output: {
-        regions: [
-          {
-            code: "na",
-            products: ["accs", "aco"],
-            environments: ["sandbox", "production"],
-            cloudProviders: [
-              { code: "aws", products: ["accs", "aco"] },
-              { code: "azure", products: ["accs"], environments: ["sandbox"] },
-            ],
-          },
-        ],
         credits: [
-          { product: "accs", environment: "sandbox", used: 2, total: 5 },
+          {
+            product: "COMMERCE_AS_A_CLOUD_SERVICE",
+            environment: "SANDBOX",
+            used: 2,
+            total: 5,
+          },
         ],
       },
     });

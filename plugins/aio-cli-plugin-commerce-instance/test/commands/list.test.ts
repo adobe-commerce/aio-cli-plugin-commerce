@@ -86,8 +86,8 @@ describe("list command", () => {
       code: 0,
       output: {
         instances: [
-          { name: "alpha", state: "in-progress" },
-          { name: "zeta", state: "ready" },
+          { name: "alpha", state: "IN_PROGRESS" },
+          { name: "zeta", state: "READY" },
         ],
       },
     });
@@ -175,7 +175,7 @@ describe("list command", () => {
         instances: [
           {
             tenantId: tenant.tenantId,
-            state: "in-progress",
+            state: "IN_PROGRESS",
             baseUrl: "https://eu1-sandbox.api.commerce.adobe.com/pending-code",
           },
         ],

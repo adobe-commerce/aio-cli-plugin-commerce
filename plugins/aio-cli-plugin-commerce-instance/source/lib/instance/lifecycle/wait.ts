@@ -47,13 +47,13 @@ const failed = (instance: Tenant) =>
     rows: [
       ["Instance", instance.name],
       ["ID", instance.tenantId],
-      ["State", wordOf(instance.state)],
+      ["State", instance.state],
     ],
     details: {
       instance: {
         tenantId: instance.tenantId,
         name: instance.name,
-        state: wordOf(instance.state),
+        state: instance.state,
       },
     },
   });
@@ -107,7 +107,7 @@ export const followTenant = (
     initial,
     activity: `${ACTIVITIES[operation]} ${initial.name}`,
     describe: (tenant) => [
-      `${tenant.name} (${tenant.tenantId}) is ${wordOf(tenant.state)}.`,
+      `${tenant.name} (${tenant.tenantId}) is ${tenant.state}.`,
     ],
     resume: [
       "aio",

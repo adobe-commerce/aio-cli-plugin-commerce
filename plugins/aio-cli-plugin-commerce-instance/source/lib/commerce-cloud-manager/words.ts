@@ -12,7 +12,7 @@
 
 import type { Tenant } from "#lib/commerce-cloud-manager/types";
 
-/** The word people type and read for each Commerce Cloud Manager product that has its own. */
+/** The word people type and read for each Commerce Cloud Manager product that has one. */
 export const PRODUCT_WORDS = {
   COMMERCE_AS_A_CLOUD_SERVICE: "accs",
   COMMERCE_OPTIMIZER: "aco",
@@ -21,30 +21,13 @@ export const PRODUCT_WORDS = {
 const productWords = new Map<string, string>(Object.entries(PRODUCT_WORDS));
 
 /**
- * The word people type and read for a Commerce Cloud Manager value, such as `in-progress` for the
- * state `IN_PROGRESS` or `na` for the region `NA`.
- *
- * @param value - The value as Commerce Cloud Manager names it.
- */
-export const wordOf = (value: string) =>
-  value.toLowerCase().replaceAll("_", "-");
-
-/**
- * The Commerce Cloud Manager value of a word, the reverse of {@link wordOf}.
- *
- * @param word - The word as people type it, such as `sandbox`.
- */
-export const valueOf = (word: string) =>
-  word.toUpperCase().replaceAll("-", "_");
-
-/**
- * The word for a product, such as `accs`. A product without its own word, such as `CATALOG_LITE`,
- * reads as {@link wordOf} makes it.
+ * The word for a product, such as `accs`. A product without a word, such as `CATALOG_LITE`, keeps
+ * the name Commerce Cloud Manager gives it.
  *
  * @param product - The product as Commerce Cloud Manager names it.
  */
 export const productWord = (product: string) =>
-  productWords.get(product) ?? wordOf(product);
+  productWords.get(product) ?? product;
 
 /** The states Commerce Cloud Manager reports, in the words people type and read. */
 export const STATES = [
@@ -58,16 +41,10 @@ export const STATES = [
 ] as const;
 
 /**
- * An instance as Commerce Cloud Manager returned it, with its state, product, environment, region
- * and cloud provider in the words people type and read.
+ * The word people type and read for a Commerce Cloud Manager value, such as `in-progress` for the
+ * state `IN_PROGRESS` or `na` for the region `NA`.
  *
- * @param tenant - The instance's Commerce Cloud Manager record.
+ * @param value - The value as Commerce Cloud Manager names it.
  */
-export const tenantWords = (tenant: Tenant) => ({
-  ...tenant,
-  state: wordOf(tenant.state),
-  product: productWord(tenant.product),
-  type: wordOf(tenant.type),
-  region: wordOf(tenant.region),
-  cloudProvider: wordOf(tenant.cloudProvider),
-});
+export const wordOf = (value: string) =>
+  value.toLowerCase().replaceAll("_", "-");

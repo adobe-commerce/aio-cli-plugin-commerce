@@ -19,7 +19,7 @@ import type { Scenario } from "#test/fixtures/cli.test-utils";
 
 const listing = "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org";
 
-const create = ["--name", "new", "--environment", "sandbox", "--region", "na"];
+const create = ["--name", "new", "--environment", "sandbox", "--region", "NA"];
 
 const transient = { status: 503, headers: { "retry-after": "0" } };
 
@@ -29,7 +29,7 @@ const createArgs = [
   "--environment",
   "sandbox",
   "--region",
-  "na",
+  "NA",
 ];
 
 const targetArgs = ["--instance", tenant.serviceURLs.rest];
@@ -55,7 +55,7 @@ const scenarios: Scenario[] = [
     ],
     expected: {
       code: 0,
-      output: { outcome: "created", instance: { state: "ready" } },
+      output: { outcome: "created", instance: { state: "READY" } },
       mutations: 1,
       configChanged: false,
     },
@@ -94,7 +94,7 @@ const scenarios: Scenario[] = [
         args: [
           ...createArgs.slice(0, 4),
           "--region",
-          "eu",
+          "EU",
           "--data-pack",
           "NOPE",
         ],
@@ -107,7 +107,7 @@ const scenarios: Scenario[] = [
           code: "invalid-create-input",
           details: {
             invalid: [
-              { flag: "region", value: "eu", allowed: ["na"] },
+              { flag: "region", value: "EU", allowed: ["NA"] },
               { flag: "data-pack", value: "NOPE", allowed: ["SAMPLE"] },
             ],
           },
@@ -161,7 +161,7 @@ describe("create command", () => {
           "--product",
           "aco",
           "--region",
-          "na",
+          "NA",
           "-e",
           "sandbox",
         ],
@@ -191,7 +191,7 @@ describe("create command", () => {
       code: 0,
       mutations: 1,
       output: {
-        instance: { name: "optimizer", product: "aco" },
+        instance: { name: "optimizer", product: "COMMERCE_OPTIMIZER" },
       },
     });
   });
@@ -256,7 +256,7 @@ describe("create command", () => {
     ).toMatchObject({
       code: 0,
       mutations: 1,
-      output: { instance: { cloudProvider: "azure" } },
+      output: { instance: { cloudProvider: "AZURE" } },
     });
   });
 

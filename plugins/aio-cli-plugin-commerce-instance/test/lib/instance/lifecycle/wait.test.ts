@@ -19,7 +19,7 @@ import type { FixtureRoute } from "#test/fixtures/http.fixture";
 
 const target = [tenant.serviceURLs.rest];
 
-const create = ["--name", "new", "--environment", "sandbox", "--region", "na"];
+const create = ["--name", "new", "--environment", "sandbox", "--region", "NA"];
 
 const detail =
   "https://ccm.api.commerce.adobe.com/api/v1/tenants/:id/owner/:org";
@@ -45,7 +45,7 @@ describe("lifecycle observation", () => {
       output: {
         outcome: "accepted",
         timedOut: true,
-        instance: { tenantId: tenant.tenantId, state: "in-progress" },
+        instance: { tenantId: tenant.tenantId, state: "IN_PROGRESS" },
       },
       mutations: 1,
       configChanged: false,
@@ -61,14 +61,14 @@ describe("lifecycle observation", () => {
       })
     ).toMatchObject({
       code: 4,
-      output: { timedOut: true, instance: { state: "in-progress" } },
+      output: { timedOut: true, instance: { state: "IN_PROGRESS" } },
     });
   });
 
   it("follows status to a terminal state with a single JSON document", () => {
     expect(runCli("info", [...target, "--follow"])).toMatchObject({
       code: 0,
-      output: { instance: { state: "ready" } },
+      output: { instance: { state: "READY" } },
       stderr: "",
     });
   });
@@ -161,7 +161,7 @@ describe("lifecycle observation", () => {
           },
         ],
       })
-    ).toMatchObject({ code: 0, output: { instance: { state: "ready" } } });
+    ).toMatchObject({ code: 0, output: { instance: { state: "READY" } } });
   });
 
   it.each([
@@ -231,7 +231,7 @@ describe("lifecycle observation", () => {
     ).toMatchObject({
       code: 0,
       mutations: 1,
-      output: { outcome: "deleted", instance: { state: "deprovisioned" } },
+      output: { outcome: "deleted", instance: { state: "DEPROVISIONED" } },
     });
   });
 
@@ -260,7 +260,7 @@ describe("lifecycle observation", () => {
 
     expect(result.stdout).toContain(tenant.tenantId);
 
-    expect(result.stderr).toContain("in-progress");
+    expect(result.stderr).toContain("IN_PROGRESS");
 
     expect(result.stderr).toContain(
       `aio commerce instance info ${tenant.serviceURLs.rest} --follow`

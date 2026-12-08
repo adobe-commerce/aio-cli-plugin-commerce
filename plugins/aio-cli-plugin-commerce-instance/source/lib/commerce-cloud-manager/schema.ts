@@ -38,7 +38,6 @@ export const tenantSchema = looseObject({
   // SANDBOX or PRODUCTION. Any other value is kept, so an environment CCM adds later still reads.
   type: string(),
   region: string(),
-  cloudProvider: string(),
   userCanAccess: optional(boolean()),
   userCanAdminister: optional(boolean()),
   projectCode: nullish(string()),

@@ -80,7 +80,7 @@ Creation supports `--name`, `--product`, `-e, --environment sandbox|production` 
 
 Deletion asks to confirm the instance's name and base URL, No by default; a No exits 130 and changes nothing. Automation must pass `--yes`; it bypasses confirmation, not authorization or protection rules. Project-owned instances cannot be deleted with this standalone command.
 
-Without `--follow`, acceptance does not mean the operation is complete. Creation follows until `ready`; deletion follows until deprovisioning or the exact previously authorized resource disappears after accepted deletion. `info --follow` observes the selected tenant's status without submitting a mutation. The default timeout is `5m`; units are `ms`, `s`, `m`, and `h`. `--timeout` requires `--follow`.
+Without `--follow`, acceptance does not mean the operation is complete. Creation follows until `READY`; deletion follows until deprovisioning or the exact previously authorized resource disappears after accepted deletion. `info --follow` observes the selected tenant's status without submitting a mutation. The default timeout is `5m`; units are `ms`, `s`, `m`, and `h`. `--timeout` requires `--follow`.
 
 A timeout stops observation, not the server operation. It returns the latest instance, `completed: false` and `timedOut: true`, with exit 4 rather than an error envelope. Outside `--json`, stderr names the command that continues following. A new instance has its base URL from its creation, so the command that continues following names it by that URL. Never resubmit creation merely because observation timed out.
 

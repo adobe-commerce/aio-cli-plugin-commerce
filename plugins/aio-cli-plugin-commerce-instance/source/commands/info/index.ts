@@ -39,10 +39,10 @@ const factsOf = (tenant: Tenant) => {
   return {
     name: tenant.name,
     id: tenant.tenantId,
-    state: wordOf(tenant.state),
-    product: productWord(tenant.product),
-    environment: wordOf(tenant.type),
-    region: wordOf(tenant.region),
+    state: tenant.state,
+    product: tenant.product,
+    environment: tenant.type,
+    region: tenant.region,
     baseUrl,
     adminUrl,
     graphqlUrl,
@@ -109,10 +109,10 @@ export default class Info extends InstanceCommand<typeof Info> {
     output.rows([
       ["Name", instance.name],
       ["ID", instance.id],
-      ["State", instance.state],
-      ["Product", instance.product],
-      ["Environment", instance.environment],
-      ["Region", instance.region],
+      ["State", wordOf(instance.state)],
+      ["Product", productWord(instance.product)],
+      ["Environment", instance.environment.toLowerCase()],
+      ["Region", instance.region.toLowerCase()],
       ["Base URL", instance.baseUrl ?? "none"],
       ["Admin URL", instance.adminUrl ?? "none"],
       ["GraphQL URL", instance.graphqlUrl ?? "none"],
@@ -130,11 +130,11 @@ export default class Info extends InstanceCommand<typeof Info> {
     ]);
 
     if (!flags.follow) {
-      if (["not-ready", "in-progress"].includes(instance.state)) {
+      if (["NOT_READY", "IN_PROGRESS"].includes(instance.state)) {
         const { label, command } = followStep(followed.state, "ready");
 
         output.log.info(nextStep(`${label}.`, command));
-      } else if (instance.state === "ready") {
+      } else if (instance.state === "READY") {
         output.log.info(
           nextStep("Open its Admin.", ["commerce", "instance", "open", baseUrl])
         );
