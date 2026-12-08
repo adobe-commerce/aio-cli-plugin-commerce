@@ -99,10 +99,11 @@ const commerceClient = (target: Target) => {
   );
 };
 
-/** Why a probe failed, and what to check for that reason. */
+/** Why a probe failed, what may have caused it, and what to check for that reason. */
 interface Failure {
   reason: string;
-  remediation: string;
+  possibleCauses?: string[];
+  remediation?: string;
 }
 
 const graphQlResultSchema = v.object({
@@ -175,10 +176,14 @@ const failureOf = ({
     const { status } = response;
     const reason = `${status} ${STATUS_CODES[status] ?? ""}`.trim();
 
+    // Some probes send the aio login and some don't, so a refusal can't name its cause.
     if (status === 401 || status === 403) {
       return {
         reason,
-        remediation: "Check that your aio login has access to this instance.",
+        possibleCauses: [
+          "Does your aio login have access to this instance?",
+          "Does the instance accept requests from this network?",
+        ],
       };
     }
 
@@ -238,6 +243,7 @@ const checked = async (
         label,
         status: "failed",
         message: failure.reason,
+        possibleCauses: failure.possibleCauses,
         remediation: failure.remediation,
         durationMs,
       } satisfies Check);

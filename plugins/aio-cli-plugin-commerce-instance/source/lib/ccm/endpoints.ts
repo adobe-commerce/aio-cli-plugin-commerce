@@ -32,7 +32,9 @@ export const listTenants = async (
       code: "ccm-org-mismatch",
       message:
         "Commerce Cloud Manager returned instances of another organization.",
-      hint: "Verify your aio login and Console organization.",
+      possibleCauses: [
+        "Does your aio login belong to the organization selected in aio?",
+      ],
     });
   }
 
