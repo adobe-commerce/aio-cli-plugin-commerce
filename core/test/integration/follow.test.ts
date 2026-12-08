@@ -12,8 +12,12 @@
 
 import { setImmediate } from "node:timers/promises";
 
+import { http, HttpResponse } from "msw";
+import { setupServer } from "msw/node";
 import {
+  afterAll,
   afterEach,
+  beforeAll,
   beforeEach,
   describe,
   expect,
@@ -23,6 +27,7 @@ import {
 
 import { Hook } from "#test/fixtures/commands/hook";
 import { Watch } from "#test/fixtures/commands/watch";
+import { OPERATION_URL } from "#test/fixtures/operation";
 import { runCommand } from "#test/utils/run-command";
 
 /**
@@ -64,7 +69,37 @@ const settle = async <T>(
 
 const RESUME = "aio op get op-1 --follow";
 
+const server = setupServer();
+
+/** Answers each read of op-1 with the next of `states`, then with `last` from then on. */
+const answer = (states: readonly string[], last = "done") => {
+  const queue = [...states];
+
+  server.use(
+    http.get(OPERATION_URL, () => HttpResponse.text(queue.shift() ?? last))
+  );
+};
+
+/** Answers every read of op-1 with a 503, and counts the reads. */
+const answerBusy = () => {
+  const reads = { count: 0 };
+
+  server.use(
+    http.get(OPERATION_URL, () => {
+      reads.count += 1;
+
+      return new HttpResponse(null, { status: 503 });
+    })
+  );
+
+  return reads;
+};
+
 describe("following an operation", () => {
+  beforeAll(() => {
+    server.listen({ onUnhandledRequest: "error" });
+  });
+
   beforeEach(() => {
     vi.useFakeTimers({
       fakeNodeBuiltins: true,
@@ -80,17 +115,18 @@ describe("following an operation", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+
+    server.resetHandlers();
+  });
+
+  afterAll(() => {
+    server.close();
   });
 
   it("returns the last state under --json and prints no progress", async () => {
-    const run = await settle(
-      runCommand(Watch, [
-        "--follow",
-        "--state=running",
-        "--state=done",
-        "--json",
-      ])
-    );
+    answer(["running"]);
+
+    const run = await settle(runCommand(Watch, ["--follow", "--json"]));
 
     expect(run).toMatchObject({ exitCode: 0, stderr: "" });
 
@@ -101,30 +137,43 @@ describe("following an operation", () => {
   });
 
   it("prints each new state and each retry off a terminal", async () => {
-    const run = await settle(
-      runCommand(Watch, [
-        "--follow",
-        "--state=running",
-        "--state=retry",
-        "--state=done",
-      ])
+    answer(["running"]);
+
+    server.use(
+      http.get(OPERATION_URL, () => new HttpResponse(null, { status: 503 }), {
+        once: true,
+      })
     );
+
+    const run = await settle(runCommand(Watch, ["--follow"]));
 
     expect(run.stderr).toContain("op-1 is queued");
 
-    expect(run.stderr).toContain("op-1 is running");
-
-    expect(run.stderr).toContain("The service is busy");
-
     expect(run.stderr).toContain("(1 of 8)");
+
+    expect(run.stderr).toContain("op-1 is running");
 
     expect(run.stderr).toContain("op-1 is done");
   });
 
+  it("stops following after the failed reads in a row that ky retries", async () => {
+    const reads = answerBusy();
+
+    const run = await settle(runCommand(Watch, ["--follow", "--json"]));
+
+    expect(run.exitCode).toBe(1);
+
+    expect(JSON.parse(run.stdout)).toMatchObject({
+      error: { code: "service-unavailable", retryable: true },
+    });
+
+    expect(reads.count).toBe(9);
+  });
+
   it("draws every step with its label cleaned", async () => {
-    const run = await settle(
-      runCommand(Watch, ["--follow", "--state=running", "--state=done"])
-    );
+    answer(["running"]);
+
+    const run = await settle(runCommand(Watch, ["--follow"]));
 
     expect(run.stderr).toContain("build");
 
@@ -132,13 +181,13 @@ describe("following an operation", () => {
   });
 
   it("says it is still following after 30 quiet seconds off a terminal", async () => {
+    answer([], "running");
+
     const early = await settle(
-      runCommand(Watch, ["--follow", "--timeout=20s", "--end=hang"])
+      runCommand(Watch, ["--follow", "--timeout=20s"])
     );
 
-    const late = await settle(
-      runCommand(Watch, ["--follow", "--timeout=1m", "--end=hang"])
-    );
+    const late = await settle(runCommand(Watch, ["--follow", "--timeout=1m"]));
 
     expect(early.stderr).not.toContain("running op-1");
 
@@ -146,12 +195,12 @@ describe("following an operation", () => {
   });
 
   it("stops at --timeout with exit 4 and the command that continues", async () => {
-    const human = await settle(
-      runCommand(Watch, ["--follow", "--timeout=1m", "--end=hang"])
-    );
+    answer([], "running");
+
+    const human = await settle(runCommand(Watch, ["--follow", "--timeout=1m"]));
 
     const json = await settle(
-      runCommand(Watch, ["--follow", "--timeout=1m", "--end=hang", "--json"])
+      runCommand(Watch, ["--follow", "--timeout=1m", "--json"])
     );
 
     expect(human.exitCode).toBe(4);
@@ -167,10 +216,12 @@ describe("following an operation", () => {
   });
 
   it("stops at five minutes without --timeout", async () => {
+    answer([], "running");
+
     let seconds = 0;
 
     const run = await settle(
-      runCommand(Watch, ["--follow", "--end=hang", "--json"]),
+      runCommand(Watch, ["--follow", "--json"]),
       (second) => {
         seconds = second;
       }
@@ -182,14 +233,13 @@ describe("following an operation", () => {
   });
 
   it("stops at the operation's own timeout in a command without follow flags", async () => {
+    answer([], "running");
+
     let seconds = 0;
 
-    const run = await settle(
-      runCommand(Hook, ["--end=hang", "--json"]),
-      (second) => {
-        seconds = second;
-      }
-    );
+    const run = await settle(runCommand(Hook, ["--json"]), (second) => {
+      seconds = second;
+    });
 
     expect(run.exitCode).toBe(4);
 
@@ -197,9 +247,9 @@ describe("following an operation", () => {
   });
 
   it("exits 0 at its own timeout when a background process keeps following", async () => {
-    const run = await settle(
-      runCommand(Hook, ["--end=hang", "--watcher", "--json"])
-    );
+    answer([], "running");
+
+    const run = await settle(runCommand(Hook, ["--watcher", "--json"]));
 
     expect(run.exitCode).toBe(0);
 
@@ -207,9 +257,9 @@ describe("following an operation", () => {
   });
 
   it("reports a failed operation as the command's error", async () => {
-    const run = await settle(
-      runCommand(Watch, ["--follow", "--state=running", "--end=fail", "--json"])
-    );
+    answer(["running"], "failed");
+
+    const run = await settle(runCommand(Watch, ["--follow", "--json"]));
 
     expect(run.exitCode).toBe(1);
 
@@ -219,14 +269,13 @@ describe("following an operation", () => {
   });
 
   it("stops on Ctrl-C with exit 130 and the command that continues", async () => {
-    const run = await settle(
-      runCommand(Watch, ["--follow", "--end=hang"]),
-      (second) => {
-        if (second === 3) {
-          process.emit("SIGINT");
-        }
+    answer([], "running");
+
+    const run = await settle(runCommand(Watch, ["--follow"]), (second) => {
+      if (second === 3) {
+        process.emit("SIGINT");
       }
-    );
+    });
 
     expect(run).toMatchObject({ exitCode: 130, stdout: "" });
 

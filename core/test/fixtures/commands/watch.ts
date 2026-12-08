@@ -10,23 +10,35 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommerceCommand, commerceFlags } from "@adobe/aio-cli-lib-commerce";
-import { Flags } from "@oclif/core";
+import {
+  CommandError,
+  CommerceCommand,
+  commerceFlags,
+} from "@adobe/aio-cli-lib-commerce";
+import { HTTPError } from "ky";
 
 import { operation } from "#test/fixtures/operation";
+
+/** Turns a failed request to the example service into an error that can pass later. */
+const mapServiceError = (error: Error) =>
+  error instanceof HTTPError
+    ? new CommandError({
+        code: "service-unavailable",
+        message: "The service is busy.",
+        retryable: true,
+      })
+    : undefined;
 
 /** Follows op-1 with `--follow` and `--timeout`. */
 export class Watch extends CommerceCommand<typeof Watch> {
   static override id = "watch";
   static override enableJsonFlag = true;
-  static override flags = {
-    ...commerceFlags.follow,
-    state: Flags.string({ multiple: true, default: [] }),
-    end: Flags.string({ options: ["done", "fail", "hang"], default: "done" }),
-  };
+  static override flags = commerceFlags.follow;
+
+  protected override mapError = mapServiceError;
 
   override async run() {
-    const followed = await this.follow(operation(this.flags));
+    const followed = await this.follow(operation());
 
     return { state: followed.state, timedOut: followed.timedOut };
   }

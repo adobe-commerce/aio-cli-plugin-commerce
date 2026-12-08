@@ -11,21 +11,21 @@
  */
 
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
+import ky from "ky";
 
 import type { FollowOperation } from "@adobe/aio-cli-lib-commerce";
 
-/**
- * op-1, read once a second. Each read returns the next `--state`. For `retry`, it reports a retry
- * as ky would and returns the state after it. After the last one it is `done`, fails, or stays
- * `running` with `hang`. Its steps are `build` and `deploy`, the second with a bell character
- * inside its label. The summary has a bell too, as service text may.
- */
-export const operation = (
-  flags: { state: string[]; end: string },
-  timeoutMs?: number
-) => {
-  const states = [...flags.state];
+/** Where the example service answers with the state of op-1, as plain text. */
+export const OPERATION_URL = "https://service.example.com/operations/op-1";
 
+/**
+ * op-1, read from the example service once a second until it is `done` or `failed`. Its steps are
+ * `build` and `deploy`, the second with a bell character inside its label. The summary has a bell
+ * too, as service text may.
+ *
+ * @param timeoutMs - How long to follow without `--timeout`, as a hook does.
+ */
+export const operation = (timeoutMs?: number) => {
   const followed: FollowOperation<string> = {
     id: "op-1",
     initial: "queued",
@@ -44,27 +44,17 @@ export const operation = (
     resume: ["aio", "op", "get", "op-1", "--follow"],
     timeoutMs,
     intervalMs: 1000,
-    read: async ({ hooks }) => {
-      let state = states.shift();
-
-      if (state === "retry") {
-        for (const hook of hooks.beforeRetry) {
-          hook({ error: new Error("The service is busy."), retryCount: 1 });
-        }
-
-        state = states.shift();
-      }
-
-      if (state === undefined && flags.end === "fail") {
+    read: async (options) => await ky.get(OPERATION_URL, options).text(),
+    isDone: (state) => {
+      if (state === "failed") {
         throw new CommandError({
           code: "operation-failed",
           message: "op-1 failed.",
         });
       }
 
-      return state ?? (flags.end === "hang" ? "running" : "done");
+      return state === "done";
     },
-    isDone: (state) => state === "done",
   };
 
   return followed;

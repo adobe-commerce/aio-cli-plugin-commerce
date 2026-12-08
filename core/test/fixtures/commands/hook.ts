@@ -22,15 +22,11 @@ import { operation } from "#test/fixtures/operation";
 export class Hook extends CommerceCommand<typeof Hook> {
   static override id = "hook";
   static override enableJsonFlag = true;
-  static override flags = {
-    state: Flags.string({ multiple: true, default: [] }),
-    end: Flags.string({ options: ["done", "fail", "hang"], default: "done" }),
-    watcher: Flags.boolean(),
-  };
+  static override flags = { watcher: Flags.boolean() };
 
   override async run() {
     const followed = await this.follow({
-      ...operation(this.flags, 120_000),
+      ...operation(120_000),
       ...(this.flags.watcher && { watcherLog: "/tmp/op-1.log" }),
     });
 
