@@ -17,7 +17,7 @@ import { PassThrough, Writable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters } from "node:util";
 
-import { Config, Errors } from "@oclif/core";
+import { Config, Errors, Plugin } from "@oclif/core";
 
 import type { Command, Interfaces } from "@oclif/core";
 import type { CommandStreams } from "#output/print";
@@ -40,7 +40,7 @@ interface RunnerOptions {
   hooks?: Record<string, string>;
 }
 
-/** How the command's streams look, and aio's theme. */
+/** How the command's streams look, aio's theme, and the other plugins installed. */
 interface RunOptions {
   /** stdin and stderr are terminals, as when a person runs the command. */
   terminal?: boolean;
@@ -50,6 +50,8 @@ interface RunOptions {
   keys?: string;
   /** The content of aio's `theme.json`. */
   theme?: Config["theme"];
+  /** Other plugins oclif lists as installed, by name and version, such as `@adobe/aio-cli`. */
+  plugins?: Record<string, string>;
 }
 
 /** What a command run left behind. */
@@ -153,11 +155,13 @@ export const createCommandRunner = ({ root, hooks = {} }: RunnerOptions) => {
 
   /**
    * Runs a command with its own streams and returns its exit code and output, with ANSI codes
-   * removed except in `rawStdout` and `rawStderr`.
+   * removed except in `rawStdout` and `rawStderr`. After the run, `process.env` is the object the
+   * run started with.
    *
    * @param command - The command class.
    * @param argv - Its arguments.
-   * @param options - Which streams are terminals, what is typed, and aio's theme.
+   * @param options - Which streams are terminals, what is typed, aio's theme, and the other
+   * plugins installed for this run.
    * @throws {Error} When the command wrote to the process's streams or the console instead of its
    * own streams, listing each write.
    */
@@ -183,6 +187,25 @@ export const createCommandRunner = ({ root, hooks = {} }: RunnerOptions) => {
 
     config.theme = options.theme;
 
+    const installed = config.plugins;
+    config.plugins = new Map(installed);
+
+    await Promise.all(
+      Object.entries(options.plugins ?? {}).map(async ([name, version]) => {
+        // A linked plugin keeps the root it is given, and without a manifest it has no commands.
+        const plugin = new Plugin({
+          root: config.root,
+          type: "link",
+          ignoreManifest: true,
+          pjson: { name, version, oclif: {} },
+        });
+
+        await plugin.load();
+
+        config.plugins.set(name, plugin);
+      })
+    );
+
     // `_run`, which runs `init`, `run`, `catch` and `finally` as oclif does, is protected.
     class TestCommand extends command {
       async runInTest() {
@@ -191,6 +214,7 @@ export const createCommandRunner = ({ root, hooks = {} }: RunnerOptions) => {
     }
 
     const leaks: string[] = [];
+    const { env } = process;
     const { console: testConsole } = globalThis;
     const restoreStdout = recordWrites(process.stdout, leaks);
     const restoreStderr = recordWrites(process.stderr, leaks);
@@ -223,6 +247,9 @@ export const createCommandRunner = ({ root, hooks = {} }: RunnerOptions) => {
       restoreStdout();
       restoreStderr();
       globalThis.console = testConsole;
+      config.plugins = installed;
+      // aio's config replaces process.env with a copy when it loads a project's dot-env file.
+      process.env = env;
     }
 
     if (leaks.length > 0) {

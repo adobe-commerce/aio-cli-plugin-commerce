@@ -18,14 +18,15 @@ import aioConfig from "@adobe/aio-lib-core-config";
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
 import { Leak } from "#test/fixtures/commands/leak";
+import { ReadProject } from "#test/fixtures/commands/read-project";
 import { makeProject } from "#test/utils/project";
 
 describe("the test helpers", () => {
-  it("fail a run that writes to the process's streams or the console, with each write", async () => {
-    const runCommand = createCommandRunner({
-      root: new URL("../..", import.meta.url),
-    });
+  const runCommand = createCommandRunner({
+    root: new URL("../..", import.meta.url),
+  });
 
+  it("fail a run that writes to the process's streams or the console, with each write", async () => {
     await expect(runCommand(Leak)).rejects.toThrow(
       /console-line[\s\S]*stderr-line/u
     );
@@ -59,5 +60,20 @@ describe("the test helpers", () => {
     expect(process.env).toBe(env);
     expect(env).not.toHaveProperty("PROJECT_ONLY");
     expect(env).toMatchObject({ AIO_CLI_ENV: "stage", HOME: home });
+  });
+
+  it("undo a stub made after a run that loaded a project's dot-env file", async () => {
+    const aio = await createTempAioConfig();
+
+    onTestFinished(aio.cleanup);
+
+    const root = await makeProject({ ".env": "PROJECT_ONLY=1\n" });
+
+    await runCommand(ReadProject, ["--root", root]);
+
+    vi.stubEnv("AIO_CLI_ENV", "stage");
+    vi.unstubAllEnvs();
+
+    expect(process.env.AIO_CLI_ENV).toBeUndefined();
   });
 });
