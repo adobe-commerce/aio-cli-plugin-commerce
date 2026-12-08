@@ -58,7 +58,7 @@ export default class Where extends InstanceCommand<typeof Where> {
       this.output.log.info("No instance is selected.");
       this.output.next({
         label: "To select one, run",
-        command: ["aio", "commerce", "instance", "use"],
+        command: ["aio", "commerce", "instance", "use", "<instance>"],
       });
     } else if (status === "org-mismatch") {
       this.output.log.warn(
@@ -66,7 +66,7 @@ export default class Where extends InstanceCommand<typeof Where> {
       );
       this.output.next({
         label: "Select one of this organization.",
-        command: ["aio", "commerce", "instance", "use"],
+        command: ["aio", "commerce", "instance", "use", "<instance>"],
       });
     }
 

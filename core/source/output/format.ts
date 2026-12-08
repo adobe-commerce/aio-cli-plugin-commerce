@@ -79,13 +79,15 @@ export const formatText = (text: string, paint: Paint, width: number) =>
     })
     .join("\n");
 
+// A placeholder such as <instance> stays as it is: the user replaces it before running the line.
 const quoteWord = (word: string) =>
-  /^[\w%+,./:=@-]+$/u.test(word)
+  /^[\w%+,./:=@-]+$/u.test(word) || /^<[\w-]+>$/u.test(word)
     ? word
     : `'${word.replaceAll("'", String.raw`'\''`)}'`;
 
 /**
- * Joins the words of a command into a line a shell runs as is.
+ * Joins the words of a command into a line a shell runs as is, once its placeholders, such as
+ * `<instance>`, are replaced.
  *
  * @param words - The command's words.
  */

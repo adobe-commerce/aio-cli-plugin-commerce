@@ -155,7 +155,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
         );
         output.next({
           label: "To select another instance, run",
-          command: ["aio", "commerce", "instance", "use"],
+          command: ["aio", "commerce", "instance", "use", "<instance>"],
         });
       }
     }

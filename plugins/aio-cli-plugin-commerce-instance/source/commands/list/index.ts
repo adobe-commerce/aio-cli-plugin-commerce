@@ -164,7 +164,7 @@ export default class List extends InstanceCommand<typeof List> {
     } else if (!instances.some((instance) => instance.selected)) {
       output.next({
         label: "To select the instance that commands use, run",
-        command: ["aio", "commerce", "instance", "use"],
+        command: ["aio", "commerce", "instance", "use", "<instance>"],
       });
     }
 

@@ -238,18 +238,22 @@ describe("the output", () => {
     });
   });
 
-  it("quotes each word of a command that a shell would split or expand", () => {
+  it("quotes each word of a command that a shell would split or expand, and leaves placeholders as they are", () => {
     expect(
       formatCommand([
         "aio",
         "create",
+        "<name>",
         "--name",
         "my app",
         "it's",
         "",
         "--x=a/b",
+        "<a b>",
       ])
-    ).toBe(String.raw`aio create --name 'my app' 'it'\''s' '' --x=a/b`);
+    ).toBe(
+      String.raw`aio create <name> --name 'my app' 'it'\''s' '' --x=a/b '<a b>'`
+    );
   });
 
   describe("lists", () => {

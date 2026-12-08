@@ -106,7 +106,7 @@ export const readSavedInstance = (root: string) => {
             }
           : {
               label: "Select an instance again",
-              command: ["aio", "commerce", "instance", "use"],
+              command: ["aio", "commerce", "instance", "use", "<instance>"],
             },
       ],
     });
@@ -136,7 +136,7 @@ export const getInstance = (root: string) => {
       next: [
         {
           label: "Select an instance of this organization",
-          command: ["aio", "commerce", "instance", "use"],
+          command: ["aio", "commerce", "instance", "use", "<instance>"],
         },
       ],
     });

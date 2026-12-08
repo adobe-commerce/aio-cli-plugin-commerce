@@ -2,7 +2,7 @@
 "@adobe/aio-cli-lib-commerce": minor
 ---
 
-The main entry point exports `readToken`, for code that runs without a command, such as an oclif hook. `/output` exports `formatCommand`, which joins a command's words into a line a shell runs as is.
+The main entry point exports `readToken`, for code that runs without a command, such as an oclif hook. `/output` exports `formatCommand`, which joins a command's words into a line a shell runs as is. A placeholder such as `<instance>` stays unquoted, in next steps too.
 
 `this.input.require` takes the values the command found invalid as a second argument. It fails with `invalid-input`, exit 2, on a terminal too. The error names each invalid value with the values allowed where they are a list, and the missing inputs when no prompt can run.
 
