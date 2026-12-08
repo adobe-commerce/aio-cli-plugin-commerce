@@ -31,7 +31,8 @@ import type { CommerceCloudManagerClient } from "#lib/ccm/api-client";
 interface Resolver {
   ccm: CommerceCloudManagerClient;
   input: Input;
-  output: Output;
+  /** Prints the saved instance's context. A command that prints its own leaves it out. */
+  output?: Output;
   diagnostics: Diagnostics;
   /** The words of the command as the user ran it, which the next step of a refused URL repeats. */
   command?: readonly string[];
@@ -146,7 +147,7 @@ const readSaved = ({ output, diagnostics }: Resolver) => {
       baseUrl: saved.baseUrl,
       source: saved.source,
     });
-    output.context(
+    output?.context(
       instanceContext({
         baseUrl: saved.baseUrl,
         source: SOURCES[saved.source],
@@ -362,8 +363,8 @@ export const resolveInstance = async (
  * {@link resolveInstance} does.
  *
  * @param selector - What the user passed as `<instance>`, if anything.
- * @param resolver - The command's Commerce Cloud Manager client, input, output, diagnostics and
- * words.
+ * @param resolver - The command's Commerce Cloud Manager client, input, diagnostics and words, and
+ * its output when the saved instance's context should print here.
  *
  * @returns The record, the base URL it was found by and the key in {@link SOURCES} of where it
  * came from.
