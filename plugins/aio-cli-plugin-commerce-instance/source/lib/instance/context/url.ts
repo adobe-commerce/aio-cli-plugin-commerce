@@ -145,7 +145,8 @@ export const getStudioUrl = (tenant: Tenant) =>
  * the ones it will send, built from the cell code as it builds them. A URL is `null` when the
  * instance has neither. The Admin of an Adobe Commerce Optimizer or catalog instance is its
  * Optimizer Studio, and its API URL is its catalog. The Experience URL opens the Admin of an Adobe
- * Commerce as a Cloud Service instance in Experience Cloud; other products have none.
+ * Commerce as a Cloud Service instance in Experience Cloud, once it is ready; other products have
+ * none.
  *
  * @param tenant - The instance's Commerce Cloud Manager record.
  */
@@ -169,7 +170,10 @@ export const instanceUrls = (tenant: Tenant) => {
     return {
       baseUrl,
       adminUrl: sent.admin ?? cellUrl("admin.commerce.adobe.com"),
-      experienceUrl: `https://${getExperienceHost()}/#/@${encodeURIComponent(tenant.ownerId)}/commerce/cloud-service/admin/${encodeURIComponent(code)}`,
+      experienceUrl:
+        tenant.state === "READY"
+          ? `https://${getExperienceHost()}/#/@${encodeURIComponent(tenant.ownerId)}/in:${encodeURIComponent(code)}/commerce/cloud-service/admin/admin/dashboard/`
+          : null,
       graphqlUrl,
       apiUrl: sent.rest ?? baseUrl,
     };

@@ -46,7 +46,7 @@ const scenarios: Scenario[] = [
           baseUrl: "https://na1.api.commerce.adobe.com/tenant-code",
           adminUrl: "https://na1.admin.commerce.adobe.com/tenant-code",
           experienceUrl:
-            "https://experience.adobe.com/#/@org%40AdobeOrg/commerce/cloud-service/admin/tenant-code",
+            "https://experience.adobe.com/#/@org%40AdobeOrg/in:tenant-code/commerce/cloud-service/admin/admin/dashboard/",
           graphqlUrl: "https://na1.api.commerce.adobe.com/tenant-code/graphql",
           apiUrl: "https://na1.api.commerce.adobe.com/tenant-code",
           aliases: ["live"],
@@ -68,7 +68,7 @@ describe("info command", () => {
         baseUrl: "https://na1.api.commerce.adobe.com/tenant-code",
         adminUrl: "https://na1.admin.commerce.adobe.com/tenant-code",
         experienceUrl:
-          "https://experience.adobe.com/#/@org%40AdobeOrg/commerce/cloud-service/admin/tenant-code",
+          "https://experience.adobe.com/#/@org%40AdobeOrg/in:tenant-code/commerce/cloud-service/admin/admin/dashboard/",
         graphqlUrl: "https://na1.api.commerce.adobe.com/tenant-code/graphql",
         apiUrl: "https://na1.api.commerce.adobe.com/tenant-code",
       },

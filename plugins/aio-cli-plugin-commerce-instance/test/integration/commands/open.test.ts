@@ -30,7 +30,7 @@ const scenarios: Scenario[] = [
     expected: {
       code: 0,
       stdout:
-        "https://experience.adobe.com/#/@org%40AdobeOrg/commerce/cloud-service/admin/tenant-code\n",
+        "https://experience.adobe.com/#/@org%40AdobeOrg/in:tenant-code/commerce/cloud-service/admin/admin/dashboard/\n",
     },
   },
 ];

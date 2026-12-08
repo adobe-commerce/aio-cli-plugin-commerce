@@ -34,7 +34,7 @@ const scenarios: Scenario[] = [
             environment: "PRODUCTION",
             baseUrl: tenant.serviceURLs.rest,
             experienceUrl:
-              "https://experience.adobe.com/#/@org%40AdobeOrg/commerce/cloud-service/admin/tenant-code",
+              "https://experience.adobe.com/#/@org%40AdobeOrg/in:tenant-code/commerce/cloud-service/admin/admin/dashboard/",
             selected: false,
           },
         ],
@@ -77,7 +77,6 @@ describe("list command", () => {
                     tenantId: "alpha",
                     name: "alpha",
                     state: "IN_PROGRESS",
-                    product: "COMMERCE_OPTIMIZER",
                   },
                 ],
               }),
@@ -108,7 +107,7 @@ describe("list command", () => {
       "https://experience.adobe.com/#/@org%40AdobeOrg/in:optimizer-code/commerce-optimizer-studio";
 
     const experience =
-      "https://experience.adobe.com/#/@org%40AdobeOrg/commerce/cloud-service/admin/tenant-code";
+      "https://experience.adobe.com/#/@org%40AdobeOrg/in:tenant-code/commerce/cloud-service/admin/admin/dashboard/";
 
     const result = runScenario({
       steps: [
