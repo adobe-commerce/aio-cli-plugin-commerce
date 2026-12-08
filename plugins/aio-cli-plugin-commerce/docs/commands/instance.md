@@ -54,7 +54,7 @@ Every instance command documented here except `open` accepts `--json`. Existing-
 | Command | Purpose and additional flags |
 | --- | --- |
 | `instance list` / `instance ls` | Current-org CCM instances; `--product`, `--state`. A pending instance shows the base URL it gets from its cell. |
-| `instance info` | Every fact about one SaaS instance: its CCM record, environment, region, base, Admin, GraphQL and API URLs, aliases and selection. For Adobe Commerce Optimizer the Admin URL is its Studio and the API URL its catalog; `--follow`, `--timeout`. |
+| `instance info` | Every fact about one SaaS instance: its CCM record, environment, region, base, Admin, Experience, GraphQL and API URLs, aliases and selection. For Adobe Commerce Optimizer the Admin URL is its Studio and the API URL its catalog; `--follow`, `--timeout`. |
 | `instance create options` | Each region, product and environment the organization can create instances with, the cloud providers and data packs it offers, and the credits left when Commerce Cloud Manager reports them. |
 | `instance use` | Save an explicit instance or interactively select an accessible CCM instance; `--alias`, `--dry-run`. |
 | `instance alias` | Name an instance with an alias on this computer, or remove one with `--remove`; `--dry-run`. |

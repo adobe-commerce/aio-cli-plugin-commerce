@@ -21,7 +21,7 @@ export default class Open extends InstanceCommand<typeof Open> {
   static override summary =
     "Open the Commerce Admin or Optimizer Studio of a SaaS instance";
   static override description =
-    "Without <instance>, it opens the saved instance. It opens the Admin in the browser only on a terminal, and prints its URL. A script gets an instance's URLs from aio commerce instance info --json.";
+    "For an Adobe Commerce as a Cloud Service instance it opens the Commerce Admin in Experience Cloud, and for an Adobe Commerce Optimizer instance its Optimizer Studio. It opens the browser only on a terminal and always prints the URL. Without <instance>, it opens the saved instance. A script gets an instance's URLs from aio commerce instance info --json.";
   static override examples = [
     "<%= config.bin %> <%= command.id %>",
     "<%= config.bin %> <%= command.id %> <INSTANCE>",

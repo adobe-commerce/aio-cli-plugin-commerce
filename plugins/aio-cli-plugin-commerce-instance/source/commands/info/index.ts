@@ -28,7 +28,8 @@ import type { Tenant } from "#lib/ccm/types";
 // Every fact about the instance: Commerce Cloud Manager's record, and how this computer names and
 // selects it.
 const factsOf = (tenant: Tenant) => {
-  const { baseUrl, adminUrl, graphqlUrl, apiUrl } = instanceUrls(tenant);
+  const { baseUrl, adminUrl, experienceUrl, graphqlUrl, apiUrl } =
+    instanceUrls(tenant);
   const saved = readSavedInstance(process.cwd());
 
   const selection =
@@ -45,6 +46,7 @@ const factsOf = (tenant: Tenant) => {
     region: tenant.region,
     baseUrl,
     adminUrl,
+    experienceUrl,
     graphqlUrl,
     apiUrl,
     aliases: [...readAliases()].flatMap(([name, aliased]) =>
@@ -115,6 +117,9 @@ export default class Info extends InstanceCommand<typeof Info> {
       ["Region", instance.region],
       ["Base URL", linkUrl(instance.baseUrl)],
       ["Admin URL", linkUrl(instance.adminUrl)],
+      ...(instance.experienceUrl === null
+        ? []
+        : [["Experience URL", linkUrl(instance.experienceUrl)] as const]),
       ["GraphQL URL", linkUrl(instance.graphqlUrl)],
       ["API URL", linkUrl(instance.apiUrl)],
       [

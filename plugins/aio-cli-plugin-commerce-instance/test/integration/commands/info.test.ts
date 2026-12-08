@@ -45,6 +45,8 @@ const scenarios: Scenario[] = [
           region: "NA",
           baseUrl: "https://na1.api.commerce.adobe.com/tenant-code",
           adminUrl: "https://na1.admin.commerce.adobe.com/tenant-code",
+          experienceUrl:
+            "https://experience.adobe.com/#/@org%40AdobeOrg/commerce/cloud-service/admin/tenant-code",
           graphqlUrl: "https://na1.api.commerce.adobe.com/tenant-code/graphql",
           apiUrl: "https://na1.api.commerce.adobe.com/tenant-code",
           aliases: ["live"],
@@ -65,6 +67,8 @@ describe("info command", () => {
       urls: {
         baseUrl: "https://na1.api.commerce.adobe.com/tenant-code",
         adminUrl: "https://na1.admin.commerce.adobe.com/tenant-code",
+        experienceUrl:
+          "https://experience.adobe.com/#/@org%40AdobeOrg/commerce/cloud-service/admin/tenant-code",
         graphqlUrl: "https://na1.api.commerce.adobe.com/tenant-code/graphql",
         apiUrl: "https://na1.api.commerce.adobe.com/tenant-code",
       },
@@ -84,6 +88,7 @@ describe("info command", () => {
         baseUrl: "https://na1-sandbox.api.commerce.adobe.com/optimizer-code",
         adminUrl:
           "https://experience.adobe.com/#/@org%40AdobeOrg/in:optimizer-code/commerce-optimizer-studio",
+        experienceUrl: null,
         graphqlUrl:
           "https://na1-sandbox.api.commerce.adobe.com/optimizer-code/graphql",
         apiUrl:
@@ -110,6 +115,7 @@ describe("info command", () => {
         baseUrl: "https://na1.api.commerce.adobe.com/optimizer-code",
         adminUrl:
           "https://experience.adobe.com/#/@org%40AdobeOrg/in:optimizer-code/commerce-optimizer-studio",
+        experienceUrl: null,
         graphqlUrl: "https://na1.api.commerce.adobe.com/optimizer-code/graphql",
         apiUrl: "https://na1.api.commerce.adobe.com/optimizer-code/v1/catalog",
       },
