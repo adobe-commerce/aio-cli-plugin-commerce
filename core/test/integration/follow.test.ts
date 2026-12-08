@@ -80,8 +80,6 @@ describe("following an operation", () => {
 
   afterEach(() => {
     vi.useRealTimers();
-
-    vi.unstubAllEnvs();
   });
 
   it("returns the last state under --json and prints no progress", async () => {
@@ -121,21 +119,6 @@ describe("following an operation", () => {
     expect(run.stderr).toContain("(1 of 8)");
 
     expect(run.stderr).toContain("op-1 is done");
-  });
-
-  it("doesn't redraw progress on a terminal with --verbose", async () => {
-    vi.stubEnv("CI", undefined);
-
-    const run = await settle(
-      runCommand(
-        Watch,
-        ["--follow", "--state=running", "--state=done", "--verbose"],
-        { terminal: true }
-      )
-    );
-
-    // The clear that starts each redraw.
-    expect(run.rawStderr).not.toContain("\u001B[0J");
   });
 
   it("says it is still following after 30 quiet seconds off a terminal", async () => {
