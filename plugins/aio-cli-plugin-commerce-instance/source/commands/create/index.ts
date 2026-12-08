@@ -82,7 +82,7 @@ export default class Create extends InstanceCommand<typeof Create> {
 
     const client = createCommerceCloudManagerClient({ auth: this.session });
 
-    const { request, prompted } = await creationInput(
+    const { request, words, prompted } = await creationInput(
       flags,
       await client.getMetadata(),
       input
@@ -131,14 +131,12 @@ export default class Create extends InstanceCommand<typeof Create> {
       "--product",
       flags.product,
       "--environment",
-      request.type.toLowerCase(),
+      words.environment,
       "--region",
-      request.region,
+      words.region,
       "--cloud-provider",
-      request.cloudProvider.toLowerCase(),
-      ...(request.dataPack === undefined
-        ? []
-        : ["--data-pack", request.dataPack.code]),
+      words.cloudProvider,
+      ...(words.dataPack === undefined ? [] : ["--data-pack", words.dataPack]),
       ...(request.description === undefined
         ? []
         : ["--description", request.description]),

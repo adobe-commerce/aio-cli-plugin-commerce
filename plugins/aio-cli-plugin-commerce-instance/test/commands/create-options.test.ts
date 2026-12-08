@@ -46,7 +46,7 @@ describe("create options command", () => {
     expect({ code, stdout }).toStrictEqual({
       code: 0,
       stdout: [
-        "NA\taccs\tsandbox\taws,azure\tSAMPLE\t3 of 5 left",
+        "NA\taccs\tsandbox\taws,azure\tADOBE_STORE\t3 of 5 left",
         "NA\taccs\tproduction\taws\t\t",
         "NA\taco\tsandbox\taws\t\t",
         "NA\taco\tproduction\taws\t\t",
@@ -61,7 +61,7 @@ describe("create options command", () => {
     expect({ code, stdout }).toStrictEqual({
       code: 0,
       stdout: [
-        "NA\taccs\tsandbox\taws,azure\tSAMPLE",
+        "NA\taccs\tsandbox\taws,azure\tADOBE_STORE",
         "NA\taccs\tproduction\taws\t",
         "NA\taco\tsandbox\taws\t",
         "NA\taco\tproduction\taws\t",

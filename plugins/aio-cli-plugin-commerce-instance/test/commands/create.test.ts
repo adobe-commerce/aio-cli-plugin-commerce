@@ -19,7 +19,7 @@ import type { Scenario } from "#test/fixtures/cli.test-utils";
 
 const listing = "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org";
 
-const create = ["--name", "new", "--environment", "sandbox", "--region", "NA"];
+const create = ["--name", "new", "--environment", "sandbox", "--region", "na"];
 
 const transient = { status: 503, headers: { "retry-after": "0" } };
 
@@ -29,7 +29,7 @@ const createArgs = [
   "--environment",
   "sandbox",
   "--region",
-  "NA",
+  "na",
 ];
 
 const targetArgs = ["--instance", tenant.serviceURLs.rest];
@@ -37,10 +37,18 @@ const targetArgs = ["--instance", tenant.serviceURLs.rest];
 const scenarios: Scenario[] = [
   {
     name: "creation dry-run does not POST or change context",
-    steps: [{ command: "create", args: [...createArgs, "--dry-run"] }],
+    steps: [
+      {
+        command: "create",
+        args: [...createArgs, "--data-pack", "adobe-store", "--dry-run"],
+      },
+    ],
     expected: {
       code: 0,
-      output: { dryRun: true },
+      output: {
+        dryRun: true,
+        changes: [{ request: { dataPack: { code: "ADOBE_STORE" } } }],
+      },
       mutations: 0,
       configChanged: false,
     },
@@ -94,7 +102,7 @@ const scenarios: Scenario[] = [
         args: [
           ...createArgs.slice(0, 4),
           "--region",
-          "EU",
+          "eu",
           "--data-pack",
           "NOPE",
         ],
@@ -107,8 +115,8 @@ const scenarios: Scenario[] = [
           code: "invalid-create-input",
           details: {
             invalid: [
-              { flag: "region", value: "EU", allowed: ["NA"] },
-              { flag: "data-pack", value: "NOPE", allowed: ["SAMPLE"] },
+              { flag: "region", value: "eu", allowed: ["na"] },
+              { flag: "data-pack", value: "NOPE", allowed: ["adobe-store"] },
             ],
           },
         },
@@ -161,7 +169,7 @@ describe("create command", () => {
           "--product",
           "aco",
           "--region",
-          "NA",
+          "na",
           "-e",
           "sandbox",
         ],

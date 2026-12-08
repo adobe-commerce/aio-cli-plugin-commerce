@@ -40,7 +40,7 @@ describe("Commerce Cloud Manager errors", () => {
     expect(
       runCli(
         "create",
-        ["--name", "new", "--environment", "sandbox", "--region", "NA"],
+        ["--name", "new", "--environment", "sandbox", "--region", "na"],
         {
           routes: [
             {
