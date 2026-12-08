@@ -94,7 +94,9 @@ export const commerceFlags = {
   requestTimeout: (defaultMs: number) => ({
     timeout: Flags.custom<number>({
       default: defaultMs,
-      description: `How long to wait for an answer, such as 30s or 2m (default: ${defaultMs / 1000}s).`,
+      // oclif's help would print the default in milliseconds.
+      defaultHelp: async () => await Promise.resolve(`${defaultMs / 1000}s`),
+      description: "How long to wait for an answer, such as 30s or 2m.",
       helpValue: "<duration>",
       parse: parseDuration,
     })(),
