@@ -42,7 +42,7 @@ interface Resolver {
 /** How a command came to act on an instance, as people read it. */
 export const SOURCES = {
   selector: "named in the command",
-  local: "bound in .aio",
+  local: "selected in .aio",
   global: "saved default",
   prompt: "picked at the prompt",
 } as const;

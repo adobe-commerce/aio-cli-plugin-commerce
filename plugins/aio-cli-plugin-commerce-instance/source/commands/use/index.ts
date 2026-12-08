@@ -32,7 +32,7 @@ export default class Use extends InstanceCommand<typeof Use> {
   static override summary =
     "Select the Commerce instance that commands use when you don't name one";
   static override description =
-    "It saves the instance in aio's global config. Without <instance>, it asks on a terminal. An app project's .aio binding wins over it in that project's folder.";
+    "It saves the instance in aio's global config. Without <instance>, it asks on a terminal. In a folder whose .aio selects an instance, commands use that one instead.";
   static override examples = [
     "<%= config.bin %> <%= command.id %>",
     "<%= config.bin %> <%= command.id %> <INSTANCE>",

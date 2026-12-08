@@ -25,7 +25,7 @@ export default class Where extends InstanceCommand<typeof Where> {
   static override summary =
     "Show the selected Commerce instance without connecting";
   static override description =
-    "It reads the .aio binding of the current folder, else aio's global config.";
+    "It reads the instance the current folder's .aio selects, else aio's global config.";
   static override examples = ["<%= config.bin %> <%= command.id %>"];
 
   override async run() {

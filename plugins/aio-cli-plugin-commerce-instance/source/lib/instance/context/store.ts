@@ -96,13 +96,13 @@ export const readSavedInstance = (root: string) => {
       code: "invalid-context",
       message:
         saved.source === "local"
-          ? `The instance bound in ${path.join(root, ".aio")} is invalid.`
+          ? `The instance ${path.join(root, ".aio")} selects is invalid.`
           : "The instance saved in aio's global config is invalid.",
       next: [
         saved.source === "local"
           ? {
-              label: "Bind the app project to an instance again",
-              command: ["aio", "commerce", "app", "associate"],
+              label: "Remove the invalid entry from .aio",
+              command: ["aio", "config", "delete", INSTANCE_KEY, "--local"],
             }
           : {
               label: "Select an instance again",

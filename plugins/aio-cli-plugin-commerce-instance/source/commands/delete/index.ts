@@ -144,7 +144,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
 
       if (saved.source === "local") {
         output.log.info(
-          `${instance.name} was the instance bound in .aio, so the binding is removed.`
+          `${instance.name} was the instance .aio selected, so .aio no longer selects it.`
         );
         output.next({
           label: "To bind the app project to another instance, run",
