@@ -92,20 +92,26 @@ export default class Delete extends InstanceCommand<typeof Delete> {
       });
     }
 
-    output.context([
-      ...instanceContext({
-        name: instance.name,
-        baseUrl,
-        source:
-          source === "local" || source === "global"
-            ? SOURCES[source]
-            : undefined,
-      }),
-      ["Environment", instance.type],
-      ["Instance ID", instance.tenantId],
-      ["Product", toProductName(instance.product)],
-      ["Organization", instance.ownerId],
-    ]);
+    const inferred = source === "local" || source === "global";
+
+    const context = instanceContext({
+      name: instance.name,
+      baseUrl,
+      source: inferred ? SOURCES[source] : undefined,
+    });
+
+    // With --yes no prompt runs, so the receipt alone names what was deleted.
+    if (input.interactive && !flags.yes) {
+      output.context([
+        ...context,
+        ["Environment", instance.type],
+        ["Instance ID", instance.tenantId],
+        ["Product", toProductName(instance.product)],
+        ["Organization", instance.ownerId],
+      ]);
+    } else if (inferred) {
+      output.context(context);
+    }
 
     await this.confirm({
       action: "delete",
