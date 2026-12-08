@@ -10,9 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { createDiagnostics, readToken } from "@adobe/aio-cli-lib-commerce";
-
-import { createSession } from "#lib/auth/session";
+import { createHookSession } from "#lib/auth/session";
 import { findInstance } from "#lib/instance/context/resolve";
 import { bindInstance, unbindInstance } from "#lib/instance/context/store";
 
@@ -52,23 +50,8 @@ export default async function bind({ root, baseUrl }: InstanceBindOptions) {
     return null;
   }
 
-  const diagnostics = createDiagnostics({
-    enabled: (process.env.DEBUG ?? "") !== "",
-    stream: process.stderr,
-  });
-
-  const session = createSession({
-    readToken: async () =>
-      await readToken({
-        stderr: process.stderr,
-        interactive: false,
-        diagnostics,
-      }),
-    diagnostics,
-  });
-
   return await bindInstance(
     root,
-    await findInstance(baseUrl, { session, diagnostics })
+    await findInstance(baseUrl, createHookSession())
   );
 }

@@ -124,12 +124,11 @@ const scenarios: Scenario[] = [
     },
   },
   {
-    name: "selection by a name that is no alias fails before any request",
+    name: "selection by a tenant id the organization doesn't have fails without writes",
     steps: [{ command: "use", args: [tenant.name] }],
     expected: {
-      code: 2,
-      output: { error: { code: "invalid-instance" } },
-      requests: "",
+      code: 3,
+      output: { error: { code: "instance-not-found" } },
       configChanged: false,
     },
   },
@@ -186,6 +185,7 @@ describe("saved instance", () => {
       selector: "https://na1.api.commerce.adobe.com/tenant-code/",
       instance: saas,
     },
+    { selector: "tenant-code", instance: saas },
     {
       selector: "https://shop.example.com/store",
       instance: {

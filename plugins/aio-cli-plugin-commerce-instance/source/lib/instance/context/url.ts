@@ -26,7 +26,6 @@ const ccmHosts = new Set([
   "ccm-stage.api.commerce.adobe.com",
 ]);
 
-const tenantPath = /^\/(?<tenantId>[\dA-Za-z-]+)$/u;
 const saasUrlExample = "https://na1.api.commerce.adobe.com/<tenant-id>";
 const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
@@ -81,6 +80,12 @@ export const normalizeBaseUrl = (value: string) => {
 };
 
 /**
+ * Whether `value` can be a tenant id: the path of a SaaS base URL, which is the instance's code in
+ * Commerce Cloud Manager.
+ */
+export const isTenantId = (value: string) => /^[\dA-Za-z-]+$/u.test(value);
+
+/**
  * Validate an instance base URL and read what it says about the instance. A host under
  * `api.commerce.adobe.com` is SaaS and must be a single name in front of it, with a tenant id as
  * the path; any other host is PaaS, and a PaaS result has no tenant id.
@@ -110,9 +115,9 @@ export const parseInstanceUrl = (value: string) => {
     });
   }
 
-  const tenantId = tenantPath.exec(pathname)?.groups?.tenantId;
+  const tenantId = pathname.slice(1);
 
-  if (tenantId === undefined) {
+  if (!isTenantId(tenantId)) {
     throw new CommandError({
       code: "invalid-saas-tenant",
       message: "A SaaS base URL ends with the tenant id and nothing after it.",

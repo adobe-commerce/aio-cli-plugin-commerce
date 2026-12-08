@@ -10,7 +10,11 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommandError } from "@adobe/aio-cli-lib-commerce";
+import {
+  CommandError,
+  createDiagnostics,
+  readToken as readLoginToken,
+} from "@adobe/aio-cli-lib-commerce";
 import config from "@adobe/aio-lib-core-config";
 import { getCliEnv } from "@adobe/aio-lib-env";
 import * as v from "valibot";
@@ -135,3 +139,26 @@ export const createSession = ({ readToken, diagnostics }: SessionSource) => {
 
 /** The aio session of one command. */
 export type Session = ReturnType<typeof createSession>;
+
+/**
+ * The aio session and diagnostics of a hook another plugin runs. The session reads aio's login and
+ * never starts one. With `DEBUG` set, the diagnostics write on stderr.
+ */
+export const createHookSession = () => {
+  const diagnostics = createDiagnostics({
+    enabled: (process.env.DEBUG ?? "") !== "",
+    stream: process.stderr,
+  });
+
+  const session = createSession({
+    readToken: async () =>
+      await readLoginToken({
+        stderr: process.stderr,
+        interactive: false,
+        diagnostics,
+      }),
+    diagnostics,
+  });
+
+  return { session, diagnostics };
+};

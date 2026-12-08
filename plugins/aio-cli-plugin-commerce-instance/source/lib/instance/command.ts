@@ -22,7 +22,7 @@ import type { Session } from "#lib/auth/session";
 /** `<instance>`, the instance a command acts on. */
 export const instanceArgs = {
   instance: Args.string({
-    description: "The instance's base URL or alias.",
+    description: "The instance's base URL, tenant id or alias.",
   }),
 };
 

@@ -14,12 +14,12 @@ import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
+import { isAliasName, saveAlias } from "#lib/instance/context/aliases";
 import {
-  isAliasName,
-  saveAlias,
+  askInstance,
+  findInstance,
   selectorUrl,
-} from "#lib/instance/context/aliases";
-import { askInstance, findInstance } from "#lib/instance/context/resolve";
+} from "#lib/instance/context/resolve";
 import { setInstance } from "#lib/instance/context/store";
 import { previewTarget } from "#lib/instance/preview";
 import { linkUrl } from "#lib/instance/rows";
@@ -60,10 +60,13 @@ export default class Use extends InstanceCommand<typeof Use> {
             input,
             diagnostics: this.diagnostics,
           })
-        : await findInstance(selectorUrl(args.instance, this.diagnostics), {
-            session: this.session,
-            diagnostics: this.diagnostics,
-          });
+        : await findInstance(
+            await selectorUrl(args.instance, {
+              session: this.session,
+              diagnostics: this.diagnostics,
+            }),
+            { session: this.session, diagnostics: this.diagnostics }
+          );
 
     if (flags["dry-run"]) {
       return this.preview({

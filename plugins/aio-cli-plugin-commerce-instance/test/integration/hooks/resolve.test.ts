@@ -52,33 +52,44 @@ describe("commerce:instance:resolve", () => {
     );
   };
 
-  it("returns the selector's instance over the saved ones", () => {
-    config.set("commerce.instance", globalInstance);
+  it.each([
+    {
+      selector: "https://eu1-stage.api.commerce.adobe.com/picked/",
+      baseUrl: "https://eu1-stage.api.commerce.adobe.com/picked",
+      tenantId: "picked",
+    },
+    {
+      selector: "tenant-code",
+      baseUrl: "https://na1.api.commerce.adobe.com/tenant-code",
+      tenantId: "tenant-code",
+    },
+  ])(
+    "returns the instance $selector names over the saved ones",
+    ({ selector, baseUrl, tenantId }) => {
+      config.set("commerce.instance", globalInstance);
 
-    bindLocally({
-      orgId: "org@AdobeOrg",
-      baseUrl: "https://shop.example.com",
-      type: "paas",
-    });
+      bindLocally({
+        orgId: "org@AdobeOrg",
+        baseUrl: "https://shop.example.com",
+        type: "paas",
+      });
 
-    expect(
-      runHook("commerce:instance:resolve", {
-        root,
-        selector: "https://eu1-stage.api.commerce.adobe.com/picked/",
-      })
-    ).toStrictEqual({
-      results: [
-        {
-          orgId: "org@AdobeOrg",
-          baseUrl: "https://eu1-stage.api.commerce.adobe.com/picked",
-          type: "saas",
-          tenantId: "picked",
-          source: "selector",
-        },
-      ],
-      errors: [],
-    });
-  });
+      expect(
+        runHook("commerce:instance:resolve", { root, selector })
+      ).toStrictEqual({
+        results: [
+          {
+            orgId: "org@AdobeOrg",
+            baseUrl,
+            type: "saas",
+            tenantId,
+            source: "selector",
+          },
+        ],
+        errors: [],
+      });
+    }
+  );
 
   it("returns the instance an alias names in the organization aio is logged in to", () => {
     config.set("commerce.aliases", {

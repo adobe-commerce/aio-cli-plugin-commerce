@@ -25,10 +25,10 @@ const savedAliases = () => {
 
 describe("alias command", () => {
   beforeEach(() => {
-    // `staging` was saved before aliases were kept per organization.
+    // `old.staging` was saved before aliases were kept per organization.
     config.set("commerce.aliases", {
       "org@AdobeOrg": { prod },
-      staging: "https://na1.api.commerce.adobe.com/staging-code",
+      "old.staging": "https://na1.api.commerce.adobe.com/staging-code",
     });
   });
 
@@ -67,7 +67,7 @@ describe("alias command", () => {
   it.each([
     { args: ["prod", "a/b"], code: "invalid-input" },
     { args: ["prod", "live", "--remove"], code: "invalid-usage" },
-    { args: ["staging", "live"], code: "invalid-instance" },
+    { args: ["old.staging", "live"], code: "invalid-instance" },
   ])("refuses $args with $code", ({ args, code }) => {
     expect(runCli("alias", args)).toMatchObject({
       code: 2,

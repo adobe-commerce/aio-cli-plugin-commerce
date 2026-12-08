@@ -54,25 +54,22 @@ export const readAliases = () => {
 };
 
 /**
- * The base URL that `selector` names: the selector itself when it is a URL, else the URL saved
- * for that alias in the organization aio is logged in to. The URL is not validated here.
+ * The base URL that the alias `name` names in the organization aio is logged in to. The URL is
+ * not validated here.
  *
- * @param selector - What the user passed as the instance.
+ * @param name - What the user passed as the instance.
  * @param diagnostics - The command's diagnostics, which log the alias and its organization.
  *
+ * @returns The base URL, or `null` when `name` is no alias saved on this computer.
+ *
  * @throws {CommandError} `alias-org-mismatch` if it is an alias of another organization only.
- * @throws {CommandError} `invalid-instance`, exit 2, if it is neither a URL nor an alias.
  */
-export const selectorUrl = (selector: string, diagnostics: Diagnostics) => {
-  if (selector.includes("://")) {
-    return selector;
-  }
-
-  const baseUrl = readAliases().get(selector);
+export const aliasUrl = (name: string, diagnostics: Diagnostics) => {
+  const baseUrl = readAliases().get(name);
 
   if (baseUrl !== undefined) {
     diagnostics.debug("Resolved the alias", {
-      alias: selector,
+      alias: name,
       baseUrl,
       orgId: getOrgId(),
     });
@@ -85,14 +82,14 @@ export const selectorUrl = (selector: string, diagnostics: Diagnostics) => {
   const owner = byOrg.success
     ? Object.entries(byOrg.output).find(
         ([, aliases]) =>
-          v.is(aliasesSchema, aliases) && Object.hasOwn(aliases, selector)
+          v.is(aliasesSchema, aliases) && Object.hasOwn(aliases, name)
       )?.[0]
     : undefined;
 
   if (owner !== undefined) {
     throw new CommandError({
       code: "alias-org-mismatch",
-      message: `${selector} is an alias in ${owner}, not in the organization aio is logged in to.`,
+      message: `${name} is an alias in ${owner}, not in the organization aio is logged in to.`,
       next: [
         {
           label: "Switch to that organization",
@@ -100,32 +97,14 @@ export const selectorUrl = (selector: string, diagnostics: Diagnostics) => {
         },
         {
           label: "Save the alias in this organization",
-          command: [
-            "aio",
-            "commerce",
-            "instance",
-            "alias",
-            "<instance>",
-            selector,
-          ],
+          command: ["aio", "commerce", "instance", "alias", "<instance>", name],
         },
       ],
-      details: { alias: selector, orgId: owner },
+      details: { alias: name, orgId: owner },
     });
   }
 
-  throw new CommandError({
-    code: "invalid-instance",
-    message: `${selector} is not a base URL or an alias.`,
-    hint: "Name the instance by its base URL, such as https://na1.api.commerce.adobe.com/<tenant-id>, or by an alias saved on this computer.",
-    next: [
-      {
-        label: "List the instances",
-        command: ["aio", "commerce", "instance", "list"],
-      },
-    ],
-    exit: "usage",
-  });
+  return null;
 };
 
 /**

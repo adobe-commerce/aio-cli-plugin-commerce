@@ -21,8 +21,8 @@ import {
   readAliases,
   removeAlias,
   saveAlias,
-  selectorUrl,
 } from "#lib/instance/context/aliases";
+import { selectorUrl } from "#lib/instance/context/resolve";
 import { parseInstanceUrl } from "#lib/instance/context/url";
 import { previewTarget } from "#lib/instance/preview";
 import { linkUrl } from "#lib/instance/rows";
@@ -40,7 +40,7 @@ export default class Alias extends InstanceCommand<typeof Alias> {
   ];
   static override args = {
     instance: Args.string({
-      description: "The instance's base URL or alias.",
+      description: "The instance's base URL, tenant id or alias.",
       required: true,
     }),
     name: Args.string({
@@ -76,7 +76,10 @@ export default class Alias extends InstanceCommand<typeof Alias> {
     }
 
     const { baseUrl } = parseInstanceUrl(
-      selectorUrl(args.instance, this.diagnostics)
+      await selectorUrl(args.instance, {
+        session: this.session,
+        diagnostics: this.diagnostics,
+      })
     );
 
     const name =

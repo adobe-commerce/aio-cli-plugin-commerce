@@ -10,10 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
-import { createDiagnostics } from "@adobe/aio-cli-lib-commerce";
-
-import { getOrgId } from "#lib/auth/session";
-import { selectorUrl } from "#lib/instance/context/aliases";
+import { createHookSession, getOrgId } from "#lib/auth/session";
+import { selectorUrl } from "#lib/instance/context/resolve";
 import { readSavedInstance } from "#lib/instance/context/store";
 import { parseInstanceUrl } from "#lib/instance/context/url";
 
@@ -21,44 +19,44 @@ import { parseInstanceUrl } from "#lib/instance/context/url";
 export interface InstanceResolveOptions {
   /** The folder whose `.aio` to read, such as the root of the app project. */
   root: string;
-  /** What the user passed to `-i, --instance`, if anything: a base URL or an alias. */
+  /** What the user passed to `-i, --instance`, if anything: a base URL, a tenant id or an alias. */
   selector?: string;
 }
 
 /**
  * The `commerce:instance:resolve` hook, which other plugins run to learn the instance a command
  * acts on: the selector, else the instance bound in the `.aio` at `root`, else the global
- * selection. The `AIO_*` variables are never read, and the organization is not checked. With
- * `DEBUG` set, it writes diagnostics on stderr.
+ * selection. The `AIO_*` variables are never read, and the organization is not checked. A tenant id
+ * is looked up in Commerce Cloud Manager with aio's login, which the hook never starts. With `DEBUG` set, it writes diagnostics on stderr.
  *
  * @param options - The root and the selector.
  *
  * @returns The instance as `aio commerce instance use` saves it, with `source` set to `selector`,
  * `local` or `global`, or `null` when no instance is selected. A saved SaaS instance has the region
- * and environment of its Commerce Cloud Manager record; an instance the selector names has none,
- * since the hook doesn't connect to Commerce Cloud Manager.
+ * and environment of its Commerce Cloud Manager record; an instance the selector names has none.
  *
- * @throws {CommandError} `invalid-instance` if the selector is neither a URL nor an alias, and
- * `invalid-instance-url`, `invalid-saas-host` or `invalid-saas-tenant` if its URL is not an
- * instance's base URL.
+ * @throws {CommandError} `invalid-instance` if the selector is neither a URL, a tenant id nor an
+ * alias, and `invalid-instance-url`, `invalid-saas-host` or `invalid-saas-tenant` if its URL is not
+ * an instance's base URL.
+ * @throws {CommandError} `instance-not-found` if no instance of the organization has the tenant id.
+ * @throws {CommandError} `not-logged-in` if aio has no usable login for a lookup, or a `ccm-` code
+ * if Commerce Cloud Manager fails.
  * @throws {CommandError} `alias-org-mismatch` if the selector is an alias of another organization
  * only.
  * @throws {CommandError} `org-required` if a selector is given and aio has no organization selected.
  * @throws {CommandError} `invalid-context` if the saved entry or the aliases are invalid.
  */
-export default function resolve({ root, selector }: InstanceResolveOptions) {
+export default async function resolve({
+  root,
+  selector,
+}: InstanceResolveOptions) {
   if (selector === undefined) {
     return readSavedInstance(root);
   }
 
-  const diagnostics = createDiagnostics({
-    enabled: (process.env.DEBUG ?? "") !== "",
-    stream: process.stderr,
-  });
-
   return {
     orgId: getOrgId(),
-    ...parseInstanceUrl(selectorUrl(selector, diagnostics)),
+    ...parseInstanceUrl(await selectorUrl(selector, createHookSession())),
     source: "selector" as const,
   };
 }

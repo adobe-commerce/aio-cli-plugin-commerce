@@ -15,9 +15,13 @@ import { autocomplete } from "@clack/prompts";
 
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
-import { selectorUrl } from "#lib/instance/context/aliases";
+import { aliasUrl } from "#lib/instance/context/aliases";
 import { getInstance } from "#lib/instance/context/store";
-import { instanceUrls, parseInstanceUrl } from "#lib/instance/context/url";
+import {
+  instanceUrls,
+  isTenantId,
+  parseInstanceUrl,
+} from "#lib/instance/context/url";
 
 import type { Diagnostics, Input } from "@adobe/aio-cli-lib-commerce";
 import type { Output } from "@adobe/aio-cli-lib-commerce/output";
@@ -149,11 +153,99 @@ const readSaved = ({ output, diagnostics }: Resolver) => {
   return saved;
 };
 
-// The base URL the user named, as an alias or itself.
-const readSelector = (selector: string, diagnostics: Diagnostics) => {
-  const baseUrl = selectorUrl(selector, diagnostics);
+// The base URL of the organization's instance whose tenant id is `tenantId`, or `null`.
+const tenantIdUrl = async (
+  tenantId: string,
+  { session, diagnostics }: Pick<Resolver, "session" | "diagnostics">
+) => {
+  const orgId = getOrgId();
 
-  diagnostics.debug("Resolved the instance", { baseUrl, source: "selector" });
+  diagnostics.debug("Finding the tenant id in Commerce Cloud Manager", {
+    tenantId,
+    orgId,
+  });
+
+  const { tenants } = await createCommerceCloudManagerClient({
+    auth: session,
+    diagnostics,
+  }).listTenants({ ownerId: orgId });
+
+  const tenant = tenants.find(
+    (candidate) =>
+      candidate.code === tenantId && candidate.state !== "DEPROVISIONED"
+  );
+
+  return tenant === undefined ? null : instanceUrls(tenant).baseUrl;
+};
+
+/**
+ * The base URL that `selector` names: the selector itself when it is a URL, else the URL an alias
+ * saved on this computer names, else the base URL of the organization's instance with that tenant
+ * id. An alias wins over a tenant id of the same name. The URL is not validated here.
+ *
+ * @param selector - What the user passed as the instance.
+ * @param resolver - The command's session and diagnostics.
+ *
+ * @throws {CommandError} `alias-org-mismatch` if it is an alias of another organization only.
+ * @throws {CommandError} `invalid-instance`, exit 2, if it is neither a URL, an alias nor a tenant
+ * id.
+ * @throws {CommandError} `instance-not-found`, exit 3, if no instance of the organization has that
+ * tenant id.
+ */
+export const selectorUrl = async (
+  selector: string,
+  resolver: Pick<Resolver, "session" | "diagnostics">
+) => {
+  if (selector.includes("://")) {
+    return selector;
+  }
+
+  const aliased = aliasUrl(selector, resolver.diagnostics);
+
+  if (aliased !== null) {
+    return aliased;
+  }
+
+  if (!isTenantId(selector)) {
+    throw new CommandError({
+      code: "invalid-instance",
+      message: `${selector} is not a base URL, a tenant id or an alias.`,
+      hint: "Name the instance by its base URL, such as https://na1.api.commerce.adobe.com/<tenant-id>, by its tenant id, or by an alias saved on this computer.",
+      next: [{ label: "List the instances", command: listCommand }],
+      exit: "usage",
+    });
+  }
+
+  const baseUrl = await tenantIdUrl(selector, resolver);
+
+  if (baseUrl === null) {
+    throw new CommandError({
+      code: "instance-not-found",
+      message: `Couldn't find an instance with tenant id ${selector} in ${getOrgId()}.`,
+      next: [{ label: "List the instances you can use", command: listCommand }],
+      exit: "not-found",
+    });
+  }
+
+  resolver.diagnostics.debug("Resolved the tenant id", {
+    tenantId: selector,
+    baseUrl,
+  });
+
+  return baseUrl;
+};
+
+// The base URL the user named, as a URL, an alias or a tenant id.
+const readSelector = async (
+  selector: string,
+  resolver: Pick<Resolver, "session" | "diagnostics">
+) => {
+  const baseUrl = await selectorUrl(selector, resolver);
+
+  resolver.diagnostics.debug("Resolved the instance", {
+    baseUrl,
+    source: "selector",
+  });
 
   return baseUrl;
 };
@@ -228,10 +320,7 @@ export const resolveInstance = async (
 ) => {
   if (selector !== undefined) {
     return {
-      ...(await findInstance(
-        readSelector(selector, resolver.diagnostics),
-        resolver
-      )),
+      ...(await findInstance(await readSelector(selector, resolver), resolver)),
       source: "selector" as const,
     };
   }
@@ -285,7 +374,7 @@ export const resolveTenant = async (
     selector === undefined
       ? readSaved(resolver)
       : {
-          ...parseInstanceUrl(readSelector(selector, resolver.diagnostics)),
+          ...parseInstanceUrl(await readSelector(selector, resolver)),
           source: "selector" as const,
         };
 
