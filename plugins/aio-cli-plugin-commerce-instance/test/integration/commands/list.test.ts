@@ -100,50 +100,57 @@ describe("list command", () => {
     expect(result.requests).not.toContain("?");
   });
 
-  it("links each base URL to the UI open opens, on a terminal that shows hyperlinks", () => {
+  it("marks the saved instance and links each base URL to the UI open opens, on a terminal that shows hyperlinks", () => {
     const optimizer = "https://na1.api.commerce.adobe.com/optimizer-code";
     const pending = "https://eu1-sandbox.api.commerce.adobe.com/pending-code";
 
-    const result = runCli("list", [], {
-      json: false,
-      env: {
-        TEST_STDOUT_TERMINAL: "true",
-        TERM_PROGRAM: "WezTerm",
-        CI: "",
-        NO_COLOR: "",
-      },
-      routes: [
+    const result = runScenario({
+      steps: [
+        { command: "use", args: [tenant.serviceURLs.rest] },
         {
-          method: "get",
-          url: listing,
-          responses: [
+          command: "list",
+          args: [],
+          json: false,
+          env: {
+            TEST_STDOUT_TERMINAL: "true",
+            TERM_PROGRAM: "WezTerm",
+            CI: "",
+            NO_COLOR: "",
+          },
+          routes: [
             {
-              status: 200,
-              text: JSON.stringify({
-                tenants: [
-                  tenant,
-                  {
-                    ...tenant,
-                    name: "optimizer",
-                    code: "optimizer-code",
-                    product: "COMMERCE_OPTIMIZER",
-                    serviceURLs: {
-                      graphQL: `${optimizer}/graphql`,
-                      commerceOptimizerStudio:
-                        "https://experience.adobe.com/#/@org%40AdobeOrg/in:optimizer-code/commerce-optimizer-studio",
-                    },
-                  },
-                  {
-                    ...tenant,
-                    name: "pending",
-                    code: "pending-code",
-                    cellCode: "eu1-sandbox",
-                    state: "IN_PROGRESS",
-                    product: "CATALOG_LITE",
-                    serviceURLs: {},
-                  },
-                ],
-              }),
+              method: "get",
+              url: listing,
+              responses: [
+                {
+                  status: 200,
+                  text: JSON.stringify({
+                    tenants: [
+                      tenant,
+                      {
+                        ...tenant,
+                        name: "optimizer",
+                        code: "optimizer-code",
+                        product: "COMMERCE_OPTIMIZER",
+                        serviceURLs: {
+                          graphQL: `${optimizer}/graphql`,
+                          commerceOptimizerStudio:
+                            "https://experience.adobe.com/#/@org%40AdobeOrg/in:optimizer-code/commerce-optimizer-studio",
+                        },
+                      },
+                      {
+                        ...tenant,
+                        name: "pending",
+                        code: "pending-code",
+                        cellCode: "eu1-sandbox",
+                        state: "IN_PROGRESS",
+                        product: "CATALOG_LITE",
+                        serviceURLs: {},
+                      },
+                    ],
+                  }),
+                },
+              ],
             },
           ],
         },
@@ -152,12 +159,17 @@ describe("list command", () => {
 
     expect(result.code).toBe(0);
 
-    const products = stripVTControlCharacters(result.stdout)
-      .trim()
+    const table = stripVTControlCharacters(result.stdout)
+      .trimEnd()
       .split("\n")
-      .map((line) => line.split(/ {2,}/u)[2]);
+      .map((line) => line.trimEnd().split(/ {2,}/u));
 
-    expect(products).toStrictEqual(["PRODUCT", "ACO", "CATALOG_LITE", "ACCS"]);
+    expect(table).toStrictEqual([
+      ["", "NAME", "STATE", "PRODUCT", "URL", "ALIASES"],
+      ["", "optimizer", "READY", "ACO", optimizer],
+      ["", "pending", "IN_PROGRESS", "CATALOG_LITE", pending],
+      ["*", tenant.name, "READY", "ACCS", tenant.serviceURLs.rest],
+    ]);
 
     expect(result.stdout).toContain(
       `\u001B]8;;https://experience.adobe.com/#/@org%40AdobeOrg/commerce/cloud-service/admin/tenant-code\u0007${tenant.serviceURLs.rest}\u001B]8;;\u0007`
