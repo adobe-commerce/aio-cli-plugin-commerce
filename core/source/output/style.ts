@@ -52,6 +52,7 @@ const HYPERLINK_PROGRAMS = new Set([
   "WezTerm",
   "vscode",
   "ghostty",
+  "rex",
 ]);
 
 // Terminals that show OSC 8 hyperlinks, by the variables they set. VTE shows them from 0.50,
