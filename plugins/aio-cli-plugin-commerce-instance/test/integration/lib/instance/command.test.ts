@@ -93,7 +93,7 @@ describe("shared command runtime", () => {
   it.each([
     {
       command: "list",
-      args: ["--product", "ACCS", "--state", "Ready"],
+      args: ["--product", "ACCS", "--state", "Ready,IN_PROGRESS"],
       output: { instances: [{ tenantId: tenant.tenantId }] },
     },
     {
@@ -110,7 +110,7 @@ describe("shared command runtime", () => {
         "--cloud-provider",
         "awS",
         "--data-pack",
-        "Adobe-Store",
+        "ADOBE_STORE",
         "--dry-run",
       ],
       output: {
@@ -128,7 +128,7 @@ describe("shared command runtime", () => {
       },
     },
   ])(
-    "takes the words of $command's flags in any case",
+    "takes the words of $command's flags in any case and as the output shows them",
     ({ command, args, output }) => {
       expect(runCli(command, args)).toMatchObject({ code: 0, output });
     }

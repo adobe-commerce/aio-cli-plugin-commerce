@@ -16,7 +16,7 @@ import { Flags } from "@oclif/core";
 import { creationInput } from "#commands/create/input";
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
-import { toInstance } from "#lib/ccm/words";
+import { toInstance, toWord } from "#lib/ccm/words";
 import { InstanceCommand } from "#lib/instance/command";
 import { instanceUrls } from "#lib/instance/context/url";
 import { followTenant } from "#lib/instance/lifecycle/wait";
@@ -73,7 +73,7 @@ export default class Create extends InstanceCommand<typeof Create> {
     region: Flags.string({
       description:
         "The region. Run aio commerce instance create options to list them.",
-      parse: async (input) => input.toLowerCase(),
+      parse: async (input) => toWord(input),
     }),
     "cloud-provider": Flags.custom<"aws" | "azure">({
       description:
@@ -84,7 +84,7 @@ export default class Create extends InstanceCommand<typeof Create> {
     "data-pack": Flags.string({
       description:
         "A data pack to install. Run aio commerce instance create options to list them.",
-      parse: async (input) => input.toLowerCase(),
+      parse: async (input) => toWord(input),
     }),
     description: Flags.string({ description: "The instance's description." }),
   };

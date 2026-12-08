@@ -71,7 +71,7 @@ export default class List extends InstanceCommand<typeof List> {
       description: `Show only instances in these states, separated by commas: ${STATES.join(", ")}.`,
       multiple: true,
       delimiter: ",",
-      parse: async (input) => input.toLowerCase(),
+      parse: async (input) => toWord(input),
     }),
   };
 
