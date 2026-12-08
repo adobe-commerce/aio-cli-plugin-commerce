@@ -16,6 +16,7 @@ import { createHookSession } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
 import { selectorUrl } from "#lib/instance/context/resolve";
 import {
+  getInstance,
   readInstanceEntry,
   readSavedInstance,
 } from "#lib/instance/context/store";
@@ -29,16 +30,23 @@ export interface InstanceResolveOptions {
   root: string;
   /** What the user passed to `-i, --instance`, if anything: a base URL, a tenant id or an alias. */
   selector?: string;
+  /**
+   * Whether a saved instance must belong to the organization aio is logged in to, as the instance
+   * commands require.
+   */
+  checkOrg?: boolean;
 }
 
 /**
  * The `commerce:instance:resolve` hook, which other plugins run to learn the instance a command
  * acts on: the selector, else the instance bound in the `.aio` at `root`, else the global
- * selection. The `AIO_*` variables are never read, and the organization is not checked. A tenant id,
- * or a URL that opens an instance in a browser, is looked up in Commerce Cloud Manager with aio's
- * login, which the hook never starts. With `DEBUG` set, it writes diagnostics on stderr.
+ * selection. The `AIO_*` variables are never read. The organization of a saved instance is checked
+ * only with `checkOrg`. A tenant id, or a URL that opens an instance in a browser, is looked up in
+ * Commerce Cloud Manager with aio's login, which the hook never starts. With `DEBUG` set, it writes
+ * diagnostics on stderr.
  *
- * @param options - The root and the selector, and the oclif config the hook runs with.
+ * @param options - The root, the selector and whether to check the organization, and the oclif
+ * config the hook runs with.
  *
  * @returns The instance as `aio commerce instance use` saves it, with `source` set to `selector`,
  * `local` or `global`, or `null` when no instance is selected. A saved SaaS instance has the region
@@ -55,31 +63,33 @@ export interface InstanceResolveOptions {
  * if Commerce Cloud Manager fails.
  * @throws {CommandError} `alias-org-mismatch` if the selector is an alias of another organization
  * only.
- * @throws {CommandError} `org-required` if a selector is given and aio has no organization selected.
+ * @throws {CommandError} `org-mismatch` with `checkOrg` if the saved instance belongs to another
+ * organization than the one aio is logged in to.
+ * @throws {CommandError} `org-required` if aio has no organization selected when the hook needs
+ * it: for a selector, or to check a saved instance's organization.
  * @throws {CommandError} `invalid-context` if the saved entry or the aliases are invalid.
  */
 export default async function resolve({
   root,
   selector,
+  checkOrg = false,
   config,
 }: InstanceResolveOptions & { config: Interfaces.Config }) {
+  if (selector === undefined) {
+    const saved = checkOrg ? getInstance(root) : readSavedInstance(root);
+
+    return saved === null || saved.source === "global"
+      ? saved
+      : { ...saved, global: readInstanceEntry("global") };
+  }
+
   const { session, diagnostics } = createHookSession(config);
   const ccm = createCommerceCloudManagerClient({ auth: session, diagnostics });
 
-  const instance =
-    selector === undefined
-      ? readSavedInstance(root)
-      : {
-          orgId: readSelectedOrg(),
-          ...parseInstanceUrl(
-            await selectorUrl(selector, { ccm, diagnostics })
-          ),
-          source: "selector" as const,
-        };
-
-  if (instance === null || instance.source === "global") {
-    return instance;
-  }
-
-  return { ...instance, global: readInstanceEntry("global") };
+  return {
+    orgId: readSelectedOrg(),
+    ...parseInstanceUrl(await selectorUrl(selector, { ccm, diagnostics })),
+    source: "selector" as const,
+    global: readInstanceEntry("global"),
+  };
 }

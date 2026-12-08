@@ -152,6 +152,21 @@ describe("commerce:instance:resolve", () => {
     });
   });
 
+  it("fails with org-mismatch on a saved instance of another organization when asked to check it", () => {
+    bindLocally({
+      orgId: "other@AdobeOrg",
+      baseUrl: "https://shop.example.com",
+      type: "paas",
+    });
+
+    expect(
+      runHook("commerce:instance:resolve", { root, checkOrg: true })
+    ).toStrictEqual({
+      results: [],
+      errors: [{ code: "org-mismatch", exit: "failed" }],
+    });
+  });
+
   it("returns the global selection whatever the AIO_* variables say", () => {
     config.set("commerce.instance", globalInstance);
 
