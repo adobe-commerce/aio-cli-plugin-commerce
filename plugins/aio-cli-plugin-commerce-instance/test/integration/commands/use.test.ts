@@ -20,21 +20,6 @@ import type { Scenario } from "#test/utils/cli";
 
 const scenarios: Scenario[] = [
   {
-    name: "selection saves globally inside an app project bound to another instance",
-    local: true,
-    steps: [{ command: "use", args: ["https://shop.example.com/"] }],
-    expected: {
-      code: 0,
-      output: {
-        instance: {
-          orgId: tenant.ownerId,
-          baseUrl: "https://shop.example.com",
-        },
-      },
-      configChanged: true,
-    },
-  },
-  {
     name: "selection reports the instance it replaced",
     prepare: () => {
       config.set("commerce.instance", {
@@ -205,6 +190,23 @@ describe("saved instance", () => {
     config.reload();
 
     expect(config.get("commerce.instance", "global")).toStrictEqual(instance);
+  });
+
+  it("saves globally in a folder whose .aio selects another instance, naming that instance in a warning", () => {
+    const { code, stdout, stderr, configChanged } = runScenario({
+      local: true,
+      steps: [
+        { command: "use", args: ["https://shop.example.com/"], json: false },
+      ],
+    });
+
+    expect({ code, stdout, configChanged }).toStrictEqual({
+      code: 0,
+      stdout: "https://shop.example.com\n",
+      configChanged: true,
+    });
+
+    expect(stderr).toContain("https://local.example.com");
   });
 
   it("selects a pending instance by the base URL of its cell", () => {

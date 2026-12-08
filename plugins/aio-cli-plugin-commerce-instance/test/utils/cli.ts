@@ -70,6 +70,7 @@ export const runScenario = (scenario: Omit<Scenario, "expected" | "name">) => {
             instance: {
               orgId: "local@AdobeOrg",
               baseUrl: "https://local.example.com",
+              type: "paas",
             },
           },
         })

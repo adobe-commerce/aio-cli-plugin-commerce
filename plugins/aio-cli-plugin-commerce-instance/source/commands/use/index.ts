@@ -10,6 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
+import path from "node:path";
+
 import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 
@@ -20,7 +22,7 @@ import {
   findInstance,
   selectorUrl,
 } from "#lib/instance/context/resolve";
-import { setInstance } from "#lib/instance/context/store";
+import { readInstanceEntry, setInstance } from "#lib/instance/context/store";
 import { previewTarget } from "#lib/instance/preview";
 import { linkUrl } from "#lib/instance/rows";
 
@@ -120,6 +122,14 @@ export default class Use extends InstanceCommand<typeof Use> {
         outcome === "unchanged" ? "unchanged" : (previous?.baseUrl ?? "none"),
       ],
     ]);
+
+    const local = readInstanceEntry("local");
+
+    if (local !== null && local.baseUrl !== instance.baseUrl) {
+      output.log.warn(
+        `Commands run in this folder keep using ${local.baseUrl}, which ${path.join(process.cwd(), ".aio")} selects.`
+      );
+    }
 
     output.next({
       label: "To check that it answers, run",
