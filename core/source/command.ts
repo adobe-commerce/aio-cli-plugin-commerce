@@ -116,6 +116,7 @@ export abstract class CommerceCommand<
   readonly #paint: ReturnType<typeof createPaint>;
   #exitAfterResult?: number;
   #afterPrompt = false;
+  #verbose = false;
 
   /** Writes a blank line on stderr when a prompt ended since the last output, and says whether it did. */
   readonly #separate = () => {
@@ -177,9 +178,10 @@ export abstract class CommerceCommand<
    */
   override async init() {
     // oclif parses `--verbose` later; read it from argv now, as `jsonEnabled` does.
+    this.#verbose =
+      this.argv.includes("--verbose") || (process.env.DEBUG ?? "") !== "";
     this.diagnostics = createDiagnostics({
-      enabled:
-        this.argv.includes("--verbose") || (process.env.DEBUG ?? "") !== "",
+      enabled: this.#verbose,
       stream: this.#streams.stderr,
       secretKeys: this.secretKeys,
     });
@@ -385,7 +387,11 @@ export abstract class CommerceCommand<
       stderr,
       paint: this.#paint,
       json: this.jsonEnabled(),
-      live: stderr.isTTY === true && (process.env.CI ?? "") === "",
+      // A redraw would move the cursor over the diagnostics lines written between two polls.
+      live:
+        stderr.isTTY === true &&
+        (process.env.CI ?? "") === "" &&
+        !this.#verbose,
       timeoutMs: declared ? (timeout ?? DEFAULT_FOLLOW_TIMEOUT_MS) : undefined,
       mapError: this.mapError,
       diagnostics: this.diagnostics,

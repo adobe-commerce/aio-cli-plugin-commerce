@@ -108,7 +108,7 @@ interface FollowContext {
   stderr: OutputStream;
   paint: Paint;
   json: boolean;
-  /** Whether someone watches stderr: a terminal, outside CI. */
+  /** Whether to redraw progress in place: stderr is a terminal, outside CI, without diagnostics. */
   live: boolean;
   timeoutMs: number | undefined;
   /** The command's mapper of service errors, which names the failure a retry follows. */
@@ -162,8 +162,8 @@ const describeRetry = ({ reason, attempt, limit }: Retry) =>
   `${reason}. Retrying automatically (${attempt} of ${limit}).`;
 
 /**
- * Creates the progress of a follow: redrawn in place when someone watches stderr, else one line
- * per change with a heartbeat.
+ * Creates the progress of a follow: redrawn in place when it is live, else one line per change
+ * with a heartbeat.
  */
 const createProgress = (context: FollowContext, activity: string) => {
   const { stderr, paint } = context;
