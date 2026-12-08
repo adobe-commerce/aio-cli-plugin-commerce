@@ -59,6 +59,7 @@
   "dependencies": {
     "@adobe/aio-commerce-lib-core": "^1.5.0-alpha-20261204160819",
     "@adobe/aio-lib-core-config": "catalog:",
+    "@adobe/aio-lib-env": "catalog:",
     "@adobe/aio-lib-ims": "catalog:",
     "@clack/prompts": "catalog:",
     "@dotenvx/primitives": "^4.4.0",

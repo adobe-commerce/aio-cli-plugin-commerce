@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { createRequestHooks, readCliEnv } from "@adobe/aio-cli-lib-commerce";
+import { createRequestHooks, getCliEnv } from "@adobe/aio-cli-lib-commerce";
 import ky from "ky";
 
 import * as endpoints from "#lib/ccm/endpoints";
@@ -57,7 +57,7 @@ export const createCommerceCloudManagerClient = ({
 
   const http = ky.create({
     prefix:
-      readCliEnv() === "stage"
+      getCliEnv() === "stage"
         ? "https://ccm-stage.api.commerce.adobe.com/api/v1"
         : "https://ccm.api.commerce.adobe.com/api/v1",
     hooks: {

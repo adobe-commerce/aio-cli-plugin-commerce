@@ -72,3 +72,8 @@ declare module "@dotenvx/primitives" {
 
   export default primitives;
 }
+
+declare module "@adobe/aio-lib-env" {
+  /** aio's CLI environment: `AIO_CLI_ENV`, else `cli.env`, else `prod`. */
+  export function getCliEnv(): "prod" | "stage";
+}

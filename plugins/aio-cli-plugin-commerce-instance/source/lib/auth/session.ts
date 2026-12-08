@@ -12,7 +12,7 @@
 
 import {
   createDiagnostics,
-  readCliEnv,
+  getCliEnv,
   readToken as readLoginToken,
 } from "@adobe/aio-cli-lib-commerce";
 
@@ -29,7 +29,7 @@ export const createSession = (readToken: () => Promise<string>) => ({
   getHeaders: async () => ({
     Authorization: `Bearer ${await readToken()}`,
     "x-api-key":
-      readCliEnv() === "prod"
+      getCliEnv() === "prod"
         ? "aio-cli-console-auth"
         : "aio-cli-console-auth-stage",
   }),

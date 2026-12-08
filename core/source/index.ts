@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-export { findSelectedOrg, readCliEnv, readSelectedOrg, readToken } from "#auth";
+export { findSelectedOrg, getCliEnv, readSelectedOrg, readToken } from "#auth";
 
 export { CommerceCommand } from "#command";
 

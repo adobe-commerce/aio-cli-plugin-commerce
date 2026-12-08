@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommandError, readCliEnv } from "@adobe/aio-cli-lib-commerce";
+import { CommandError, getCliEnv } from "@adobe/aio-cli-lib-commerce";
 
 import type { Tenant } from "#lib/ccm/types";
 
@@ -142,7 +142,7 @@ export const parseInstanceUrl = (value: string) => {
 
 /** The Experience Cloud host of the aio CLI's environment. */
 const getExperienceHost = () =>
-  readCliEnv() === "stage"
+  getCliEnv() === "stage"
     ? "experience-stage.adobe.com"
     : "experience.adobe.com";
 

@@ -107,6 +107,9 @@ importers:
       '@adobe/aio-lib-core-config':
         specifier: 'catalog:'
         version: 5.0.1
+      '@adobe/aio-lib-env':
+        specifier: 'catalog:'
+        version: 3.0.1
       '@adobe/aio-lib-ims':
         specifier: 'catalog:'
         version: 8.1.2
@@ -208,9 +211,6 @@ importers:
       '@adobe/aio-lib-core-config':
         specifier: 'catalog:'
         version: 5.0.1
-      '@adobe/aio-lib-env':
-        specifier: 'catalog:'
-        version: 3.0.1
       '@clack/prompts':
         specifier: 'catalog:'
         version: 1.9.0

@@ -15,6 +15,7 @@ import { format } from "node:util";
 
 import { stringifyError } from "@adobe/aio-commerce-lib-core/error";
 import config from "@adobe/aio-lib-core-config";
+import { getCliEnv as readCliEnv } from "@adobe/aio-lib-env";
 import ims from "@adobe/aio-lib-ims";
 import * as v from "valibot";
 
@@ -32,13 +33,13 @@ const CI_LOGIN_ERROR = "IMSOAUTHCLI_LOGIN_CI_ERROR";
 // aio-lib-ims uses a token only while it has more than 10 minutes left.
 const MIN_TOKEN_LIFE_MS = 600_000;
 
-const orgSchema = v.pipe(v.string(), v.trim(), v.nonEmpty());
+/**
+ * aio's CLI environment, as `@adobe/aio-lib-env` reads it: `AIO_CLI_ENV`, else `cli.env`, else
+ * `prod`.
+ */
+export const getCliEnv: () => "prod" | "stage" = readCliEnv;
 
-const cliEnvSchema = v.pipe(
-  v.string(),
-  v.toLowerCase(),
-  v.picklist(["prod", "stage"])
-);
+const orgSchema = v.pipe(v.string(), v.trim(), v.nonEmpty());
 
 const tokenSchema = v.object({
   token: v.string(),
@@ -124,21 +125,6 @@ const notLoggedIn = (message: string, cause?: unknown) => {
 };
 
 /**
- * Reads aio's CLI environment as `@adobe/aio-lib-env` does: `AIO_CLI_ENV`, else `cli.env`, in any
- * case, and `prod` when neither names `prod` or `stage`.
- */
-export const readCliEnv = () => {
-  const variable = process.env.AIO_CLI_ENV ?? "";
-
-  const parsed = v.safeParse(
-    cliEnvSchema,
-    variable === "" ? config.get("cli.env") : variable
-  );
-
-  return parsed.success ? parsed.output : "prod";
-};
-
-/**
  * Reads the IMS organization selected in aio's global config, which `aio console org select` sets.
  * It is the organization's IMS id, never its numeric Console id.
  *
@@ -201,7 +187,7 @@ interface TokenRead {
  * @param read - Where the login prints, whether a prompt can run, and the caller's options.
  *
  * @throws {CommandError} `login-env-mismatch` when the IMS context was logged in to another CLI
- * environment than the one {@link readCliEnv} reads.
+ * environment than aio's CLI environment.
  * @throws {CommandError} `not-logged-in` when no token can be read without a login that can't run.
  */
 export const readToken = async ({
@@ -222,7 +208,7 @@ export const readToken = async ({
   );
 
   const data = context.success ? context.output.data : undefined;
-  const env = readCliEnv();
+  const env = getCliEnv();
 
   diagnostics?.debug("Reading the token", { imsContext: contextName, env });
 
