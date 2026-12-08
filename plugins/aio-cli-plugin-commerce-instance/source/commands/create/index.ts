@@ -151,7 +151,7 @@ export default class Create extends InstanceCommand<typeof Create> {
     };
 
     if (!flags.follow) {
-      output.receipt(submitted.tenantId, instanceRows(submitted));
+      output.receipt(submitted.code, instanceRows(submitted));
 
       if (prompted) {
         output.next(again);
@@ -166,7 +166,7 @@ export default class Create extends InstanceCommand<typeof Create> {
       followTenant(this.ccm, submitted, { operation: "create" })
     );
 
-    output.receipt(followed.state.tenantId, instanceRows(followed.state));
+    output.receipt(followed.state.code, instanceRows(followed.state));
 
     if (prompted) {
       output.next(again);

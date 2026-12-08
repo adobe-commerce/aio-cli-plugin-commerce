@@ -15,6 +15,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { tenant } from "#test/fixtures/ccm.fixture";
 import { runCli, runScenario } from "#test/utils/cli";
 
+import type { FixtureRoute } from "#test/fixtures/http.fixture";
 import type { Scenario } from "#test/utils/cli";
 
 const listing = "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org";
@@ -207,33 +208,33 @@ describe("create command", () => {
     });
   });
 
-  it("returns the instance by the tenant id other commands take, without Commerce Cloud Manager's people and contract fields", () => {
-    const created = runCli("create", create, {
-      routes: [
-        {
-          method: "post",
-          url: listing,
-          responses: [
-            {
-              status: 200,
-              text: JSON.stringify({
-                ...tenant,
-                ownerName: "Example organization",
-                contractId: "contract-1",
-                aqoId: "aqo-1",
-                cellId: "cell-1",
-                createdBy: {
-                  firstName: "Ada",
-                  lastName: "Example",
-                  email: "ada@example.com",
-                  username: "ada",
-                },
-              }),
-            },
-          ],
-        },
-      ],
-    });
+  it("returns and prints the instance by the tenant id other commands take, without Commerce Cloud Manager's people and contract fields", () => {
+    const routes: FixtureRoute[] = [
+      {
+        method: "post",
+        url: listing,
+        responses: [
+          {
+            status: 200,
+            text: JSON.stringify({
+              ...tenant,
+              ownerName: "Example organization",
+              contractId: "contract-1",
+              aqoId: "aqo-1",
+              cellId: "cell-1",
+              createdBy: {
+                firstName: "Ada",
+                lastName: "Example",
+                email: "ada@example.com",
+                username: "ada",
+              },
+            }),
+          },
+        ],
+      },
+    ];
+
+    const created = runCli("create", create, { routes });
 
     expect(created).toMatchObject({
       code: 0,
@@ -257,6 +258,11 @@ describe("create command", () => {
     expect(runCli("info", ["tenant-code"])).toMatchObject({
       code: 0,
       output: { instance: { id: tenant.tenantId, tenantId: "tenant-code" } },
+    });
+
+    expect(runCli("create", create, { routes, json: false })).toMatchObject({
+      code: 0,
+      stdout: "tenant-code\n",
     });
   });
 

@@ -150,7 +150,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
       const state = await readDeletedTenant(this.ccm, instance);
       const deleted = state.state === "DEPROVISIONED";
 
-      output.receipt(state.tenantId, instanceRows(state));
+      output.receipt(state.code, instanceRows(state));
 
       if (!deleted) {
         output.next(followStep(state, "gone", "option"));
@@ -166,7 +166,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
       followTenant(this.ccm, instance, { operation: "delete" })
     );
 
-    output.receipt(followed.state.tenantId, instanceRows(followed.state));
+    output.receipt(followed.state.code, instanceRows(followed.state));
 
     return {
       outcome: followed.timedOut ? "accepted" : "deleted",
