@@ -208,7 +208,10 @@ export const instanceUrls = (tenant: Tenant) => {
   if (tenant.product === "COMMERCE_AS_A_CLOUD_SERVICE") {
     return {
       baseUrl,
-      adminUrl: sent.admin ?? cellUrl("admin.commerce.adobe.com"),
+      adminUrl:
+        tenant.state === "READY"
+          ? (sent.admin ?? cellUrl("admin.commerce.adobe.com"))
+          : null,
       experienceUrl:
         tenant.state === "READY"
           ? `https://${getExperienceHost()}/#/@${encodeURIComponent(tenant.ownerId)}/in:${encodeURIComponent(code)}/commerce/cloud-service/admin/admin/dashboard/`

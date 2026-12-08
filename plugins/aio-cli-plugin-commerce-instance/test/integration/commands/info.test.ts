@@ -74,6 +74,24 @@ describe("info command", () => {
       },
     },
     {
+      name: "the API URLs of a pending instance, built from its cell code, and no Admin or Experience URL",
+      selector: "https://na1-sandbox.api.commerce.adobe.com/tenant-code",
+      record: {
+        ...tenant,
+        cellCode: "na1-sandbox",
+        state: "IN_PROGRESS",
+        serviceURLs: {},
+      },
+      urls: {
+        baseUrl: "https://na1-sandbox.api.commerce.adobe.com/tenant-code",
+        adminUrl: null,
+        experienceUrl: null,
+        graphqlUrl:
+          "https://na1-sandbox.api.commerce.adobe.com/tenant-code/graphql",
+        apiUrl: "https://na1-sandbox.api.commerce.adobe.com/tenant-code",
+      },
+    },
+    {
       name: "the catalog URL of a pending optimizer instance, built from its cell code, and no Optimizer Studio",
       selector: "https://na1-sandbox.api.commerce.adobe.com/optimizer-code",
       record: {
