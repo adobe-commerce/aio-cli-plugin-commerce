@@ -77,6 +77,8 @@ export class Report extends CommerceCommand<typeof Report> {
           ["Notes", "first\nsecond"],
         ]);
 
+        output.print("Docs", "https://docs.example.com");
+
         break;
       }
 

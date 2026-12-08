@@ -25,13 +25,12 @@ const targetArgs = [tenant.serviceURLs.rest];
 
 const scenarios: Scenario[] = [
   {
-    name: "open JSON returns the Admin destination without a browser",
-    steps: [{ command: "open", args: targetArgs }],
+    name: "open prints the Admin destination without a browser off a terminal",
+    steps: [{ command: "open", args: targetArgs, json: false }],
     expected: {
       code: 0,
-      output: {
-        url: "https://experience.adobe.com/#/@org%40AdobeOrg/commerce/cloud-service/admin/tenant-code",
-      },
+      stdout:
+        "https://experience.adobe.com/#/@org%40AdobeOrg/commerce/cloud-service/admin/tenant-code\n",
     },
   },
 ];
@@ -43,6 +42,7 @@ describe("open command", () => {
 
     expect(
       runCli("open", target, {
+        json: false,
         routes: [
           {
             method: "get",
@@ -68,7 +68,7 @@ describe("open command", () => {
           },
         ],
       })
-    ).toMatchObject({ code: 0, output: { url: studio } });
+    ).toMatchObject({ code: 0, stdout: `${studio}\n` });
   });
 });
 

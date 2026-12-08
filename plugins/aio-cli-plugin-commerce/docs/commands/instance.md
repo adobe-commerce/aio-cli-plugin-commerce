@@ -49,7 +49,7 @@ An alias names an instance on this computer. `alias <instance> <name>` saves one
 
 ## Commands
 
-Every instance command documented here accepts `--json`. Existing-instance commands take the instance as the `<instance>` argument, except `where`. `list` can filter by URL but does not resolve a default or prompt. `create` and `create options` do not select an existing instance.
+Every instance command documented here except `open` accepts `--json`. Existing-instance commands take the instance as the `<instance>` argument, except `where`. `list` can filter by URL but does not resolve a default or prompt. `create` and `create options` do not select an existing instance.
 
 | Command | Purpose and additional flags |
 | --- | --- |
@@ -59,7 +59,7 @@ Every instance command documented here accepts `--json`. Existing-instance comma
 | `instance use` | Save an explicit instance or interactively select an accessible CCM instance; `--alias`, `--dry-run`. |
 | `instance alias` | Name an instance with an alias on this computer, or remove one with `--remove`; `--dry-run`. |
 | `instance where` | Inspect the stored selection and its organization relationship without connecting. |
-| `instance open` | Open the Commerce Admin, or the Optimizer Studio of Adobe Commerce Optimizer, in Experience Cloud; `--json` returns its destination without opening a browser. |
+| `instance open` | Open the Commerce Admin, or the Optimizer Studio of Adobe Commerce Optimizer, in Experience Cloud, on a terminal, and print its URL. Scripts get the URL from `instance info --json`. |
 | `instance create` | Create one standalone SaaS instance; options below. |
 | `instance delete` | Delete one authorized standalone CCM instance; `--yes` / `-y`, `--follow`, `--timeout`, `--dry-run`. |
 | `instance doctor` | Read-only diagnostics; `--checks graphql,api,admin`. |

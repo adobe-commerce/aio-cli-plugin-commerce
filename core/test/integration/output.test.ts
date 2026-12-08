@@ -54,7 +54,7 @@ describe("the output", () => {
     );
   });
 
-  it("links a table cell and a row value to their URLs on a terminal that shows hyperlinks, and prints them plain elsewhere", async () => {
+  it("links a table cell, a row value and printed text to their URLs on a terminal that shows hyperlinks, and prints them plain elsewhere", async () => {
     vi.stubEnv("TERM_PROGRAM", "WezTerm");
 
     vi.stubEnv("CI", undefined);
@@ -75,6 +75,10 @@ describe("the output", () => {
 
     expect(rows.rawStdout).toContain(
       "\u001B]8;;https://a.example.com\u0007https://a.example.com\u001B]8;;\u0007"
+    );
+
+    expect(rows.rawStdout).toContain(
+      "\u001B]8;;https://docs.example.com\u0007Docs\u001B]8;;\u0007\n"
     );
 
     expect(piped.rawStdout).toContain("帝国ホテル\tREADY");

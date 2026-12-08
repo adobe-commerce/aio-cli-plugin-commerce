@@ -102,10 +102,12 @@ export const createOutput = ({
     );
   };
 
-  const print = (text: string) => {
+  const print = (text: string, href?: string) => {
     if (!json) {
       separate();
-      stdout.write(`${text}\n`);
+      stdout.write(
+        `${href === undefined ? text : paint.stdout.link(text, cleanText(href))}\n`
+      );
     }
   };
 
@@ -142,6 +144,7 @@ export const createOutput = ({
      * Prints text as the command's result on stdout, as it is.
      *
      * @param text - The text. A trailing newline is added.
+     * @param href - The URL the text links to where stdout shows hyperlinks, such as the text itself.
      */
     print,
     /**

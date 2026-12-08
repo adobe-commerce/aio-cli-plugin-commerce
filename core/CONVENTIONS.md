@@ -8,7 +8,7 @@ When a rule changes, change it here, not in a copy. This package implements the 
 
 ## 1. `--json`
 
-- Every command that reads or changes something has `--json`. Each command opts in with oclif's `static enableJsonFlag = true`; `run()` returns the result that is printed.
+- A command has `--json` only when a script uses its result. Each such command opts in with oclif's `static enableJsonFlag = true`; `run()` returns the result that is printed.
 - A mutation result has one `outcome` field: a past-tense verb (`created`, `deleted`), `unchanged`, `accepted`, `started` or `planned`. The state of a run goes in `run.status`. A result also carries `timedOut` when it followed an operation, and `target` and `next` where they apply.
 - A check command returns `{ "checks": [...] }`, each check as core's `Check` type defines it: a `name` that is its id, a `status` (`passed`, `failed`, `skipped` or `warning`), and what it found, how to fix it and whether a command fixes it. Its exit code stays the result: 1 when a check failed.
 - Without `--json`, a command never prints JSON. It prints the human view of its result (section 7).
