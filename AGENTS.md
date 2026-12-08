@@ -37,7 +37,7 @@ A pull request that affects users needs a changeset that names each public packa
 ## Rules the linter won't catch
 
 - Read `CONVENTIONS.md` before you add or change a command, and follow it for flags, exit codes, errors, `--json`, prompts and output. If it doesn't cover a case, raise the gap instead of inventing a rule. A change to it changes what every `aio commerce` plugin must do.
-- Packages may import from each other when they need to.
+- A plugin imports only from core, never from another plugin. Plugins talk to each other only through oclif hooks.
 - Every import inside a package, in source and tests, goes through a subpath import from its `package.json` `imports` (such as `#lib/*` or `#test/*`), never a relative path.
 - Exported symbols get JSDoc. Line comments are only for quirks of external systems (aio, oclif, IMS, CCM) and invariants the code can't show.
 
