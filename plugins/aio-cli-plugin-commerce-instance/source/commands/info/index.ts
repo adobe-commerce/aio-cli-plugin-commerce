@@ -14,7 +14,6 @@ import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
-import { productWord, toWord } from "#lib/commerce-cloud-manager/words";
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import { readAliases } from "#lib/instance/context/aliases";
 import { resolveTenant, SOURCES } from "#lib/instance/context/resolve";
@@ -109,10 +108,10 @@ export default class Info extends InstanceCommand<typeof Info> {
     output.rows([
       ["Name", instance.name],
       ["ID", instance.id],
-      ["State", toWord(instance.state)],
-      ["Product", productWord(instance.product)],
-      ["Environment", instance.environment.toLowerCase()],
-      ["Region", instance.region.toLowerCase()],
+      ["State", instance.state],
+      ["Product", instance.product],
+      ["Environment", instance.environment],
+      ["Region", instance.region],
       ["Base URL", instance.baseUrl ?? "none"],
       ["Admin URL", instance.adminUrl ?? "none"],
       ["GraphQL URL", instance.graphqlUrl ?? "none"],

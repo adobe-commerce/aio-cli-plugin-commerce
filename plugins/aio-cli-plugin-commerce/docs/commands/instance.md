@@ -22,8 +22,8 @@ aio commerce instance info --json
       "baseUrl": "https://na1.api.commerce.adobe.com/NF6nRGbRhapozwbctLKHVm",
       "type": "saas",
       "tenantId": "NF6nRGbRhapozwbctLKHVm",
-      "region": "na",
-      "environment": "production"
+      "region": "NA",
+      "environment": "PRODUCTION"
     }
   }
 }

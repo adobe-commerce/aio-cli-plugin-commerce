@@ -30,8 +30,8 @@ const instance = {
   baseUrl: "https://na1.api.commerce.adobe.com/tenant-code",
   type: "saas",
   tenantId: "tenant-code",
-  region: "na",
-  environment: "production",
+  region: "NA",
+  environment: "PRODUCTION",
 };
 
 describe("commerce:instance:bind", () => {

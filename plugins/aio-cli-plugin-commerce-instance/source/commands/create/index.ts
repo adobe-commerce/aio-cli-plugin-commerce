@@ -16,7 +16,7 @@ import { Flags } from "@oclif/core";
 import { creationInput } from "#commands/create/input";
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
-import { productWord } from "#lib/commerce-cloud-manager/words";
+import { toInstance } from "#lib/commerce-cloud-manager/words";
 import { InstanceCommand } from "#lib/instance/command";
 import { instanceUrls } from "#lib/instance/context/url";
 import { followTenant } from "#lib/instance/lifecycle/wait";
@@ -90,10 +90,10 @@ export default class Create extends InstanceCommand<typeof Create> {
 
     const rows: Row[] = [
       ["Name", request.name],
-      ["Product", productWord(request.product)],
-      ["Environment", request.type.toLowerCase()],
+      ["Product", request.product],
+      ["Environment", request.type],
       ["Region", request.region],
-      ["Cloud provider", request.cloudProvider.toLowerCase()],
+      ["Cloud provider", request.cloudProvider],
       ["Data pack", request.dataPack?.code ?? "none"],
     ];
 
@@ -153,7 +153,7 @@ export default class Create extends InstanceCommand<typeof Create> {
 
       output.log.info(nextStep(`${label}.`, command));
 
-      return { outcome: "accepted", instance: submitted };
+      return { outcome: "accepted", instance: toInstance(submitted) };
     }
 
     const followed = await this.follow(
@@ -181,7 +181,7 @@ export default class Create extends InstanceCommand<typeof Create> {
 
     return {
       outcome: followed.timedOut ? "accepted" : "created",
-      instance: followed.state,
+      instance: toInstance(followed.state),
       timedOut: followed.timedOut,
     };
   }

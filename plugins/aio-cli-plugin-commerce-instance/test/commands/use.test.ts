@@ -87,7 +87,7 @@ const scenarios: Scenario[] = [
       code: 0,
       output: {
         outcome: "selected",
-        instance: { region: "na", environment: "production" },
+        instance: { region: "NA", environment: "PRODUCTION" },
       },
       configChanged: true,
     },
@@ -177,8 +177,8 @@ describe("saved instance", () => {
     baseUrl: "https://na1.api.commerce.adobe.com/tenant-code",
     type: "saas",
     tenantId: "tenant-code",
-    region: "na",
-    environment: "production",
+    region: "NA",
+    environment: "PRODUCTION",
   };
 
   it.each([

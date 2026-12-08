@@ -19,6 +19,7 @@ import {
   PRODUCT_WORDS,
   productWord,
   STATES,
+  toInstance,
   toWord,
 } from "#lib/commerce-cloud-manager/words";
 import { InstanceCommand } from "#lib/instance/command";
@@ -31,19 +32,17 @@ import type { Cell } from "@adobe/aio-cli-lib-commerce/output";
 
 // A state in the color of what it means: ready, failed, gone, or on its way.
 const stateCell = (state: string) => {
-  const word = toWord(state);
-
-  if (word === "ready") {
-    return { text: word, token: "success" } satisfies Cell;
+  if (state === "READY") {
+    return { text: state, token: "success" } satisfies Cell;
   }
 
-  if (word === "error") {
-    return { text: word, token: "error" } satisfies Cell;
+  if (state === "ERROR") {
+    return { text: state, token: "error" } satisfies Cell;
   }
 
   return {
-    text: word,
-    token: word.startsWith("deprovision") ? "muted" : "warning",
+    text: state,
+    token: state.startsWith("DEPROVISION") ? "muted" : "warning",
   } satisfies Cell;
 };
 
@@ -106,7 +105,7 @@ export default class List extends InstanceCommand<typeof List> {
         const { baseUrl } = instanceUrls(tenant);
 
         return {
-          ...tenant,
+          ...toInstance(tenant),
           baseUrl,
           aliases: aliases.flatMap(([name, aliased]) =>
             aliased === baseUrl ? [name] : []
@@ -121,7 +120,7 @@ export default class List extends InstanceCommand<typeof List> {
       instances.map((instance) => [
         instance.name,
         stateCell(instance.state),
-        productWord(instance.product),
+        instance.product,
         instance.baseUrl ?? "none",
         instance.aliases.join(","),
         instance.selected ? { text: "yes", token: "success" } : "no",

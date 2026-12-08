@@ -15,7 +15,6 @@ import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { getOrgId } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/commerce-cloud-manager/api-client";
 import { offers } from "#lib/commerce-cloud-manager/metadata";
-import { productWord } from "#lib/commerce-cloud-manager/words";
 import { InstanceCommand } from "#lib/instance/command";
 import { nextStep } from "#lib/instance/next";
 
@@ -57,11 +56,11 @@ export default class CreateOptions extends InstanceCommand<
 
           return {
             region: region.code,
-            product: productWord(product),
-            environment: environment.toLowerCase(),
+            product,
+            environment,
             cloudProviders: region.cloudProviders
               .filter(offered)
-              .map(({ code }) => code.toLowerCase()),
+              .map(({ code }) => code),
             dataPacks: metadata.availableDataPacks
               .filter(offered)
               .map(({ code }) => code),

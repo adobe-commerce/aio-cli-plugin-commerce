@@ -29,6 +29,7 @@ const scenarios: Scenario[] = [
         instances: [
           {
             tenantId: tenant.tenantId,
+            environment: "PRODUCTION",
             baseUrl: tenant.serviceURLs.rest,
             selected: false,
           },
