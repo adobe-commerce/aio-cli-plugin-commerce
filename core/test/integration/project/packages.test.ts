@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { readFile } from "node:fs/promises";
+import { readFile, realpath, symlink } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -278,9 +278,11 @@ describe("a package manager run under a spinner", () => {
 });
 
 describe(findInstalledPackage, () => {
-  it("resolves a package from the folder and the folders above it, whatever its exports list", async () => {
+  it("resolves a package from the folder and the folders above it, whatever its exports list, at its real path", async () => {
     const root = await makeProject({
       "node_modules/zod/package.json": installed("zod", "3.2.1"),
+      "node_modules/.pnpm/linked@2.0.0/node_modules/linked/package.json":
+        installed("linked", "2.0.0"),
       "node_modules/@scope/bases/package.json": JSON.stringify({
         name: "@scope/bases",
         version: "1.0.0",
@@ -289,9 +291,25 @@ describe(findInstalledPackage, () => {
       "src/index.ts": "",
     });
 
+    // pnpm's layout: node_modules/linked links to the store folder that holds its dependencies.
+    await symlink(
+      path.join(root, "node_modules/.pnpm/linked@2.0.0/node_modules/linked"),
+      path.join(root, "node_modules/linked")
+    );
+
+    const realRoot = await realpath(root);
+
     expect(findInstalledPackage(path.join(root, "src"), "zod")).toStrictEqual({
       version: "3.2.1",
-      packageJsonPath: path.join(root, "node_modules/zod/package.json"),
+      packageJsonPath: path.join(realRoot, "node_modules/zod/package.json"),
+    });
+
+    expect(findInstalledPackage(root, "linked")).toStrictEqual({
+      version: "2.0.0",
+      packageJsonPath: path.join(
+        realRoot,
+        "node_modules/.pnpm/linked@2.0.0/node_modules/linked/package.json"
+      ),
     });
 
     expect(findInstalledPackage(root, "@scope/bases")).toMatchObject({

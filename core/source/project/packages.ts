@@ -12,7 +12,7 @@
 
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { findPackageJSON } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -273,18 +273,22 @@ export type PackageManager = Awaited<ReturnType<typeof getPackageManager>>;
  * @param from - The folder to resolve from.
  * @param name - The package's name.
  *
- * @returns Its version and the path of its package.json, or `undefined` when it isn't installed
- * or has no version.
+ * @returns Its version and the real path of its package.json, links resolved, or `undefined` when
+ * it isn't installed or has no version.
  */
 export const findInstalledPackage = (from: string, name: string) => {
   let packageJsonPath: string | undefined;
 
   try {
     // Node finds the package's root without its `exports`, which may leave out package.json.
-    packageJsonPath = findPackageJSON(
+    const found = findPackageJSON(
       name,
       pathToFileURL(`${path.resolve(from)}${path.sep}`)
     );
+
+    // pnpm links packages into node_modules; a require from the package's folder must start from
+    // where its own dependencies sit, as Node's resolver does.
+    packageJsonPath = found === undefined ? undefined : realpathSync(found);
   } catch (error) {
     if (
       !(
