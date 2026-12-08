@@ -64,7 +64,10 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
       instanceContext({
         name: target.tenant?.name,
         baseUrl: target.baseUrl,
-        source: SOURCES[target.source],
+        source:
+          target.source === "local" || target.source === "global"
+            ? SOURCES[target.source]
+            : undefined,
       })
     );
 

@@ -100,7 +100,10 @@ export default class Delete extends InstanceCommand<typeof Delete> {
       ...instanceContext({
         name: instance.name,
         baseUrl,
-        source: SOURCES[source],
+        source:
+          source === "local" || source === "global"
+            ? SOURCES[source]
+            : undefined,
       }),
       ["Environment", instance.type],
       ["Instance ID", instance.tenantId],

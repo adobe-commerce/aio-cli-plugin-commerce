@@ -25,9 +25,9 @@ export interface Instance {
 
 /**
  * The rows that name the instance a command acts on, for the command's context: its name when it
- * has one, its base URL as a link, and how the command came to act on it.
+ * has one, its base URL as a link, and where it came from when the user didn't give it.
  *
- * @param instance - The instance's name, its base URL, and the source as people read it, such as
+ * @param instance - The instance's name, its base URL, and its source as people read it, such as
  * "saved default".
  *
  * @example
@@ -40,12 +40,12 @@ export const instanceContext = ({
 }: {
   name?: string;
   baseUrl: string;
-  source: string;
+  source?: string;
 }) => {
   const rows: Row[] = [
     ...(name === undefined ? [] : [["Instance", name] as const]),
     ["Base URL", { text: baseUrl, href: baseUrl }],
-    ["Source", source],
+    ...(source === undefined ? [] : [["Source", source] as const]),
   ];
 
   return rows;
