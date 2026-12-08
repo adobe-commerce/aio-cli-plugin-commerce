@@ -100,7 +100,7 @@ describe("list command", () => {
     expect(result.requests).not.toContain("?");
   });
 
-  it("shows the UI open opens as each ready instance's URL, as a link on a terminal that shows hyperlinks", () => {
+  it("shows base URLs and links each ready instance's name to the UI open opens on a terminal that shows hyperlinks", () => {
     const optimizer = "https://na1.api.commerce.adobe.com/optimizer-code";
     const pending = "https://eu1-sandbox.api.commerce.adobe.com/pending-code";
 
@@ -169,19 +169,21 @@ describe("list command", () => {
       .map((line) => line.trimEnd().split(/ {2,}/u));
 
     expect(table).toStrictEqual([
-      ["NAME", "STATE", "PRODUCT", "URL", "ALIASES"],
-      ["optimizer", "READY", "ACO", studio, "none"],
+      ["NAME", "STATE", "PRODUCT", "BASE URL", "ALIASES"],
+      ["optimizer", "READY", "ACO", optimizer, "none"],
       ["pending", "IN_PROGRESS", "CATALOG_LITE", pending, "none"],
-      [tenant.name, "READY", "ACCS", experience, "none"],
+      [tenant.name, "READY", "ACCS", tenant.serviceURLs.rest, "none"],
     ]);
 
     expect(result.stdout).toContain(
-      `\u001B]8;;${experience}\u0007${experience}\u001B]8;;\u0007`
+      `\u001B]8;;${experience}\u0007${tenant.name}\u001B]8;;\u0007`
     );
 
     expect(result.stdout).toContain(
-      `\u001B]8;;${pending}\u0007${pending}\u001B]8;;\u0007`
+      `\u001B]8;;${studio}\u0007optimizer\u001B]8;;\u0007`
     );
+
+    expect(result.stdout).not.toContain(`\u0007pending\u001B]8;;`);
   });
 
   it("refuses a state it doesn't know before any request", () => {

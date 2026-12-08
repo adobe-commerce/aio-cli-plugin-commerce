@@ -23,13 +23,9 @@ describe("shared command runtime", () => {
 
     expect(result.stdout).toBe(
       [
-        [
-          tenant.name,
-          "READY",
-          "ACCS",
-          "https://experience.adobe.com/#/@org%40AdobeOrg/commerce/cloud-service/admin/tenant-code",
-          "none",
-        ].join("\t"),
+        [tenant.name, "READY", "ACCS", tenant.serviceURLs.rest, "none"].join(
+          "\t"
+        ),
         "",
       ].join("\n")
     );
