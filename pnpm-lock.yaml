@@ -56,6 +56,9 @@ importers:
       '@aio-cli-plugin-commerce/config-typescript':
         specifier: workspace:*
         version: link:configs/typescript
+      '@aio-cli-plugin-commerce/scripts':
+        specifier: workspace:*
+        version: link:scripts
       '@aio-cli-plugin-commerce/tooling':
         specifier: workspace:*
         version: link:tooling

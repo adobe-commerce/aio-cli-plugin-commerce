@@ -15,6 +15,8 @@ import path from "node:path";
 
 import { Plugin, settings } from "@oclif/core";
 
+import type { Command } from "@oclif/core";
+
 const manifestFile = "oclif.manifest.json";
 
 /** Builds the manifest of the plugin in `root` from its commands, as `oclif manifest` does, and writes it into its folder. */
@@ -41,4 +43,41 @@ export const writeManifest = async (root: string) => {
 /** Removes the manifest that {@link writeManifest} wrote. */
 export const removeManifest = (root: string) => {
   rmSync(path.join(root, manifestFile), { force: true });
+};
+
+/** The fields of an oclif manifest that {@link findManifestProblems} reads. */
+export interface Manifest {
+  commands?: Record<string, Partial<Command.Cached>>;
+  version?: string;
+}
+
+/** The fields of a package's `package.json` that tell a plugin with commands. */
+export interface PackageJson {
+  oclif?: { commands?: string };
+  version: string;
+}
+
+/**
+ * Finds what is wrong with the manifest a plugin's tarball holds: none at all, no commands, or a
+ * version other than the `version` of the tarball's `package.json`. Returns no problem for a good one.
+ */
+export const findManifestProblems = (
+  manifest: Manifest | undefined,
+  version: string
+) => {
+  if (manifest === undefined) {
+    return ["missing"] as const;
+  }
+
+  const problems: ("no-commands" | "version-mismatch")[] = [];
+
+  if (Object.keys(manifest.commands ?? {}).length === 0) {
+    problems.push("no-commands");
+  }
+
+  if (manifest.version !== version) {
+    problems.push("version-mismatch");
+  }
+
+  return problems;
 };

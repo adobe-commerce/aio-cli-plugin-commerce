@@ -15,7 +15,7 @@ import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { removeManifest, writeManifest } from "#manifest";
+import { findManifestProblems, removeManifest, writeManifest } from "#manifest";
 import { createPlugin } from "#test/utils/plugin";
 
 let root = "";
@@ -45,5 +45,26 @@ describe("plugin manifest", () => {
     removeManifest(root);
 
     expect(existsSync(manifestFile())).toBeFalsy();
+  });
+});
+
+describe("manifest problems", () => {
+  it("finds none in a manifest with commands for the package's version", () => {
+    expect(
+      findManifestProblems(
+        { commands: { hello: { id: "hello" } }, version: "1.2.0" },
+        "1.2.0"
+      )
+    ).toStrictEqual([]);
+  });
+
+  it("finds a missing manifest", () => {
+    expect(findManifestProblems(undefined, "1.2.0")).toStrictEqual(["missing"]);
+  });
+
+  it("finds a manifest with no commands for another version", () => {
+    expect(
+      findManifestProblems({ commands: {}, version: "1.1.0" }, "1.2.0")
+    ).toStrictEqual(["no-commands", "version-mismatch"]);
   });
 });

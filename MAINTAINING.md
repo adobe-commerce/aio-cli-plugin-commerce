@@ -12,6 +12,8 @@ Versions, tags and the changelog come from [Changesets](https://changesets.dev).
 | No pending changesets, and the version in `plugins/aio-cli-plugin-commerce/package.json` isn't on npm | Publishes to npm with provenance, pushes the `@adobe/aio-cli-plugin-commerce@<version>` git tag and creates a GitHub release from the changelog entry. |
 | Anything else, including only empty changesets | Nothing. |
 
+Before it publishes, the workflow runs `pnpm check:packs`. It packs the public packages into a temporary folder and stops the release when a plugin's tarball has no `oclif.manifest.json`, has one with no commands, or has one for a version other than its `package.json`. Without the manifest, aio imports every command of the plugin on each run.
+
 ## Releasing
 
 1. Merge pull requests with changesets into `main`. After each merge the workflow opens or updates the "[CI] Release package" pull request.

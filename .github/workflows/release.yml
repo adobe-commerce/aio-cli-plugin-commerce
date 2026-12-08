@@ -127,6 +127,11 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # Without its oclif manifest a plugin imports every command on each aio run. aio's own
+      # plugins once shipped without one, although their prepack scripts were unchanged.
+      - name: Check the plugin tarballs
+        run: pnpm check:packs
+
       # Backports must not move the `latest` dist-tag away from the newest major.
       - name: Publish package
         uses: changesets/action/publish@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2

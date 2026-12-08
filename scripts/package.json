@@ -6,6 +6,7 @@
   "license": "Apache-2.0",
   "author": "Adobe Inc.",
   "bin": {
+    "plugin-check-packs": "./source/check-packs.ts",
     "plugin-postpack": "./source/postpack.ts",
     "plugin-prepack": "./source/prepack.ts"
   },
