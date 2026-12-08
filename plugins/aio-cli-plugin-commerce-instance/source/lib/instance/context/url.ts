@@ -131,8 +131,8 @@ export const getExperienceHost = () =>
     : "experience.adobe.com";
 
 /**
- * The Optimizer Studio link of an Adobe Commerce Optimizer or catalog instance, as Commerce Cloud
- * Manager sends it once the instance is ready, else as it will send it.
+ * The Optimizer Studio link of a ready Adobe Commerce Optimizer or catalog instance, as Commerce
+ * Cloud Manager sends it, else built the way it builds it.
  *
  * @param tenant - The instance's Commerce Cloud Manager record.
  */
@@ -144,9 +144,9 @@ export const getStudioUrl = (tenant: Tenant) =>
  * The URLs of an instance: the ones Commerce Cloud Manager sends once the instance is ready, else
  * the ones it will send, built from the cell code as it builds them. A URL is `null` when the
  * instance has neither. The Admin of an Adobe Commerce Optimizer or catalog instance is its
- * Optimizer Studio, and its API URL is its catalog. The Experience URL opens the Admin of an Adobe
- * Commerce as a Cloud Service instance in Experience Cloud, once it is ready; other products have
- * none.
+ * Optimizer Studio once it is ready, and its API URL is its catalog. The Experience URL opens the
+ * Admin of an Adobe Commerce as a Cloud Service instance in Experience Cloud, once it is ready;
+ * other products have none.
  *
  * @param tenant - The instance's Commerce Cloud Manager record.
  */
@@ -181,7 +181,10 @@ export const instanceUrls = (tenant: Tenant) => {
 
   return {
     baseUrl,
-    adminUrl: baseUrl === null ? null : getStudioUrl(tenant),
+    adminUrl:
+      baseUrl === null || tenant.state !== "READY"
+        ? null
+        : getStudioUrl(tenant),
     experienceUrl: null,
     graphqlUrl,
     apiUrl: sent.catalog ?? (baseUrl === null ? null : `${baseUrl}/v1/catalog`),

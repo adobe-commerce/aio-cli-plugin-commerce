@@ -74,7 +74,7 @@ describe("info command", () => {
       },
     },
     {
-      name: "the Optimizer Studio and catalog URLs of a pending optimizer instance, built from its cell code",
+      name: "the catalog URL of a pending optimizer instance, built from its cell code, and no Optimizer Studio",
       selector: "https://na1-sandbox.api.commerce.adobe.com/optimizer-code",
       record: {
         ...tenant,
@@ -86,8 +86,7 @@ describe("info command", () => {
       },
       urls: {
         baseUrl: "https://na1-sandbox.api.commerce.adobe.com/optimizer-code",
-        adminUrl:
-          "https://experience.adobe.com/#/@org%40AdobeOrg/in:optimizer-code/commerce-optimizer-studio",
+        adminUrl: null,
         experienceUrl: null,
         graphqlUrl:
           "https://na1-sandbox.api.commerce.adobe.com/optimizer-code/graphql",
