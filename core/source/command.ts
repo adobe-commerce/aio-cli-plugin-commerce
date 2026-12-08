@@ -185,6 +185,7 @@ export abstract class CommerceCommand<
     this.diagnostics = createDiagnostics({
       enabled: this.#verbose,
       stream: this.#streams.stderr,
+      paint: this.#paint,
       secretKeys: this.secretKeys,
     });
 

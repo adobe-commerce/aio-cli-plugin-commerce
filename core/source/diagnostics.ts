@@ -13,10 +13,13 @@
 import { Logger } from "tslog";
 import * as v from "valibot";
 
+import { cleanText } from "#output/format";
 import { BEARER_TOKEN, MASK, SECRET_KEYS, SECRET_PAIR } from "#output/mask";
+import { createPaint } from "#output/style";
 
-import type { ILogObj } from "tslog";
+import type { IMeta } from "tslog";
 import type { OutputStream } from "#output/print";
+import type { Paint } from "#output/style";
 
 // Above tslog's highest level (fatal, 6): tslog then skips every call before reading its arguments,
 // which it would otherwise walk to mask them, getters included. Set with `setMinLevel`, because the
@@ -28,25 +31,114 @@ const BODY_LIMIT = 2000;
 
 const jsonSchema = v.pipe(v.string(), v.parseJson());
 
+const TIME = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  fractionalSecondDigits: 3,
+});
+
+// tslog's level ids.
+const WARN = 4;
+const ERROR = 5;
+
+const NEEDS_QUOTES = /^$|[\s"=]/u;
+
+/**
+ * Formats a field's value. An empty string, a string with a space, a quote or `=`, and any value
+ * that isn't a string show as JSON.
+ *
+ * @param value - The value, of any type.
+ */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- A field holds whatever a caller logged.
+const formatValue = (value: unknown) =>
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- A field holds whatever a caller logged.
+  typeof value === "string" && !NEEDS_QUOTES.test(value)
+    ? value
+    : JSON.stringify(value);
+
+/**
+ * Formats an error as its stack, then the stack of each cause.
+ *
+ * @param error - The masked error.
+ */
+const formatError = (error: Error) => {
+  const stacks = [error.stack ?? String(error)];
+
+  for (let { cause } = error; cause instanceof Error; { cause } = cause) {
+    stacks.push(cause.stack ?? String(cause));
+  }
+
+  return stacks.join("\nCaused by ");
+};
+
+/**
+ * Formats a record as a terminal line with the local time, the level from warn up, the message and
+ * each field as `key=value`. A logged error adds its stack.
+ *
+ * @param meta - The record's tslog meta.
+ * @param values - What the record logged, already masked.
+ * @param paint - The painter of the stream the line goes to.
+ */
+const formatLine = (meta: IMeta, values: readonly unknown[], paint: Paint) => {
+  const level =
+    meta.logLevelId >= WARN
+      ? [
+          paint(
+            meta.logLevelId >= ERROR ? "error" : "warning",
+            meta.logLevelName
+          ),
+        ]
+      : [];
+
+  const logged = values.flatMap((value) => {
+    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- It takes whatever a caller logged.
+    if (typeof value !== "object" || value === null) {
+      return [cleanText(String(value))];
+    }
+
+    // tslog passes an error as an object that holds the masked error in `nativeError`. Only its stack
+    // is read: tslog's clones of its other properties, such as a ky error's request, throw when inspected.
+    if ("nativeError" in value && value.nativeError instanceof Error) {
+      return [cleanText(formatError(value.nativeError))];
+    }
+
+    // A JSON line leaves out undefined fields too.
+    return Object.entries(value)
+      .filter(([, field]) => field !== undefined)
+      .map(
+        ([key, field]) =>
+          `${paint("muted", `${cleanText(key)}=`)}${cleanText(formatValue(field))}`
+      );
+  });
+
+  return [paint("muted", TIME.format(meta.date)), ...level, ...logged].join(
+    " "
+  );
+};
+
 /**
  * Creates the diagnostics logger: tslog on `stream`, only when `enabled`, with secrets masked.
  * It writes readable lines on a terminal and JSON lines otherwise. A command has its own
  * `diagnostics`; this one is for code that runs without a command, such as an oclif hook.
  *
- * @param options - `enabled` with `--verbose` or `DEBUG`, `stream` the command's stderr, and
- * `secretKeys` the plugin's own secret keys.
+ * @param options - `enabled` with `--verbose` or `DEBUG`, `stream` the command's stderr,
+ * `paint` the stream's painter, one without aio's theme by default, and `secretKeys` the
+ * plugin's own secret keys.
  */
 export const createDiagnostics = (options: {
   enabled: boolean;
   stream: OutputStream;
+  paint?: Paint;
   secretKeys?: readonly string[];
 }) => {
-  const logger = new Logger<ILogObj>({
+  const paint = options.paint ?? createPaint(options.stream, undefined, false);
+
+  // tslog puts its meta under `_logMeta` on every record.
+  const logger = new Logger<{ _logMeta: IMeta }>({
     name: "aio-commerce",
     type: "hidden",
     stack: { capture: "off" },
-    // One line per record, as on a JSON line.
-    pretty: { inspectOptions: { breakLength: Number.POSITIVE_INFINITY } },
     mask: {
       caseInsensitive: true,
       keys: [...SECRET_KEYS, ...(options.secretKeys ?? [])],
@@ -61,7 +153,19 @@ export const createDiagnostics = (options: {
   }
 
   logger.attachTransport({
-    format: options.stream.isTTY === true ? "pretty" : "json",
+    format:
+      options.stream.isTTY === true
+        ? (record) => {
+            const { _logMeta: meta, ...logged } = record;
+
+            // tslog spreads an error logged alone onto the record.
+            return formatLine(
+              meta,
+              "nativeError" in logged ? [logged] : Object.values(logged),
+              paint
+            );
+          }
+        : "json",
     write: (_record, line) => {
       options.stream.write(`${line}\n`);
     },
