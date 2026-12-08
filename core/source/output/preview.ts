@@ -47,7 +47,8 @@ export interface PreviewInput {
 }
 
 /**
- * Prints a `--dry-run` for people on stdout: the target as rows, then each change, then the note.
+ * Prints a `--dry-run` for people on stdout: the target as rows, without the organization and the
+ * instance when it names neither, then each change, then the note.
  *
  * @param preview - The preview.
  * @param output - The command's output.
@@ -56,10 +57,14 @@ export const renderPreview = (preview: PreviewInput, output: Output) => {
   const { target } = preview;
   const { instance } = target;
 
-  const rows: Row[] = [
-    ["Organization", target.org ?? "none"],
-    ["Instance", instance?.name ?? instance?.id ?? "none"],
-  ];
+  // A command that changes only local files acts on no organization or instance.
+  const rows: Row[] =
+    target.org === null && instance === null
+      ? []
+      : [
+          ["Organization", target.org ?? "none"],
+          ["Instance", instance?.name ?? instance?.id ?? "none"],
+        ];
 
   if (instance !== null && instance.baseUrl !== null) {
     rows.push(["Base URL", { text: instance.baseUrl, href: instance.baseUrl }]);
@@ -73,16 +78,24 @@ export const renderPreview = (preview: PreviewInput, output: Output) => {
     rows.push(["File", target.file]);
   }
 
-  output.rows(rows);
+  // A blank line separates each block from the one before it.
+  let gap = "";
+
+  if (rows.length > 0) {
+    output.rows(rows);
+    gap = "\n";
+  }
 
   if (preview.changes.length === 0) {
-    output.print("\nNothing would change.");
+    output.print(`${gap}Nothing would change.`);
+    gap = "\n";
   }
 
   for (const change of preview.changes) {
     output.print(
-      `\n${change.summary}${change.irreversible === true ? " This cannot be undone." : ""}`
+      `${gap}${change.summary}${change.irreversible === true ? " This cannot be undone." : ""}`
     );
+    gap = "\n";
 
     if (change.rows !== undefined) {
       output.rows(change.rows);
@@ -90,6 +103,6 @@ export const renderPreview = (preview: PreviewInput, output: Output) => {
   }
 
   if (preview.note !== undefined) {
-    output.print(`\n${preview.note}`);
+    output.print(`${gap}${preview.note}`);
   }
 };

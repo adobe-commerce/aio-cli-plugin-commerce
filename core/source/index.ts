@@ -31,3 +31,5 @@ export type { Input } from "#input";
 export type { Diagnostics } from "#diagnostics";
 
 export type { CommandStreams } from "#output/print";
+
+export type { PreviewInput } from "#output/preview";
