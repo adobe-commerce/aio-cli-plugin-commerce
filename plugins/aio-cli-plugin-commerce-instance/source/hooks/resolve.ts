@@ -67,7 +67,8 @@ export interface InstanceResolveOptions {
  * @throws {CommandError} `org-mismatch` with `checkOrg` if the saved instance belongs to another
  * organization than the one aio is logged in to.
  * @throws {CommandError} `org-required` if aio has no organization selected when the hook needs
- * it: for a selector, or to check a saved instance's organization.
+ * it: for a selector, or to check a saved instance's organization. It is `not-logged-in` instead
+ * when aio has no usable login either.
  * @throws {CommandError} `invalid-context` if the saved entry or the aliases are invalid.
  */
 export default async function resolve({
@@ -77,7 +78,7 @@ export default async function resolve({
   config,
 }: InstanceResolveOptions & { config: Interfaces.Config }) {
   if (selector === undefined) {
-    const saved = checkOrg ? getInstance(root) : readSavedInstance(root);
+    const saved = checkOrg ? await getInstance(root) : readSavedInstance(root);
 
     return saved === null || saved.source === "global"
       ? saved
@@ -88,7 +89,7 @@ export default async function resolve({
   const ccm = createCommerceCloudManagerClient({ auth: session, diagnostics });
 
   return {
-    orgId: readSelectedOrg(),
+    orgId: await readSelectedOrg(),
     ...parseInstanceUrl(await selectorUrl(selector, { ccm, diagnostics })),
     source: "selector" as const,
     global: readInstanceEntry("global"),

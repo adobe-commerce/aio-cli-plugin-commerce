@@ -150,7 +150,7 @@ describe("instance resolution", () => {
     "https://shop.example.com/tenant%252fV1/products",
   ])(
     "rejects API endpoint URLs from explicit and saved context: %s",
-    (baseUrl) => {
+    async (baseUrl) => {
       expect(() => parseInstanceUrl(baseUrl)).toThrow(
         expect.objectContaining({ code: "invalid-instance-url", exit: "usage" })
       );
@@ -161,7 +161,7 @@ describe("instance resolution", () => {
         type: "paas",
       });
 
-      expect(() => getInstance(tmpdir())).toThrow(
+      await expect(getInstance(tmpdir())).rejects.toThrow(
         expect.objectContaining({ code: "invalid-instance-url" })
       );
     }

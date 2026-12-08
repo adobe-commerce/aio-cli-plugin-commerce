@@ -108,7 +108,7 @@ export default class Use extends InstanceCommand<typeof Use> {
         orgId: instance.orgId,
       });
 
-      saveAlias(flags.alias, instance.baseUrl);
+      await saveAlias(flags.alias, instance.baseUrl);
     }
 
     output.receipt(instance.baseUrl, [

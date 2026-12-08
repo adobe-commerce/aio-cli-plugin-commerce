@@ -127,10 +127,10 @@ export const readSavedInstance = (root: string) => {
  *
  * @throws {CommandError} `org-mismatch` if it belongs to another organization.
  */
-export const getInstance = (root: string) => {
+export const getInstance = async (root: string) => {
   const saved = readSavedInstance(root);
 
-  if (saved !== null && saved.orgId !== readSelectedOrg()) {
+  if (saved !== null && saved.orgId !== (await readSelectedOrg())) {
     throw new CommandError({
       code: "org-mismatch",
       message: `The saved instance belongs to ${saved.orgId}, not to the organization aio is logged in to.`,

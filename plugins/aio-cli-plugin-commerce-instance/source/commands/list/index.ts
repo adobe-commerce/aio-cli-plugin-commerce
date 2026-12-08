@@ -87,7 +87,7 @@ export default class List extends InstanceCommand<typeof List> {
       )
     );
 
-    const orgId = readSelectedOrg();
+    const orgId = await readSelectedOrg();
     const saved = readSavedInstance(process.cwd());
 
     this.diagnostics.debug("Read the saved instance", {
@@ -98,27 +98,29 @@ export default class List extends InstanceCommand<typeof List> {
 
     const { tenants } = await this.ccm.listTenants({ ownerId: orgId });
 
-    const listed = tenants
-      .filter(
-        (tenant) =>
-          (flags.product?.includes(toProductWord(tenant.product)) ?? true) &&
-          (flags.state?.includes(toWord(tenant.state)) ?? true)
-      )
-      .toSorted((a, b) => a.name.localeCompare(b.name))
-      .map((tenant) => {
-        const { baseUrl, experienceUrl } = instanceUrls(tenant);
+    const listed = await Promise.all(
+      tenants
+        .filter(
+          (tenant) =>
+            (flags.product?.includes(toProductWord(tenant.product)) ?? true) &&
+            (flags.state?.includes(toWord(tenant.state)) ?? true)
+        )
+        .toSorted((a, b) => a.name.localeCompare(b.name))
+        .map(async (tenant) => {
+          const { baseUrl, experienceUrl } = instanceUrls(tenant);
 
-        return {
-          instance: {
-            ...toInstance(tenant),
-            baseUrl,
-            experienceUrl,
-            aliases: aliasesOf(baseUrl),
-            selected: saved?.orgId === orgId && saved.baseUrl === baseUrl,
-          },
-          ui: tenant.state === "READY" ? adminDestination(tenant) : null,
-        };
-      });
+          return {
+            instance: {
+              ...toInstance(tenant),
+              baseUrl,
+              experienceUrl,
+              aliases: await aliasesOf(baseUrl),
+              selected: saved?.orgId === orgId && saved.baseUrl === baseUrl,
+            },
+            ui: tenant.state === "READY" ? adminDestination(tenant) : null,
+          };
+        })
+    );
 
     const instances = listed.map(({ instance }) => instance);
 

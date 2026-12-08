@@ -39,7 +39,8 @@ export interface InstanceBindOptions {
  *
  * @throws {CommandError} `invalid-instance-url`, `invalid-saas-host` or `invalid-saas-tenant` if
  * the base URL is not an instance's.
- * @throws {CommandError} `org-required` if aio has no organization selected.
+ * @throws {CommandError} `org-required` if aio has no organization selected, or `not-logged-in`
+ * instead when aio has no usable login either.
  * @throws {CommandError} `not-logged-in` if aio has no usable login for a SaaS instance.
  * @throws {CommandError} `instance-not-found` or `instance-forbidden` if the organization has no
  * SaaS instance at the base URL that the user can access, or a `ccm-` code if Commerce Cloud

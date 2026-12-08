@@ -53,7 +53,7 @@ const findTenant = async (
   baseUrl: string,
   { ccm, diagnostics }: Pick<Resolver, "ccm" | "diagnostics">
 ) => {
-  const orgId = readSelectedOrg();
+  const orgId = await readSelectedOrg();
 
   diagnostics.debug("Finding the instance in Commerce Cloud Manager", {
     baseUrl,
@@ -94,7 +94,7 @@ const pickTenant = async ({
 }: Pick<Resolver, "ccm" | "input" | "diagnostics">) => {
   input.require({ instance: undefined });
 
-  const orgId = readSelectedOrg();
+  const orgId = await readSelectedOrg();
   const { tenants } = await ccm.listTenants({ ownerId: orgId });
 
   // An instance without a base URL can't be named, so it can't be picked either.
@@ -139,8 +139,8 @@ const pickTenant = async ({
 };
 
 // The saved instance, named on stderr, since the user didn't name it.
-const readSaved = ({ output, diagnostics }: Resolver) => {
-  const saved = getInstance(process.cwd());
+const readSaved = async ({ output, diagnostics }: Resolver) => {
+  const saved = await getInstance(process.cwd());
 
   if (saved !== null) {
     diagnostics.debug("Resolved the instance", {
@@ -164,7 +164,7 @@ const tenantIdUrl = async (
   tenantId: string,
   { ccm, diagnostics }: Pick<Resolver, "ccm" | "diagnostics">
 ) => {
-  const orgId = readSelectedOrg();
+  const orgId = await readSelectedOrg();
 
   diagnostics.debug("Finding the tenant id in Commerce Cloud Manager", {
     tenantId,
@@ -231,7 +231,7 @@ export const selectorUrl = async (
     return selector;
   }
 
-  const aliased = aliasUrl(selector, resolver.diagnostics);
+  const aliased = await aliasUrl(selector, resolver.diagnostics);
 
   if (aliased !== null) {
     return aliased;
@@ -252,7 +252,7 @@ export const selectorUrl = async (
   if (baseUrl === null) {
     throw new CommandError({
       code: "instance-not-found",
-      message: `Couldn't find an instance with tenant id ${selector} in ${readSelectedOrg()}.`,
+      message: `Couldn't find an instance with tenant id ${selector} in ${await readSelectedOrg()}.`,
       next: [{ label: "List the instances you can use", command: listCommand }],
       exit: "not-found",
     });
@@ -303,7 +303,7 @@ export const findInstance = async (
   resolver: Pick<Resolver, "ccm" | "diagnostics">
 ) =>
   await withTenant(
-    { orgId: readSelectedOrg(), ...parseInstanceUrl(baseUrl) },
+    { orgId: await readSelectedOrg(), ...parseInstanceUrl(baseUrl) },
     resolver
   );
 
@@ -319,7 +319,11 @@ export const askInstance = async (
 ) => {
   const { tenant, baseUrl } = await pickTenant(resolver);
 
-  return { orgId: readSelectedOrg(), ...parseInstanceUrl(baseUrl), tenant };
+  return {
+    orgId: await readSelectedOrg(),
+    ...parseInstanceUrl(baseUrl),
+    tenant,
+  };
 };
 
 /**
@@ -345,7 +349,7 @@ export const resolveInstance = async (
     };
   }
 
-  const saved = getInstance(process.cwd());
+  const saved = await getInstance(process.cwd());
 
   if (saved === null) {
     return { ...(await askInstance(resolver)), source: "prompt" as const };
@@ -378,7 +382,7 @@ export const resolveTenant = async (
 ) => {
   const instance =
     selector === undefined
-      ? readSaved(resolver)
+      ? await readSaved(resolver)
       : {
           ...parseInstanceUrl(await readSelector(selector, resolver)),
           source: "selector" as const,

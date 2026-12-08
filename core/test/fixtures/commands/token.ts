@@ -25,7 +25,7 @@ export class Token extends CommerceCommand<typeof Token> {
   };
 
   override async run() {
-    const org = readSelectedOrg();
+    const org = await readSelectedOrg();
     const token = await this.readToken({ login: this.flags.login });
 
     return { org, length: token.length };

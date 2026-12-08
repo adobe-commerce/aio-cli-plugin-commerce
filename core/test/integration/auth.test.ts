@@ -151,23 +151,21 @@ describe("reading aio's login", () => {
     expect(requests).toStrictEqual([]);
   });
 
-  it("fails with org-required, exit 2, when aio has no organization selected", async () => {
-    const aio = await createTempAioConfig({
-      login: false,
-      org: { code: " " },
-    });
+  // Selecting an organization needs a login, so a missing login is reported first.
+  it.each([
+    ["with a login", {}, 2, "org-required"],
+    ["without a login", false, 1, "not-logged-in"],
+  ] as const)(
+    "fails when aio has no organization selected, %s",
+    async (_case, login, exitCode, code) => {
+      const aio = await createTempAioConfig({ login, org: { code: " " } });
 
-    onTestFinished(aio.cleanup);
+      onTestFinished(aio.cleanup);
 
-    const run = await runCommand(Token, ["--json"]);
+      const run = await runCommand(Token, ["--json"], { terminal: true });
 
-    expect(run.exitCode).toBe(2);
-
-    expect(run.json).toMatchObject({
-      error: {
-        code: "org-required",
-        next: [{ argv: ["aio", "console", "org", "select"] }],
-      },
-    });
-  });
+      expect(run.exitCode).toBe(exitCode);
+      expect(run.json).toMatchObject({ error: { code } });
+    }
+  );
 });

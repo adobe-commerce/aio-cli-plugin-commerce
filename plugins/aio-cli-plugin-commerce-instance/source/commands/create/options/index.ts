@@ -37,7 +37,7 @@ export default class CreateOptions extends InstanceCommand<
 
     const [metadata, { credits }] = await Promise.all([
       this.ccm.getMetadata(),
-      this.ccm.listTenants({ ownerId: readSelectedOrg() }),
+      this.ccm.listTenants({ ownerId: await readSelectedOrg() }),
     ]);
 
     const reported = credits ?? [];

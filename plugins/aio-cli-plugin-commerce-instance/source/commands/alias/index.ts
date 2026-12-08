@@ -75,11 +75,11 @@ export default class Alias extends InstanceCommand<typeof Alias> {
         });
       }
 
-      return this.remove(args.instance);
+      return await this.remove(args.instance);
     }
 
     if (args.instance === undefined) {
-      return this.list();
+      return await this.list();
     }
 
     const { baseUrl } = parseInstanceUrl(
@@ -111,7 +111,10 @@ export default class Alias extends InstanceCommand<typeof Alias> {
 
     if (flags["dry-run"]) {
       return this.preview({
-        target: previewTarget({ orgId: readSelectedOrg(), baseUrl }, true),
+        target: previewTarget(
+          { orgId: await readSelectedOrg(), baseUrl },
+          true
+        ),
         changes: [
           {
             action: "alias",
@@ -126,10 +129,10 @@ export default class Alias extends InstanceCommand<typeof Alias> {
     this.diagnostics.debug("Saving the alias", {
       alias: name,
       baseUrl,
-      orgId: readSelectedOrg(),
+      orgId: await readSelectedOrg(),
     });
 
-    const { outcome, previous } = saveAlias(name, baseUrl);
+    const { outcome, previous } = await saveAlias(name, baseUrl);
 
     output.receipt(name, [
       ["Alias", name],
@@ -143,8 +146,8 @@ export default class Alias extends InstanceCommand<typeof Alias> {
     return { outcome, alias: name, baseUrl, previous };
   }
 
-  private list() {
-    const aliases = [...readAliases()]
+  private async list() {
+    const aliases = [...(await readAliases())]
       .map(([name, baseUrl]) => ({ name, baseUrl }))
       .toSorted((a, b) => a.name.localeCompare(b.name));
 
@@ -154,7 +157,7 @@ export default class Alias extends InstanceCommand<typeof Alias> {
     );
 
     if (aliases.length === 0) {
-      this.output.log.info(`No aliases in ${readSelectedOrg()}.`);
+      this.output.log.info(`No aliases in ${await readSelectedOrg()}.`);
       this.output.next({
         label: "To add one, run",
         command: [
@@ -171,13 +174,13 @@ export default class Alias extends InstanceCommand<typeof Alias> {
     return { aliases };
   }
 
-  private remove(name: string) {
+  private async remove(name: string) {
     if (this.flags["dry-run"]) {
+      const orgId = await readSelectedOrg();
+      const aliases = await readAliases();
+
       return this.preview({
-        target: previewTarget(
-          { orgId: readSelectedOrg(), baseUrl: readAliases().get(name) },
-          true
-        ),
+        target: previewTarget({ orgId, baseUrl: aliases.get(name) }, true),
         changes: [
           {
             action: "remove",
@@ -191,10 +194,10 @@ export default class Alias extends InstanceCommand<typeof Alias> {
 
     this.diagnostics.debug("Removing the alias", {
       alias: name,
-      orgId: readSelectedOrg(),
+      orgId: await readSelectedOrg(),
     });
 
-    const { outcome, baseUrl } = removeAlias(name);
+    const { outcome, baseUrl } = await removeAlias(name);
 
     this.output.receipt(name, [
       ["Alias", name],

@@ -140,14 +140,23 @@ export const findSelectedOrg = () => {
 };
 
 /**
- * Reads the IMS organization selected in aio, as {@link findSelectedOrg} does.
+ * Reads the IMS organization selected in aio, as {@link findSelectedOrg} does. Selecting one needs
+ * aio's login, so when none is selected it checks the login first, without starting one.
  *
- * @throws {CommandError} `org-required`, exit 2, when none is selected.
+ * @throws {CommandError} `not-logged-in`, as {@link readToken} throws it, when none is selected and
+ * aio has no usable login.
+ * @throws {CommandError} `org-required`, exit 2, when none is selected and aio is logged in.
  */
-export const readSelectedOrg = () => {
+export const readSelectedOrg = async () => {
   const org = findSelectedOrg();
 
   if (org === undefined) {
+    await readToken({
+      stderr: process.stderr,
+      interactive: false,
+      login: false,
+    });
+
     throw new CommandError({
       code: "org-required",
       exit: "usage",

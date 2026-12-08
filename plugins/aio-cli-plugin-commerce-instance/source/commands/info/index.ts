@@ -25,7 +25,7 @@ import type { Tenant } from "#lib/ccm/types";
 
 // Every fact about the instance: Commerce Cloud Manager's record, and how this computer names and
 // selects it.
-const factsOf = (tenant: Tenant) => {
+const factsOf = async (tenant: Tenant) => {
   const { baseUrl, adminUrl, experienceUrl, graphqlUrl, apiUrl } =
     instanceUrls(tenant);
 
@@ -48,7 +48,7 @@ const factsOf = (tenant: Tenant) => {
     experienceUrl,
     graphqlUrl,
     apiUrl,
-    aliases: aliasesOf(baseUrl),
+    aliases: await aliasesOf(baseUrl),
     selected: selection !== null,
     selection,
   };
@@ -98,7 +98,7 @@ export default class Info extends InstanceCommand<typeof Info> {
         )
       : { state: initial, timedOut: undefined };
 
-    const instance = factsOf(followed.state);
+    const instance = await factsOf(followed.state);
 
     this.diagnostics.debug("Built the URLs", {
       cellCode: followed.state.cellCode ?? null,

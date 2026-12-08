@@ -78,7 +78,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
     if (flags["dry-run"]) {
       return this.preview({
         target: previewTarget({
-          orgId: readSelectedOrg(),
+          orgId: await readSelectedOrg(),
           baseUrl,
           tenant: instance,
         }),

@@ -22,7 +22,7 @@ import {
 } from "#lib/instance/context/store";
 
 describe("global instance context", () => {
-  it("persists the instance across config reloads", () => {
+  it("persists the instance across config reloads", async () => {
     setInstance({
       orgId: "org@AdobeOrg",
       baseUrl: "https://store.example.com/path",
@@ -31,7 +31,7 @@ describe("global instance context", () => {
 
     config.reload();
 
-    expect(getInstance(tmpdir())).toStrictEqual({
+    await expect(getInstance(tmpdir())).resolves.toStrictEqual({
       orgId: "org@AdobeOrg",
       baseUrl: "https://store.example.com/path",
       type: "paas",

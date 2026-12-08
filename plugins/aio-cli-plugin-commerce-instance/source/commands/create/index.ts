@@ -120,7 +120,7 @@ export default class Create extends InstanceCommand<typeof Create> {
 
     if (flags["dry-run"]) {
       return this.preview({
-        target: previewTarget({ orgId: readSelectedOrg() }),
+        target: previewTarget({ orgId: await readSelectedOrg() }),
         changes: [
           {
             action: "create",
@@ -141,7 +141,7 @@ export default class Create extends InstanceCommand<typeof Create> {
     this.diagnostics.debug("Creating the instance", { request });
 
     const submitted = await this.ccm.createTenant({
-      ownerId: readSelectedOrg(),
+      ownerId: await readSelectedOrg(),
       input: request,
     });
 
