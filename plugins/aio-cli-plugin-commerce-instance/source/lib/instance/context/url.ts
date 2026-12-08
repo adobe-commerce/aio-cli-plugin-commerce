@@ -174,7 +174,7 @@ export const browserUrlTenantId = (value: string) => {
  *
  * @param tenant - The instance's Commerce Cloud Manager record.
  */
-export const getStudioUrl = (tenant: Tenant) =>
+const getStudioUrl = (tenant: Tenant) =>
   tenant.serviceURLs.commerceOptimizerStudio ??
   `https://${getExperienceHost()}/#/@${encodeURIComponent(tenant.ownerId)}/in:${encodeURIComponent(tenant.code)}/commerce-optimizer-studio`;
 
@@ -231,3 +231,12 @@ export const instanceUrls = (tenant: Tenant) => {
     apiUrl: sent.catalog ?? (baseUrl === null ? null : `${baseUrl}/v1/catalog`),
   };
 };
+
+/**
+ * The page `open` opens for a ready instance: the Experience URL of its Commerce Admin, or the
+ * Optimizer Studio of an Adobe Commerce Optimizer or catalog instance.
+ *
+ * @param tenant - The instance's Commerce Cloud Manager record.
+ */
+export const adminDestination = (tenant: Tenant) =>
+  instanceUrls(tenant).experienceUrl ?? getStudioUrl(tenant);

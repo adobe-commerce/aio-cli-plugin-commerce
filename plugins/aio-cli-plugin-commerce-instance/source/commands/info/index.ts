@@ -18,8 +18,7 @@ import { readAliases } from "#lib/instance/context/aliases";
 import { resolveTenant, SOURCES } from "#lib/instance/context/resolve";
 import { readSavedInstance } from "#lib/instance/context/store";
 import { instanceUrls } from "#lib/instance/context/url";
-import { followTenant } from "#lib/instance/lifecycle/wait";
-import { followStep } from "#lib/instance/next";
+import { followStep, followTenant } from "#lib/instance/lifecycle/wait";
 import { linkUrl } from "#lib/instance/rows";
 
 import type { Tenant } from "#lib/ccm/types";

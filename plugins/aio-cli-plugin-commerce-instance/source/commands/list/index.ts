@@ -24,8 +24,7 @@ import {
 import { InstanceCommand } from "#lib/instance/command";
 import { readAliases } from "#lib/instance/context/aliases";
 import { readSavedInstance } from "#lib/instance/context/store";
-import { instanceUrls } from "#lib/instance/context/url";
-import { adminDestination } from "#lib/instance/navigation";
+import { adminDestination, instanceUrls } from "#lib/instance/context/url";
 import { linkUrl } from "#lib/instance/rows";
 
 import type { Cell } from "@adobe/aio-cli-lib-commerce/output";

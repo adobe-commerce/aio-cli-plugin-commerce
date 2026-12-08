@@ -20,8 +20,11 @@ import { toInstance, toProductName } from "#lib/ccm/words";
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import { resolveTenant, SOURCES } from "#lib/instance/context/resolve";
 import { clearInstance, readSavedInstance } from "#lib/instance/context/store";
-import { followTenant, readDeletedTenant } from "#lib/instance/lifecycle/wait";
-import { followStep } from "#lib/instance/next";
+import {
+  followStep,
+  followTenant,
+  readDeletedTenant,
+} from "#lib/instance/lifecycle/wait";
 import { previewTarget, REMOTE_NOTE } from "#lib/instance/preview";
 import { instanceRows, linkUrl } from "#lib/instance/rows";
 

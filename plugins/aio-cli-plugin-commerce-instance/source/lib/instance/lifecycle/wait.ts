@@ -12,7 +12,7 @@
 
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
 
-import { followStep } from "#lib/instance/next";
+import { instanceUrls } from "#lib/instance/context/url";
 
 import type { FollowOperation } from "@adobe/aio-cli-lib-commerce";
 import type { Options } from "ky";
@@ -29,6 +29,40 @@ const ACTIVITIES = {
   delete: "deleting",
   status: "following",
 } as const;
+
+/**
+ * The next step that follows an instance until it is ready or gone: `info --follow` by its base
+ * URL, or `list` for an instance without one, which no command can name.
+ *
+ * @param tenant - The instance as CCM returned it.
+ * @param until - The state the step waits for.
+ * @param tone - `fix` for an error's recovery, worded as an order, or `option` for a suggestion.
+ */
+export const followStep = (
+  tenant: Tenant,
+  until: "ready" | "gone",
+  tone: "fix" | "option"
+) => {
+  const { baseUrl } = instanceUrls(tenant);
+
+  if (baseUrl === null) {
+    return {
+      label:
+        tone === "fix"
+          ? "See its state in the instance list"
+          : "To see its state in the instance list, run",
+      command: ["aio", "commerce", "instance", "list"],
+    };
+  }
+
+  return {
+    label:
+      tone === "fix"
+        ? `Follow it until it is ${until}`
+        : `To follow it until it is ${until}, run`,
+    command: ["aio", "commerce", "instance", "info", baseUrl, "--follow"],
+  };
+};
 
 // Whether the operation reached its end in this state.
 const isComplete = (operation: Operation, state: string) =>

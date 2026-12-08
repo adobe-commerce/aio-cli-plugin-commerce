@@ -14,7 +14,8 @@ import open from "open";
 
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import { resolveTenant } from "#lib/instance/context/resolve";
-import { adminDestination } from "#lib/instance/navigation";
+import { adminDestination } from "#lib/instance/context/url";
+import { requireReady } from "#lib/instance/lifecycle/wait";
 
 /** Open the Admin of an instance in the browser, and print its URL. */
 export default class Open extends InstanceCommand<typeof Open> {
@@ -38,6 +39,8 @@ export default class Open extends InstanceCommand<typeof Open> {
       diagnostics: this.diagnostics,
       command: this.input.command,
     });
+
+    requireReady(tenant);
 
     const url = adminDestination(tenant);
 

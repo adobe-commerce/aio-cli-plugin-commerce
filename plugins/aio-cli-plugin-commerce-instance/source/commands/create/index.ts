@@ -22,8 +22,7 @@ import {
 } from "#lib/ccm/words";
 import { InstanceCommand } from "#lib/instance/command";
 import { instanceUrls } from "#lib/instance/context/url";
-import { followTenant } from "#lib/instance/lifecycle/wait";
-import { followStep } from "#lib/instance/next";
+import { followStep, followTenant } from "#lib/instance/lifecycle/wait";
 import { previewTarget, REMOTE_NOTE } from "#lib/instance/preview";
 import { instanceRows } from "#lib/instance/rows";
 
