@@ -110,6 +110,31 @@ const recordWrites = (stream: NodeJS.WriteStream, writes: string[]) => {
   };
 };
 
+// aio's config keeps, on these global symbols, the dot-env file it loaded last and the variables
+// it added from it. Its next load deletes those variables from process.env, a test's stub of the
+// same name included.
+const AIO_DOTENV_STATE = [
+  Symbol.for("aio-cli-config.envfile"),
+  Symbol.for("aio-cli-config.envVars"),
+];
+
+/**
+ * Saves what aio's config remembers of the dot-env file it loaded last.
+ *
+ * @returns A function that puts it back, to match the `process.env` a run started with.
+ */
+const saveAioDotEnvState = () => {
+  const globals: { [key: symbol]: string | string[] | undefined } = globalThis;
+
+  const saved = AIO_DOTENV_STATE.map((key) => [key, globals[key]] as const);
+
+  return () => {
+    for (const [key, value] of saved) {
+      globals[key] = value;
+    }
+  };
+};
+
 /**
  * Loads the plugin's oclif config without its commands, so no command module is imported until a
  * test runs it.
@@ -156,7 +181,8 @@ export const createCommandRunner = ({ root, hooks = {} }: RunnerOptions) => {
   /**
    * Runs a command with its own streams and returns its exit code and output, with ANSI codes
    * removed except in `rawStdout` and `rawStderr`. After the run, `process.env` is the object the
-   * run started with.
+   * run started with, and aio's config remembers the dot-env variables it remembered then, so its
+   * next load doesn't delete a variable a test stubs.
    *
    * @param command - The command class.
    * @param argv - Its arguments.
@@ -215,6 +241,7 @@ export const createCommandRunner = ({ root, hooks = {} }: RunnerOptions) => {
 
     const leaks: string[] = [];
     const { env } = process;
+    const restoreAioDotEnv = saveAioDotEnvState();
     const { console: testConsole } = globalThis;
     const restoreStdout = recordWrites(process.stdout, leaks);
     const restoreStderr = recordWrites(process.stderr, leaks);
@@ -250,6 +277,7 @@ export const createCommandRunner = ({ root, hooks = {} }: RunnerOptions) => {
       config.plugins = installed;
       // aio's config replaces process.env with a copy when it loads a project's dot-env file.
       process.env = env;
+      restoreAioDotEnv();
     }
 
     if (leaks.length > 0) {
