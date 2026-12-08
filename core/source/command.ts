@@ -200,11 +200,9 @@ export abstract class CommerceCommand<
         strict: this.ctor.strict,
       });
 
-      // SAFETY: oclif types what it parsed from `this.ctor` loosely; these are the flags and args of T.
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- See the SAFETY note.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion, anti-slop/require-safety-comment-for-type-assertion -- oclif types the flags it parsed from `this.ctor` loosely; they are the flags of T.
       this.flags = flags as CommandFlags<T>;
-      // SAFETY: as above, for the args.
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- See the SAFETY note.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion, anti-slop/require-safety-comment-for-type-assertion -- oclif types the args it parsed from `this.ctor` loosely; they are the args of T.
       this.args = args as CommandArgs<T>;
     } catch (error) {
       // No `cause`: oclif's parse error holds the command and its config, which diagnostics would walk.
@@ -474,9 +472,7 @@ export abstract class CommerceCommand<
 
   /**
    * Runs the command as oclif does, then exits with the code `failWith` or a follow timeout set.
-   * It returns nothing: aio-cli 11.2.0's `bin/run` does `run().then(flush)`, which passes the
-   * result to oclif's `flush(ms)` as its timeout. oclif has printed the result by then.
-   * Remove the workaround once https://github.com/adobe/aio-cli/pull/859 is released.
+   * It returns nothing, since oclif has printed the result by then.
    */
   // oxlint-disable-next-line landmines/no-explicit-return-types -- oclif declares _run generic, and an override must keep its signature.
   protected override async _run<R>(): Promise<R> {
@@ -486,8 +482,8 @@ export abstract class CommerceCommand<
       throw silentExit(this.#exitAfterResult);
     }
 
-    // SAFETY: aio's launcher and oclif's execute only pass this value on (to flush) or drop it.
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- No R exists to return; see above.
+    // aio-cli's `bin/run` passes the result to oclif's `flush` as its timeout, until https://github.com/adobe/aio-cli/pull/859 is released.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion, anti-slop/require-safety-comment-for-type-assertion -- No R exists to return, and aio's launcher and oclif only pass the value on or drop it.
     return undefined as R;
   }
 
