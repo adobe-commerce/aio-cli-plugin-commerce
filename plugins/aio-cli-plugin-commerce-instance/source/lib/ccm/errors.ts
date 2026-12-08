@@ -59,7 +59,11 @@ const retryDelay = (value: string | null) => {
 const NO_CREDITS = "No credits available";
 
 // What a status means for the person, by class. A 429 or a 5xx may pass later.
-const classOf = (status: number, message: string | undefined) => {
+const classOf = (
+  status: number,
+  method: string,
+  message: string | undefined
+) => {
   if (status === 400 && message?.includes(NO_CREDITS) === true) {
     return {
       code: "no-credits",
@@ -79,6 +83,20 @@ const classOf = (status: number, message: string | undefined) => {
       code: "ccm-unauthorized",
       message: `${SERVICE} didn't accept your login.`,
       next: [{ label: "Log in again", command: ["aio", "login"] }],
+    };
+  }
+
+  // CCM's 403 doesn't say why it refused, so a missing permission is only a guess.
+  if (status === 403 && method !== "GET") {
+    const verb = method === "DELETE" ? "delete" : "create";
+
+    return {
+      code: "ccm-forbidden",
+      message: `${SERVICE} refused to ${verb} the instance.`,
+      possibleCauses: [
+        `Does your account have permission to ${verb} instances in this organization?`,
+      ],
+      hint: "If it doesn't, ask an organization administrator for it.",
     };
   }
 
@@ -126,7 +144,7 @@ const fromHttpError = (error: HTTPError<JsonValue>) => {
 
   return new CommandError(
     {
-      ...classOf(status, message),
+      ...classOf(status, request.method, message),
       rows: message === undefined ? undefined : [[SERVICE, message]],
       details: {
         status,

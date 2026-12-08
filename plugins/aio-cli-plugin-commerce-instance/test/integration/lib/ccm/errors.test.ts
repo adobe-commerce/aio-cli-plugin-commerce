@@ -82,7 +82,7 @@ describe("Commerce Cloud Manager errors", () => {
     expect(result.stdout).not.toContain("No available AWS cell");
   });
 
-  it("preserves deletion denial without retrying or its body", () => {
+  it("preserves deletion denial without retrying, its body or a next step that assumes its cause", () => {
     const result = runCli("delete", [...target, "-y"], {
       routes: [
         {
@@ -102,7 +102,14 @@ describe("Commerce Cloud Manager errors", () => {
     expect(result).toMatchObject({
       code: 1,
       mutations: 1,
-      output: { error: { code: "ccm-forbidden", retryable: false } },
+      output: {
+        error: {
+          code: "ccm-forbidden",
+          possibleCauses: [expect.any(String)],
+          next: [],
+          retryable: false,
+        },
+      },
     });
 
     expect(result.stdout).not.toContain("deletion-disabled");
