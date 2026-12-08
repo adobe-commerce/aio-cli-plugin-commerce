@@ -58,6 +58,11 @@ interface CommandErrorFields {
   code: string;
   /** The headline. Backticks mark a command. */
   message: string;
+  /**
+   * What may have caused the failure when the command can only guess, each a question printed
+   * under the headline, such as `Does your account have permission to do this?`.
+   */
+  possibleCauses?: readonly string[];
   /** What the user can do next, in a sentence. */
   hint?: string;
   /** Facts about the failure, printed as rows under the headline. */
@@ -88,6 +93,7 @@ export class CommandError extends Error {
   override readonly name: string = "CommandError";
   readonly [COMMAND_ERROR] = true;
   readonly code: string;
+  readonly possibleCauses: readonly string[];
   readonly hint?: string;
   readonly rows: readonly Row[];
   readonly next: readonly NextCommand[];
@@ -101,6 +107,7 @@ export class CommandError extends Error {
     super(fields.message, options);
 
     this.code = fields.code;
+    this.possibleCauses = fields.possibleCauses ?? [];
     this.hint = fields.hint;
     this.rows = fields.rows ?? [];
     this.next = fields.next ?? [];

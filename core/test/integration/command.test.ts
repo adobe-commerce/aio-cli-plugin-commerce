@@ -102,6 +102,7 @@ describe("the base command", () => {
       error: {
         code: "thing-missing",
         message: "No thing t-1.",
+        possibleCauses: ["Was it deleted?"],
         hint: "Create it first.",
         next: [
           {

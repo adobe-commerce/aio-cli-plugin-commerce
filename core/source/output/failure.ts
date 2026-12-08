@@ -43,6 +43,7 @@ interface ErrorDocument {
   error: {
     code: string;
     message: string;
+    possibleCauses?: string[];
     hint?: string;
     next: { command: string; argv: readonly string[] }[];
     retryable: boolean;
@@ -66,9 +67,9 @@ interface FailureOutput {
 
 /**
  * Prints a failure as the conventions shape it: the `--json` error document, or the message, its
- * rows, the hint and the next commands on stderr. An interruption prints no document and no
- * error mark. The output a process printed while it was kept goes to stderr first, as it is but
- * masked. Everything else printed is masked and cleaned of escape sequences.
+ * possible causes, its rows, the hint and the next commands on stderr. An interruption prints no
+ * document and no error mark. The output a process printed while it was kept goes to stderr first,
+ * as it is but masked. Everything else printed is masked and cleaned of escape sequences.
  *
  * @param failure - The error the command reports.
  * @param output - The streams and the secret keys.
@@ -81,6 +82,7 @@ export const reportFailure = (failure: CommandError, output: FailureOutput) => {
   }
 
   const message = clean(failure.message);
+  const possibleCauses = failure.possibleCauses.map(clean);
   const hint = failure.hint === undefined ? undefined : clean(failure.hint);
 
   const next = failure.next.map((item) => ({
@@ -93,6 +95,8 @@ export const reportFailure = (failure: CommandError, output: FailureOutput) => {
       error: {
         code: failure.code,
         message,
+        possibleCauses:
+          possibleCauses.length === 0 ? undefined : possibleCauses,
         hint,
         next: next.map(({ command }) => ({
           command: formatCommand(command),
@@ -112,10 +116,12 @@ export const reportFailure = (failure: CommandError, output: FailureOutput) => {
 
   const { stderr, paint } = output;
 
+  const heading = [message, ...possibleCauses].join("\n");
+
   const blocks = [
     failure.rows.length === 0
-      ? message
-      : `${message}\n${maskText(formatRows(failure.rows, paint))}`,
+      ? heading
+      : `${heading}\n${maskText(formatRows(failure.rows, paint))}`,
     hint,
     ...next.map(
       ({ label, command }) => `${label}\n\`${formatCommand(command)}\``

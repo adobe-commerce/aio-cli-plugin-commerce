@@ -12,7 +12,10 @@
 
 import { CommandError, CommerceCommand } from "@adobe/aio-cli-lib-commerce";
 
-/** Fails with a command error, wrapped in another error, with rows, next steps and secret details. */
+/**
+ * Fails with a command error, wrapped in another error, with a possible cause, rows, next steps and
+ * secret details.
+ */
 export class Fail extends CommerceCommand<typeof Fail> {
   static override id = "fail";
   static override enableJsonFlag = true;
@@ -21,6 +24,7 @@ export class Fail extends CommerceCommand<typeof Fail> {
       code: "thing-missing",
       exit: "not-found",
       message: "No thing t-1.",
+      possibleCauses: ["Was it deleted?"],
       hint: "Create it first.",
       rows: [["Thing", "t-1"]],
       next: [
