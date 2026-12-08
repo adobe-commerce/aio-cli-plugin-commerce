@@ -22,7 +22,6 @@ interface Target {
   orgId?: string;
   baseUrl?: string;
   tenant?: Tenant;
-  name?: string;
 }
 
 /** Where aio keeps its global config, which `use` writes. */
@@ -34,23 +33,26 @@ const globalConfigFile = () =>
   );
 
 /**
- * The target of an instance command's `--dry-run`: the org and the instance, and aio's global
- * config file when the change only writes that file.
+ * The target of an instance command's `--dry-run`: the org and the instance, with the name and id of
+ * its Commerce Cloud Manager record when it has one, and aio's global config file when the change
+ * only writes that file.
  *
  * @param target - The org and instance the change acts on.
  * @param local - Whether the change only writes aio's config file.
  */
 export const previewTarget = (target: Target, local = false) => ({
   org: target.orgId ?? null,
-  instance: {
-    id: target.tenant?.tenantId ?? null,
-    name: target.tenant?.name ?? target.name ?? null,
-    baseUrl: target.baseUrl ?? null,
-    type:
-      target.baseUrl === undefined
-        ? null
-        : parseInstanceUrl(target.baseUrl).type,
-  },
+  instance:
+    target.baseUrl === undefined
+      ? null
+      : {
+          baseUrl: target.baseUrl,
+          type: parseInstanceUrl(target.baseUrl).type,
+          ...(target.tenant !== undefined && {
+            name: target.tenant.name,
+            id: target.tenant.tenantId,
+          }),
+        },
   file: local ? globalConfigFile() : undefined,
 });
 

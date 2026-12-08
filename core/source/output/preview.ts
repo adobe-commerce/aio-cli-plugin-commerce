@@ -13,15 +13,27 @@
 import type { Row } from "#errors";
 import type { Output } from "#output/print";
 
+/**
+ * A Commerce instance, as every plugin means one: the base URL that selects it, whether it is SaaS
+ * or PaaS, and the IMS organization it belongs to. The instance plugin's tenant is not this: it is
+ * the Commerce Cloud Manager record of a SaaS instance, with its tenant id, name, state, region and
+ * URLs, which only that plugin reads.
+ */
+export interface Instance {
+  baseUrl: string;
+  type: "saas" | "paas";
+  orgId: string;
+}
+
 /** What a `--dry-run` acts on. A command that only changes local files sets `file` too. */
 interface PreviewTarget {
+  /** The organization, or `null` for a change that acts on none, such as one to local files only. */
   org: string | null;
-  instance: {
-    id: string | null;
-    name: string | null;
-    baseUrl: string | null;
-    type: "saas" | "paas" | null;
-  } | null;
+  /**
+   * The instance, or `null` for a change that acts on none. `name` is how people know it, where the
+   * plugin has one. A plugin may add fields for scripts, such as the instance's id.
+   */
+  instance: (Pick<Instance, "baseUrl" | "type"> & { name?: string }) | null;
   file?: string;
 }
 
@@ -47,35 +59,35 @@ export interface PreviewInput {
 }
 
 /**
- * Prints a `--dry-run` for people on stdout: the target as rows, without the organization and the
- * instance when it names neither, then each change, then the note.
+ * Prints a `--dry-run` for people on stdout: the organization, the instance and the file the target
+ * names, as rows, then each change, then the note. The instance shows by its name when it has one,
+ * else by its base URL.
  *
  * @param preview - The preview.
  * @param output - The command's output.
  */
 export const renderPreview = (preview: PreviewInput, output: Output) => {
-  const { target } = preview;
-  const { instance } = target;
+  const { org, instance, file } = preview.target;
+  const rows: Row[] = [];
 
-  // A command that changes only local files acts on no organization or instance.
-  const rows: Row[] =
-    target.org === null && instance === null
-      ? []
-      : [
-          ["Organization", target.org ?? "none"],
-          ["Instance", instance?.name ?? instance?.id ?? "none"],
-        ];
-
-  if (instance !== null && instance.baseUrl !== null) {
-    rows.push(["Base URL", { text: instance.baseUrl, href: instance.baseUrl }]);
+  if (org !== null) {
+    rows.push(["Organization", org]);
   }
 
-  if (instance !== null && instance.type !== null) {
+  if (instance !== null) {
+    const link = { text: instance.baseUrl, href: instance.baseUrl };
+
+    rows.push(["Instance", instance.name ?? link]);
+
+    if (instance.name !== undefined) {
+      rows.push(["Base URL", link]);
+    }
+
     rows.push(["Type", instance.type]);
   }
 
-  if (target.file !== undefined) {
-    rows.push(["File", target.file]);
+  if (file !== undefined) {
+    rows.push(["File", file]);
   }
 
   // A blank line separates each block from the one before it.

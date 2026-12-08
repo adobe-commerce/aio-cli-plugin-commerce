@@ -121,7 +121,7 @@ export default class Create extends InstanceCommand<typeof Create> {
 
     if (flags["dry-run"]) {
       return this.preview({
-        target: previewTarget({ orgId: readSelectedOrg(), name: request.name }),
+        target: previewTarget({ orgId: readSelectedOrg() }),
         changes: [
           {
             action: "create",
