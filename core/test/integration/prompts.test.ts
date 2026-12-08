@@ -98,13 +98,15 @@ describe("prompts", () => {
       }
     );
 
-    it("goes ahead when the person types the name", async () => {
+    it("goes ahead when the person types the name, with one blank line before the next step", async () => {
       const run = await runCommand(Remove, ["--severe"], {
         terminal: true,
         keys: `alpha${ENTER}`,
       });
 
       expect(run.exitCode).toBe(0);
+
+      expect(run.stderr).toMatch(/alpha\n\n\S/u);
     });
 
     it("previews with --dry-run without asking", async () => {
@@ -197,13 +199,15 @@ describe("prompts", () => {
       expect(run.stderr).not.toContain("--name");
     });
 
-    it("asks for the inputs the flags don't give", async () => {
+    it("asks for the inputs the flags don't give, with a blank line under the last answer", async () => {
       const run = await runCommand(Create, ["--region=eu"], {
         terminal: true,
         keys: `alpha${ENTER}`,
       });
 
       expect(run).toMatchObject({ exitCode: 0, stdout: "alpha eu\n" });
+
+      expect(run.stderr).toMatch(/alpha\n\n$/u);
     });
 
     it("ends with exit 130 when the person interrupts a prompt", async () => {

@@ -60,6 +60,8 @@ interface FailureOutput {
   secretKeys: readonly string[];
   /** Prints the `--json` document. */
   logJson: (document: ErrorDocument) => void;
+  /** Writes a blank line on stderr when a prompt ended since the last output, and says whether it did. */
+  separate: () => boolean;
 }
 
 /**
@@ -116,11 +118,12 @@ export const reportFailure = (failure: CommandError, output: FailureOutput) => {
   ].filter((block) => block !== undefined && block !== "");
 
   const text = formatText(blocks.join("\n\n"), paint, widthOf(stderr) - 3);
+  const separated = output.separate();
 
   if (failure.exit === "interrupted") {
     stderr.write(`${text}\n`);
   } else {
-    clackLog.error(text, { output: stderr });
+    clackLog.error(text, { output: stderr, spacing: separated ? 0 : 1 });
   }
 };
 

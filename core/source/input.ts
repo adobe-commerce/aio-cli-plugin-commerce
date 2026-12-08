@@ -26,6 +26,8 @@ interface InputSetup {
   command: readonly string[];
   /** The names of the command's positionals. Every other input is a flag. */
   positionals: readonly string[];
+  /** Runs when a prompt ends, answered or interrupted. */
+  prompted: () => void;
 }
 
 /** Whether a clack prompt answered, rather than returned the symbol of Ctrl-C. */
@@ -36,13 +38,15 @@ const isAnswer = <T>(answer: T): answer is Exclude<T, symbol> =>
  * Creates the input of a command: prompts that read stdin and draw on stderr, and the error a
  * command fails with when it can't prompt for what is missing.
  *
- * @param setup - The streams, whether a prompt can run, the command's words and its positionals.
+ * @param setup - The streams, whether a prompt can run, the command's words and its positionals,
+ * and what runs when a prompt ends.
  */
 export const createInput = ({
   streams,
   interactive,
   command,
   positionals,
+  prompted,
 }: InputSetup) => {
   const named = (input: string) =>
     positionals.includes(input) ? `<${input}>` : `--${input}`;
@@ -146,6 +150,8 @@ export const createInput = ({
         input: streams.stdin,
         output: streams.stderr,
       });
+
+      prompted();
 
       if (!isAnswer(answer)) {
         throw new CommandError({

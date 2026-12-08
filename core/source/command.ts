@@ -115,6 +115,19 @@ export abstract class CommerceCommand<
   readonly #streams: CommandStreams;
   readonly #paint: ReturnType<typeof createPaint>;
   #exitAfterResult?: number;
+  #afterPrompt = false;
+
+  /** Writes a blank line on stderr when a prompt ended since the last output, and says whether it did. */
+  readonly #separate = () => {
+    if (!this.#afterPrompt) {
+      return false;
+    }
+
+    this.#afterPrompt = false;
+    this.#streams.stderr.write("\n");
+
+    return true;
+  };
 
   constructor(
     argv: string[],
@@ -143,6 +156,7 @@ export abstract class CommerceCommand<
         stdout: createPaint(streams.stdout, this.config.theme, disabled),
         stderr: this.#paint,
       },
+      separate: this.#separate,
     });
 
     this.input = createInput({
@@ -150,6 +164,9 @@ export abstract class CommerceCommand<
       interactive,
       command: [...this.#words(), ...argv.filter((word) => word !== "--json")],
       positionals: Object.keys(this.ctor.args),
+      prompted: () => {
+        this.#afterPrompt = true;
+      },
     });
   }
 
@@ -314,6 +331,8 @@ export abstract class CommerceCommand<
                 : `Type ${expected}, or press Ctrl-C.`,
           });
 
+    this.#afterPrompt = true;
+
     if (isCancel(answer) || answer === false) {
       throw new CommandError({
         exit: "interrupted",
@@ -351,6 +370,8 @@ export abstract class CommerceCommand<
     const { timeout }: { timeout?: number; verbose: boolean } = this.flags;
 
     const { stderr } = this.#streams;
+
+    this.#separate();
 
     const followed = await followOperation(operation, {
       stderr,
@@ -411,6 +432,7 @@ export abstract class CommerceCommand<
       logJson: (document) => {
         this.logJson(document);
       },
+      separate: this.#separate,
     });
 
     throw silentExit(EXIT_CODES[failure.exit]);

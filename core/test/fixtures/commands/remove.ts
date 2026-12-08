@@ -62,6 +62,11 @@ export class Remove extends CommerceCommand<typeof Remove> {
       ],
     });
 
+    this.output.next({
+      label: "Check what is left",
+      command: ["aio", "remove", "--dry-run"],
+    });
+
     return { removed: true };
   }
 }

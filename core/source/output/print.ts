@@ -53,19 +53,23 @@ interface OutputSetup {
   /** Whether a prompt can run, which is where a spinner shows. */
   interactive: boolean;
   paint: { stdout: Paint; stderr: Paint };
+  /** Writes a blank line on stderr when a prompt ended since the last output, and says whether it did. */
+  separate: () => boolean;
 }
 
 /**
  * Creates the output of a command: messages on stderr, results on stdout. Under `--json`
  * everything but errors stays silent, since stdout holds only the JSON document.
  *
- * @param setup - The streams, the `--json` state, whether a prompt can run and the painters.
+ * @param setup - The streams, the `--json` state, whether a prompt can run, the painters and what
+ * separates the first output after a prompt.
  */
 export const createOutput = ({
   streams,
   json,
   interactive,
   paint,
+  separate,
 }: OutputSetup) => {
   const { stdout, stderr } = streams;
 
@@ -74,9 +78,11 @@ export const createOutput = ({
   ) => {
     const write = (message: string, spacing?: number) => {
       if (!json) {
+        const separated = separate();
+
         print(formatText(message, paint.stderr, widthOf(stderr) - RAIL_WIDTH), {
           output: stderr,
-          spacing,
+          spacing: separated ? 0 : spacing,
         });
       }
     };
@@ -95,6 +101,7 @@ export const createOutput = ({
 
   const print = (text: string) => {
     if (!json) {
+      separate();
       stdout.write(`${text}\n`);
     }
   };
@@ -119,7 +126,10 @@ export const createOutput = ({
      */
     next: ({ label, command }: NextCommand) => {
       if (!json) {
-        stderr.write("\n");
+        if (!separate()) {
+          stderr.write("\n");
+        }
+
         log.info.tight(
           `${label}\n\`${formatCommand(command.map(cleanText))}\``
         );
@@ -223,6 +233,7 @@ export const createOutput = ({
      */
     context: (rows: readonly Row[]) => {
       if (!json) {
+        separate();
         stderr.write(`${formatRows(rows, paint.stderr)}\n\n`);
       }
     },

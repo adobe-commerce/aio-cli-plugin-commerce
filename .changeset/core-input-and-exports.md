@@ -12,6 +12,8 @@ A table cell can be `{ text, token }` to show in that token's color, with the co
 
 `this.output.next` prints a step the user can take next on stderr: a blank line, then its label and its command, with no guide line above them.
 
+The first output after a prompt, on stdout or stderr, starts after one blank line.
+
 The `details.service` of a `CommandError` can be copied into the details of a new one.
 
 When the dot-env file can't be read or written, `invalid-project-file` keeps the system's reason, such as `permission denied (EACCES)`, without the file's path.
