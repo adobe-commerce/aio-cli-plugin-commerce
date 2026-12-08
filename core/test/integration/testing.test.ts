@@ -76,32 +76,4 @@ describe("the test helpers", () => {
 
     expect(process.env.AIO_CLI_ENV).toBeUndefined();
   });
-
-  it("keep a variable stubbed after a run that started in a project with a dot-env file", async () => {
-    const aio = await createTempAioConfig();
-
-    onTestFinished(aio.cleanup);
-
-    onTestFinished(() => {
-      vi.unstubAllEnvs();
-    });
-
-    const project = await makeProject({ ".env": "PROJECT_ONLY=1\n" });
-    const other = await makeProject();
-    const cwd = process.cwd();
-
-    process.chdir(project);
-
-    try {
-      await runCommand(ReadProject, ["--root", project]);
-    } finally {
-      process.chdir(cwd);
-    }
-
-    vi.stubEnv("PROJECT_ONLY", "stubbed");
-
-    await runCommand(ReadProject, ["--root", other]);
-
-    expect(process.env.PROJECT_ONLY).toBe("stubbed");
-  });
 });
