@@ -14,8 +14,10 @@ import { clearScreenDown, moveCursor } from "node:readline";
 import timers from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
 
+import stringWidth from "fast-string-width";
+
 import { CommandError } from "#errors";
-import { formatCommand, widthOf } from "#output/format";
+import { cleanText, formatCommand, widthOf } from "#output/format";
 
 import type { Diagnostics } from "#diagnostics";
 import type { OutputStream } from "#output/print";
@@ -36,8 +38,12 @@ interface Retry {
   limit: number;
 }
 
-/** The progress lines of a state: a sentence that sums it up, then its steps. */
-type Description = readonly [summary: string, ...steps: FollowStep[]];
+/** The progress lines of a state: a sentence that sums it up, then its steps from the root down. */
+type Description = readonly [
+  summary: string,
+  root?: FollowStep,
+  ...steps: FollowStep[],
+];
 
 /** How a follow shows its progress. Under `--json` it shows none. */
 interface Progress {
@@ -79,7 +85,10 @@ export interface FollowOperation<S> {
   initial: S;
   /** What the operation does, such as "creating test-instance", for "Still creating test-instance." */
   activity: string;
-  /** The progress lines of a state: a sentence that sums it up, then its steps. */
+  /**
+   * The progress lines of a state: a sentence that sums it up, then its steps from the root down.
+   * Progress doesn't draw the root, since the sentence stands for it, and cleans each label.
+   */
   describe: (state: S) => Description;
   /** The command that continues following, shown when following stops before the end. */
   resume: readonly string[];
@@ -167,15 +176,14 @@ const describeRetry = ({ reason, attempt, limit }: Retry) =>
  */
 const createProgress = (context: FollowContext, activity: string) => {
   const { stderr, paint } = context;
-  let drawn: string[] = [];
   let printedAt = Date.now();
 
-  const render = ([summary, ...steps]: Description) => [
+  const render = ([summary, , ...steps]: Description) => [
     summary,
     ...steps.map(({ label, status, depth = 0 }) => {
       const [glyph, token] = GLYPHS[status];
 
-      return `${"  ".repeat(depth)}${paint(token, glyph)} ${label}`;
+      return `${"  ".repeat(depth)}${paint(token, glyph)} ${cleanText(label)}`;
     }),
   ];
 
@@ -186,18 +194,24 @@ const createProgress = (context: FollowContext, activity: string) => {
   };
 
   if (context.live) {
-    const width = widthOf(stderr) - 1;
+    const columns = widthOf(stderr);
+    let rows = 0;
 
     const redraw = (lines: string[], footer: string) => {
-      moveCursor(stderr, 0, -drawn.length);
+      moveCursor(stderr, 0, -rows);
 
       clearScreenDown(stderr);
 
-      drawn = [...lines, paint("muted", footer)].map((line) =>
-        line.slice(0, width)
+      const shown = [...lines, paint("muted", footer)];
+
+      // The terminal wraps a line wider than itself, so a line can take several rows.
+      rows = shown.reduce(
+        (sum, line) =>
+          sum + Math.max(1, Math.ceil(stringWidth(line) / columns)),
+        0
       );
 
-      write(drawn);
+      write(shown);
     };
 
     let current: string[] = [];
@@ -213,6 +227,8 @@ const createProgress = (context: FollowContext, activity: string) => {
       },
     };
   }
+
+  let drawn: string[] = [];
 
   return {
     show: (description: Description) => {

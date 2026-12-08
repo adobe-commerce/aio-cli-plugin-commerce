@@ -17,7 +17,8 @@ import type { FollowOperation } from "@adobe/aio-cli-lib-commerce";
 /**
  * op-1, read once a second. Each read returns the next `--state`. For `retry`, it reports a retry
  * as ky would and returns the state after it. After the last one it is `done`, fails, or stays
- * `running` with `hang`.
+ * `running` with `hang`. Its steps are a root, `pipeline`, and two steps under it, the second with
+ * a bell character inside its label, `deploy`.
  */
 export const operation = (
   flags: { state: string[]; end: string },
@@ -31,9 +32,17 @@ export const operation = (
     activity: "running op-1",
     describe: (state) => [
       `op-1 is ${state}`,
-      { label: "build", status: state === "queued" ? "pending" : "succeeded" },
       {
-        label: "deploy",
+        label: "pipeline",
+        status: state === "done" ? "succeeded" : "running",
+      },
+      {
+        label: "build",
+        status: state === "queued" ? "pending" : "succeeded",
+        depth: 1,
+      },
+      {
+        label: "dep\u0007loy",
         status: state === "done" ? "succeeded" : "running",
         depth: 1,
       },
