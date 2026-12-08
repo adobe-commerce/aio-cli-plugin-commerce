@@ -18,7 +18,7 @@ export {
 
 export { readDotEnv, writeDotEnv } from "#project/dotenv";
 
-export { ProjectDraft } from "#project/draft";
+export { ensureYamlNode, ProjectDraft } from "#project/draft";
 
 export {
   findInstalledPackage,
@@ -27,5 +27,3 @@ export {
 } from "#project/packages";
 
 export type { PackageManager } from "#project/packages";
-
-export { ensureYamlNode } from "#project/yaml";
