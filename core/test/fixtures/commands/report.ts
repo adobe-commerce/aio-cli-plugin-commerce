@@ -89,11 +89,12 @@ export class Report extends CommerceCommand<typeof Report> {
 
       case "state-table": {
         output.table(
-          ["NAME", "STATE", "BASE URL"],
+          ["NAME", "STATE", "EXTENSION ID", "BASE URL"],
           [
             [
               "alpha",
               "IN_PROGRESS",
+              "4f1c2d3e-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
               "https://na1.api.commerce.adobe.com/tenant-code-0123456789abcdefghijklm",
             ],
           ]

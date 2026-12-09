@@ -80,15 +80,15 @@ describe("the output", () => {
     );
   });
 
-  it("keeps a word of a narrowed table whole, and leaves a table that can't narrow enough to the terminal", async () => {
+  it("keeps a word and an id of a narrowed table whole, and leaves a table that can't narrow enough to the terminal", async () => {
     const run = await runCommand(Report, ["--view=state-table"], {
       stdoutTerminal: true,
     });
 
     expect(run.stdout).toBe(
       [
-        "NAME   STATE        BASE URL",
-        "alpha  IN_PROGRESS  https://na1.api.commerce.adobe.com/tenant-code-0123456789abcdefghijklm",
+        "NAME   STATE        EXTENSION ID                          BASE URL",
+        "alpha  IN_PROGRESS  4f1c2d3e-5a6b-4c7d-8e9f-0a1b2c3d4e5f  https://na1.api.commerce.adobe.com/tenant-code-0123456789abcdefghijklm",
         "",
       ].join("\n")
     );
