@@ -27,7 +27,7 @@
   },
   "dependencies": {
     "@adobe/aio-cli-plugin-commerce-api": "^0.1.0-alpha-20261209115756",
-    "@adobe/aio-cli-plugin-commerce-app": "^0.1.0-alpha-20261209134907",
+    "@adobe/aio-cli-plugin-commerce-app": "^0.1.0-alpha-20261209144512",
     "@adobe/aio-cli-plugin-commerce-extensibility": "workspace:^",
     "@adobe/aio-cli-plugin-commerce-instance": "workspace:^",
     "@oclif/core": "catalog:"
