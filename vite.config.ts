@@ -103,5 +103,30 @@ export default defineConfig({
       "source-header/source-header": "error",
     },
     options: { typeAware: true, typeCheck: true },
+    overrides: [
+      {
+        // The packages with an `imports` map import their own modules through it.
+        files: [
+          "core/{source,test}/**",
+          "plugins/aio-cli-plugin-commerce-instance/{source,test}/**",
+          "scripts/{source,test}/**",
+          "tooling/{source,test}/**",
+        ],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  regex: "^\\.\\.?/",
+                  message:
+                    "Import the package's own modules through its imports map, such as #lib/..., not a relative path.",
+                },
+              ],
+            },
+          ],
+        },
+      },
+    ],
   },
 });
