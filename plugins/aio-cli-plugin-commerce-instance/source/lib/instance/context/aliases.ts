@@ -14,6 +14,8 @@ import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import config from "@adobe/aio-lib-core-config";
 import * as v from "valibot";
 
+import { parseInstanceUrl } from "#lib/instance/context/url";
+
 import type { Diagnostics } from "@adobe/aio-cli-lib-commerce";
 
 // Each organization's aliases are under its id.
@@ -72,7 +74,7 @@ export const aliasesOf = async (
 
 /**
  * The word a next step names the instance at `baseUrl` by: the alias the user gave, else its first
- * alias in the organization aio is logged in to, else its base URL.
+ * alias in the organization aio is logged in to, else its tenant id for SaaS, else its base URL.
  *
  * @param baseUrl - The instance's base URL.
  * @param readOrg - Reads the organization aio has selected, as the command's `readSelectedOrg` does.
@@ -87,9 +89,12 @@ export const instanceWord = async (
 ) => {
   const aliases = await aliasesOf(baseUrl, readOrg);
 
+  const instance = parseInstanceUrl(baseUrl);
+
   return given !== undefined && aliases.includes(given)
     ? given
-    : (aliases[0] ?? baseUrl);
+    : (aliases[0] ??
+        (instance.type === "saas" ? instance.tenantId : instance.baseUrl));
 };
 
 /**

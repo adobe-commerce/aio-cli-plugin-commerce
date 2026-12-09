@@ -140,10 +140,7 @@ export default class Use extends InstanceCommand<typeof Use> {
       ["Type", instance.type],
       ...(flags.alias === undefined ? [] : [["Alias", flags.alias] as const]),
       ["Organization", instance.orgId],
-      [
-        "Previous",
-        outcome === "unchanged" ? "unchanged" : (previous?.baseUrl ?? "none"),
-      ],
+      ["Previous", await this.namePrevious(outcome, previous)],
     ]);
 
     if (movedFrom !== null) {
@@ -179,5 +176,22 @@ export default class Use extends InstanceCommand<typeof Use> {
     });
 
     return { outcome, instance, previous };
+  }
+
+  /** The Previous row: the instance selected before, named as messages name it. */
+  private async namePrevious(
+    outcome: "selected" | "unchanged",
+    previous: ReturnType<typeof readInstanceEntry>
+  ) {
+    if (outcome === "unchanged") {
+      return "unchanged";
+    }
+
+    return previous === null
+      ? "none"
+      : formatInstance({
+          ...previous,
+          aliases: await aliasesOf(previous.baseUrl, this.readOrg),
+        });
   }
 }

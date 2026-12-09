@@ -147,7 +147,12 @@ describe("doctor command", () => {
   });
 
   it.each([
-    { by: "its base URL", aliases: {}, selector: saas[0], word: saas[0] },
+    {
+      by: "its tenant id",
+      aliases: {},
+      selector: saas[0],
+      word: "tenant-code",
+    },
     {
       by: "its alias",
       aliases: { live: saas[0] },

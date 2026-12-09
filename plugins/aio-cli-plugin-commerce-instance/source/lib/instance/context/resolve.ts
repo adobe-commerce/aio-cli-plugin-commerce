@@ -11,10 +11,17 @@
  */
 
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
-import { instanceContext } from "@adobe/aio-cli-lib-commerce/output";
+import {
+  formatInstance,
+  instanceContext,
+} from "@adobe/aio-cli-lib-commerce/output";
 import { autocomplete } from "@clack/prompts";
 
-import { aliasUrl, instanceWord } from "#lib/instance/context/aliases";
+import {
+  aliasesOf,
+  aliasUrl,
+  instanceWord,
+} from "#lib/instance/context/aliases";
 import { getInstance } from "#lib/instance/context/store";
 import {
   browserUrlTenantId,
@@ -125,16 +132,25 @@ const pickTenant = async ({
     });
   }
 
+  const options = await Promise.all(
+    choices.map(async (choice) => ({
+      label: formatInstance({
+        baseUrl: choice.baseUrl,
+        tenantId: choice.tenant.code,
+        name: choice.tenant.name,
+        aliases: await aliasesOf(choice.baseUrl, readOrg),
+      }),
+      value: choice,
+    }))
+  );
+
   const picked = await input.ask(
     "instance",
     async (io) =>
       await autocomplete({
         ...io,
         message: "Select a Commerce instance",
-        options: choices.map((choice) => ({
-          label: `${choice.tenant.name} (${choice.tenant.code})`,
-          value: choice,
-        })),
+        options,
       })
   );
 
