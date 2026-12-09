@@ -195,6 +195,37 @@ describe(getPackageManager, () => {
     ).resolves.toMatchObject({ name: "npm" });
   });
 
+  it("takes the package manager the caller names over the project's lock file", async () => {
+    const root = await makeProject({ "pnpm-lock.yaml": "" });
+
+    const manager = await getPackageManager(root, { packageManager: "bun" });
+
+    expect({
+      name: manager.name,
+      install: manager.command("install", []),
+    }).toStrictEqual({ name: "bun", install: ["bun", "install"] });
+  });
+
+  it("reads the installed package manager's version without its line ending", async () => {
+    vi.stubEnv("PM_VERSION", "9.15.0");
+
+    const root = await makeProject({ "pnpm-lock.yaml": "" });
+
+    const manager = await getPackageManager(root);
+
+    await expect(manager.version()).resolves.toBe("9.15.0");
+  });
+
+  it("has no version for a package manager that isn't installed", async () => {
+    const root = await makeProject();
+
+    vi.stubEnv("PATH", root);
+
+    const manager = await getPackageManager(root, { packageManager: "bun" });
+
+    await expect(manager.version()).resolves.toBeUndefined();
+  });
+
   it("refuses a package manager it doesn't support", async () => {
     const root = await makeProject({ "deno.lock": "" });
 

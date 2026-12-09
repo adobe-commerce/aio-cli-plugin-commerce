@@ -30,6 +30,14 @@ import type { Diagnostics } from "#diagnostics";
 
 const SUPPORTED_MANAGERS = ["npm", "pnpm", "yarn", "bun"] as const;
 
+/** A package manager core runs: npm, pnpm, yarn or bun. */
+export type PackageManagerName = (typeof SUPPORTED_MANAGERS)[number];
+
+// The exit codes of a shell that can't find the command: sh's, and cmd's on Windows.
+const NOT_FOUND_EXIT_CODES = new Set([127, 9009]);
+
+const notFoundSchema = v.object({ code: v.literal("ENOENT") });
+
 const installedPackageSchema = v.looseObject({
   version: v.optional(v.string()),
 });
@@ -56,6 +64,76 @@ interface RunOptions {
   quiet?: boolean;
 }
 
+// The environment of a command core runs, without the variables at which aio's libraries log tokens.
+const childEnvironment = () => {
+  const { AIO_LOG_LEVEL: _level, DEBUG: _debug, ...environment } = process.env;
+
+  return environment;
+};
+
+/**
+ * Reads `<name> --version` in `root`.
+ *
+ * @throws {CommandError} `command-failed` if it runs and fails.
+ */
+const readVersion = async (
+  root: string,
+  name: PackageManagerName,
+  diagnostics: Diagnostics | undefined
+) => {
+  const child = spawn(name, ["--version"], {
+    cwd: root,
+    env: childEnvironment(),
+    shell: process.platform === "win32",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+
+  const output: Buffer[] = [];
+
+  child.stdout.on("data", (chunk: Buffer) => {
+    output.push(chunk);
+  });
+
+  child.stderr.on("data", (chunk: Buffer) => {
+    output.push(chunk);
+  });
+
+  let exitCode: number | null = null;
+  let missing = false;
+
+  // once() rejects when the binary can't start, such as when it isn't installed.
+  try {
+    await once(child, "close");
+
+    ({ exitCode } = child);
+  } catch (error) {
+    missing = v.is(notFoundSchema, error);
+  }
+
+  diagnostics?.debug("Read the package manager's version", {
+    packageManager: name,
+    exitCode,
+    missing,
+  });
+
+  const installed =
+    !missing && !(exitCode !== null && NOT_FOUND_EXIT_CODES.has(exitCode));
+
+  const text = Buffer.concat(output).toString();
+
+  if (installed && exitCode !== 0) {
+    throw new CommandError({
+      code: "command-failed",
+      message: `${name} --version failed in ${root}.`,
+      next: [{ label: "See why", command: [name, "--version"] }],
+      details: { command: name, args: ["--version"], exitCode },
+      processOutput: text === "" ? undefined : text,
+    });
+  }
+
+  return installed ? text.trim() : undefined;
+};
+
 /**
  * Runs a command line in `root`, with its output on this process's stderr, so stdout keeps only
  * the command's result, or kept in the error it throws when `quiet`.
@@ -73,16 +151,9 @@ const run = async (
 
   const started = performance.now();
 
-  // aio's libraries log tokens at these levels.
-  const {
-    AIO_LOG_LEVEL: _level,
-    DEBUG: _debug,
-    ...childEnvironment
-  } = process.env;
-
   const child = spawn(command, args, {
     cwd: root,
-    env: childEnvironment,
+    env: childEnvironment(),
     // Windows runs package managers through `.cmd` shims, which need a shell.
     shell: process.platform === "win32",
     stdio: quiet ? ["ignore", "pipe", "pipe"] : ["ignore", STDERR, STDERR],
@@ -121,28 +192,37 @@ const run = async (
 };
 
 /**
- * The package manager of the project at `root`, from its lock file or the `packageManager` and
- * `devEngines` fields, looked up from `root` upwards to `stopAt`. Without them it is the package
- * manager that runs this process, else npm.
+ * The package manager of the project at `root`: `packageManager` when the caller names one, else
+ * the one its lock file or its `packageManager` and `devEngines` fields name, looked up from `root`
+ * upwards to `stopAt`. Without them it is the package manager that runs this process, else npm.
  *
  * @param root - The project's folder, where the package manager runs.
- * @param options - `stopAt`, the last folder to look in, and the command's `diagnostics`, which
- * log the package manager and each command it runs.
+ * @param options - `packageManager`, which skips the lookup, `stopAt`, the last folder to look in,
+ * and the command's `diagnostics`, which log the package manager and each command it runs.
  *
  * @throws {CommandError} `unsupported-package-manager` if it is not npm, pnpm, yarn or bun.
  */
 export const getPackageManager = async (
   root: string,
-  options: { stopAt?: string; diagnostics?: Diagnostics } = {}
+  options: {
+    packageManager?: PackageManagerName;
+    stopAt?: string;
+    diagnostics?: Diagnostics;
+  } = {}
 ) => {
-  const { diagnostics } = options;
-  const detected = await detect({ cwd: root, stopDir: options.stopAt });
+  const { diagnostics, packageManager: given } = options;
 
-  const agent: Agent = detected?.agent ?? getUserAgent() ?? "npm";
+  const detected =
+    given === undefined
+      ? await detect({ cwd: root, stopDir: options.stopAt })
+      : null;
+
+  const agent: Agent = given ?? detected?.agent ?? getUserAgent() ?? "npm";
 
   diagnostics?.debug("Picked the package manager", {
     packageManager: agent,
     root,
+    given: given !== undefined,
     fromProject: detected !== null,
   });
 
@@ -174,6 +254,13 @@ export const getPackageManager = async (
 
   return {
     name,
+    /**
+     * The package manager's version, from `<name> --version`, or `undefined` when it isn't
+     * installed.
+     *
+     * @throws {CommandError} `command-failed` if it is installed and `--version` fails.
+     */
+    version: async () => await readVersion(root, name, diagnostics),
     /**
      * The words of a command line, to print. The other members run the same words.
      *

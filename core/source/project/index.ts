@@ -26,4 +26,4 @@ export {
   getPackageManager,
 } from "#project/packages";
 
-export type { PackageManager } from "#project/packages";
+export type { PackageManager, PackageManagerName } from "#project/packages";
