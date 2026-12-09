@@ -154,13 +154,24 @@ describe("prompts", () => {
       expect(run.stdout).toContain("https://a.example.com");
     });
 
-    it("prints the file of a change to local files on stdout", async () => {
+    it("prints the file of a change to local files, then the change, its rows and the note, one blank line apart", async () => {
       const run = await runCommand(Remove, [
         "--dry-run",
         "--file=/tmp/things.yaml",
       ]);
 
-      expect(run.stdout).toContain("/tmp/things.yaml");
+      expect(run.stdout).toBe(
+        [
+          "File            /tmp/things.yaml",
+          "",
+          "Would remove alpha.",
+          "",
+          "Entry           alpha",
+          "",
+          "Only the file was checked.",
+          "",
+        ].join("\n")
+      );
     });
 
     it("names the folder of a change to a project's files, as folder under --json", async () => {

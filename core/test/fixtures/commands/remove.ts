@@ -40,6 +40,7 @@ export class Remove extends CommerceCommand<typeof Remove> {
             resource: "entry",
             id: "alpha",
             summary: "Would remove alpha.",
+            rows: [["Entry", "alpha"]],
           },
         ],
         note: "Only the file was checked.",

@@ -145,7 +145,8 @@ export const renderPreview = (preview: PreviewInput, output: Output) => {
     );
     gap = "\n";
 
-    if (change.rows !== undefined) {
+    if (change.rows !== undefined && change.rows.length > 0) {
+      output.print("");
       output.rows(change.rows);
     }
   }

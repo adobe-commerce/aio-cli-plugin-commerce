@@ -345,18 +345,20 @@ export const createOutput = ({
     },
     /**
      * Prints labeled values as the command's result on stdout, one per line, with a blank line
-     * between groups. The values of every group start in the same column.
+     * between groups, and nothing when there are no rows. The values of every group start in the
+     * same column.
      *
      * @param groups - The labels and values, one array per group, such as
      * `output.rows(identity, urls)`.
      */
     rows: (...groups: readonly (readonly Row[])[]) => {
-      print(
-        groups
-          .filter((rows) => rows.length > 0)
-          .map((rows) => formatRows(rows, paint.stdout))
-          .join("\n\n")
-      );
+      const filled = groups.filter((rows) => rows.length > 0);
+
+      if (filled.length > 0) {
+        print(
+          filled.map((rows) => formatRows(rows, paint.stdout)).join("\n\n")
+        );
+      }
     },
     /**
      * Prints checks as the command's result on stdout: per check, a status glyph, its label and
