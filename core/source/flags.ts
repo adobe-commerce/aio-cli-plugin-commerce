@@ -125,6 +125,17 @@ export const commerceFlags = {
       parse: parseDuration,
     })(),
   }),
+  /**
+   * `-i, --instance`, the Commerce instance of a command outside the instance topic, which the
+   * command's `requireInstance` resolves.
+   */
+  instance: {
+    instance: Flags.string({
+      char: "i",
+      description: "The instance's base URL, tenant id or alias.",
+      helpValue: "<instance>",
+    }),
+  },
   /** `--dry-run`. */
   dryRun: {
     "dry-run": Flags.boolean({

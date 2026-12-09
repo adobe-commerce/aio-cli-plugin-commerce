@@ -16,13 +16,14 @@ import { stringifyError } from "@adobe/aio-commerce-lib-core/error";
 import { Command, Errors, Flags, ux } from "@oclif/core";
 import open from "open";
 
-import { readSelectedOrg, readToken } from "#auth";
+import { loginHeaders, readSelectedOrg, readToken } from "#auth";
 import { createDiagnostics } from "#diagnostics";
 import { classifyError, CommandError, EXIT_CODES, silentExit } from "#errors";
 import { DEFAULT_FOLLOW_TIMEOUT_MS } from "#flags";
 import { followOperation } from "#follow";
 import { runPluginHook } from "#hook";
 import { canPrompt, createInput, matchOptions, withoutOptions } from "#input";
+import { resolveRequiredInstance } from "#instance";
 import { reportFailure, unexpectedFailure } from "#output/failure";
 import { plainText } from "#output/format";
 import { layoutAfter } from "#output/layout";
@@ -36,6 +37,7 @@ import type { Diagnostics } from "#diagnostics";
 import type { FollowOperation } from "#follow";
 import type { PluginHook } from "#hook";
 import type { DestructiveStep, Input, InvalidValue } from "#input";
+import type { InstanceRequest, ResolvedInstance } from "#instance";
 import type { Layout } from "#output/layout";
 import type { PreviewInput } from "#output/preview";
 import type { CommandStreams, Output } from "#output/print";
@@ -226,6 +228,18 @@ export abstract class CommerceCommand<
   }
 
   /**
+   * Reads the token as {@link readToken} does and returns the headers that send aio's login with a
+   * request: the bearer token and the API key of aio's login.
+   *
+   * @param options - As {@link readToken} takes them.
+   */
+  protected async readLoginHeaders(
+    options: { login?: boolean; timeoutMs?: number } = {}
+  ) {
+    return loginHeaders(await this.readToken(options));
+  }
+
+  /**
    * Reads the IMS organization selected in aio. With none selected, it first reads the token as
    * {@link readToken} does, since selecting one needs a login, then fails with `org-required`.
    */
@@ -234,8 +248,9 @@ export abstract class CommerceCommand<
   }
 
   /**
-   * Runs an oclif hook that another plugin answers and returns its answer parsed with `hook.answer`. It throws the error the hook threw, `plugin-missing` when no
-   * installed plugin answers, and `invalid-hook-answer` when the answer doesn't parse.
+   * Runs an oclif hook that another plugin answers and returns its answer parsed with
+   * `hook.answer`. It throws the error the hook threw, `plugin-missing` when no installed plugin
+   * answers, and `invalid-hook-answer` when the answer doesn't parse.
    *
    * @param hook - The hook, what it takes, its answer and the package that provides it.
    */
@@ -244,6 +259,39 @@ export abstract class CommerceCommand<
       config: this.config,
       diagnostics: this.diagnostics,
     });
+  }
+
+  /**
+   * The instance a command outside the instance topic acts on, as the instance plugin's
+   * `commerce:instance:resolve` hook resolves it: the one `selector` names, else the one this
+   * project selects, else the saved default. Unless `selector` named it, it prints the instance
+   * as context rows with where it came from.
+   *
+   * @param selector - What `--instance`, or the command's `<instance>`, names.
+   * @param request - The plugin's schema of the hook's answer, and the hook's options.
+   *
+   * @throws {CommandError} `missing-input`, exit 2, when no instance is given, selected or saved.
+   * @throws {CommandError} What {@link runHook} throws, and the hook's own errors.
+   */
+  protected async requireInstance<
+    S extends v.GenericSchema<unknown, ResolvedInstance | null>,
+  >(selector: string | undefined, request: InstanceRequest<S>) {
+    const { instance, context } = await resolveRequiredInstance(
+      selector,
+      request,
+      {
+        config: this.config,
+        diagnostics: this.diagnostics,
+        command: this.input.command,
+        positional: Object.hasOwn(this.ctor.args ?? {}, "instance"),
+      }
+    );
+
+    if (context.length > 0) {
+      this.output.context(context);
+    }
+
+    return instance;
   }
 
   /**

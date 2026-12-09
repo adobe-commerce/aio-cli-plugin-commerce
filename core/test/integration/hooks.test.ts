@@ -14,6 +14,7 @@ import { createCommandRunner } from "@adobe/aio-cli-lib-commerce/testing";
 import { describe, expect, it } from "vite-plus/test";
 
 import { Ask } from "#test/fixtures/commands/ask";
+import { Target } from "#test/fixtures/commands/target";
 
 const root = new URL("../..", import.meta.url);
 
@@ -62,6 +63,31 @@ describe("a hook another plugin answers", () => {
             ],
           },
         ],
+      },
+    });
+  });
+});
+
+describe("requireInstance", () => {
+  const runTarget = createCommandRunner({
+    root,
+    hooks: { "commerce:instance:resolve": "./test/fixtures/hooks/resolve.ts" },
+  });
+
+  it("fails with missing-input, exit 2, when the instance plugin resolves no instance, with the command to rerun with one", async () => {
+    const run = await runTarget(Target, ["--json"]);
+
+    expect(run).toMatchObject({
+      exitCode: 2,
+      json: {
+        error: {
+          code: "missing-input",
+          details: { missing: ["instance"] },
+          next: [
+            { argv: ["aio", "target", "--instance", "<instance>"] },
+            { argv: ["aio", "commerce", "instance", "list"] },
+          ],
+        },
       },
     });
   });

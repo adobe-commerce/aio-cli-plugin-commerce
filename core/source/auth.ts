@@ -46,6 +46,29 @@ const MIN_TOKEN_LIFE_MS = 600_000;
  */
 export const getCliEnv: () => "prod" | "stage" = readCliEnv;
 
+// The API key of aio's own login, which Adobe's services check against its token.
+const AIO_API_KEYS = {
+  prod: "aio-cli-console-auth",
+  stage: "aio-cli-console-auth-stage",
+} as const;
+
+/**
+ * The headers that send aio's login with a request: the token as a bearer token, and the API key
+ * of aio's login in aio's CLI environment. A command reads them with its `readLoginHeaders`.
+ *
+ * @param token - The token, as `readToken` reads it.
+ */
+export const loginHeaders = (token: string) => ({
+  Authorization: `Bearer ${token}`,
+  "x-api-key": AIO_API_KEYS[getCliEnv()],
+});
+
+/** The Experience Cloud host of aio's CLI environment, where Commerce's pages in it open. */
+export const getExperienceCloudHost = () =>
+  getCliEnv() === "stage"
+    ? "experience-stage.adobe.com"
+    : "experience.adobe.com";
+
 const orgSchema = v.pipe(v.string(), v.trim(), v.nonEmpty());
 
 const tokenSchema = v.object({

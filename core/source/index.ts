@@ -10,7 +10,14 @@
  * governing permissions and limitations under the License.
  */
 
-export { findSelectedOrg, getCliEnv, readSelectedOrg, readToken } from "#auth";
+export {
+  findSelectedOrg,
+  getCliEnv,
+  getExperienceCloudHost,
+  loginHeaders,
+  readSelectedOrg,
+  readToken,
+} from "#auth";
 
 export { CommerceCommand } from "#command";
 
@@ -28,7 +35,11 @@ export { BACKGROUND_RETRY } from "#follow";
 
 export type { FollowOperation, FollowStep } from "#follow";
 
+export { INSTANCE_SOURCES } from "#instance";
+
 export type { Input } from "#input";
+
+export type { InstanceRequest, ResolvedInstance } from "#instance";
 
 export type { Diagnostics } from "#diagnostics";
 
