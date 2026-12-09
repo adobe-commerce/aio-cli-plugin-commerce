@@ -11,11 +11,13 @@
  */
 
 import { CommandError, commerceFlags } from "@adobe/aio-cli-lib-commerce";
+import { formatInstance } from "@adobe/aio-cli-lib-commerce/output";
 import { text } from "@clack/prompts";
 import { Args, Flags } from "@oclif/core";
 
 import { InstanceCommand } from "#lib/instance/command";
 import {
+  aliasesOf,
   isAliasName,
   readAliases,
   removeAlias,
@@ -78,7 +80,7 @@ export default class Alias extends InstanceCommand<typeof Alias> {
       return await this.list();
     }
 
-    const { baseUrl } = parseInstanceUrl(
+    const instance = parseInstanceUrl(
       await selectorUrl(args.instance, {
         ccm: this.ccm,
         readOrg: this.readOrg,
@@ -87,6 +89,13 @@ export default class Alias extends InstanceCommand<typeof Alias> {
       })
     );
 
+    const { baseUrl } = instance;
+
+    const named = formatInstance({
+      ...instance,
+      aliases: await aliasesOf(baseUrl, this.readOrg),
+    });
+
     const name =
       args.name ??
       (await input.ask(
@@ -94,7 +103,7 @@ export default class Alias extends InstanceCommand<typeof Alias> {
         async (io) =>
           await text({
             ...io,
-            message: `Alias for ${baseUrl}?`,
+            message: `Alias for ${named}?`,
             validate: (answer) =>
               isAliasName(answer ?? "")
                 ? undefined

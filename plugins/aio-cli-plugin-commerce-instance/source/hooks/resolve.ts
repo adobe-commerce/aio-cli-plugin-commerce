@@ -10,6 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
+import { findSelectedOrg } from "@adobe/aio-cli-lib-commerce";
+
 import { createHookSession } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
 import { aliasesOf } from "#lib/instance/context/aliases";
@@ -18,7 +20,7 @@ import {
   getInstance,
   readInstanceEntry,
   readSavedInstance,
-  savedBaseUrls,
+  savedInstances,
 } from "#lib/instance/context/store";
 import { parseInstanceUrl } from "#lib/instance/context/url";
 
@@ -52,6 +54,8 @@ export interface InstanceResolveOptions {
  * `local` or `global`, or `null` when no instance is selected. A saved SaaS instance has the region
  * and environment of its Commerce Cloud Manager record, and its `name` there for display unless it
  * was saved before names were; an instance the selector names has none of these.
+ * `aliases` holds its aliases in the organization aio has selected, which needs no login, and
+ * `name` its name when a saved entry for its base URL has one, for messages that name it.
  * `saved` says whether the instance is saved on this computer: always for a saved instance, and for
  * the selector's when its base URL is the one the `.aio` at `root` selects, the global selection's
  * or an alias's of the organization aio is logged in to. A caller that sends aio's login to the
@@ -92,9 +96,16 @@ export default async function resolve({
       return null;
     }
 
+    const orgId = findSelectedOrg();
+
+    const aliases =
+      orgId === undefined
+        ? []
+        : await aliasesOf(saved.baseUrl, async () => orgId);
+
     return saved.source === "global"
-      ? { ...saved, saved: true }
-      : { ...saved, saved: true, global: readInstanceEntry("global") };
+      ? { ...saved, aliases, saved: true }
+      : { ...saved, aliases, saved: true, global: readInstanceEntry("global") };
   }
 
   const ccm = createCommerceCloudManagerClient({ auth: session, diagnostics });
@@ -105,11 +116,20 @@ export default async function resolve({
 
   const aliases = await aliasesOf(instance.baseUrl, readOrg);
 
-  return {
+  const entry = savedInstances(root).find(
+    ({ baseUrl }) => baseUrl === instance.baseUrl
+  );
+
+  const answer = {
     orgId: await readOrg(),
     ...instance,
+    aliases,
     source: "selector" as const,
-    saved: savedBaseUrls(root).includes(instance.baseUrl) || aliases.length > 0,
+    saved: entry !== undefined || aliases.length > 0,
     global: readInstanceEntry("global"),
   };
+
+  const name = entry?.type === "saas" ? entry.name : undefined;
+
+  return name === undefined ? answer : { ...answer, name };
 }

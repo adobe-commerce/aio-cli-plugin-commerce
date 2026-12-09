@@ -84,6 +84,7 @@ describe("commerce:instance:resolve", () => {
             baseUrl,
             type: "saas",
             tenantId,
+            aliases: [],
             source: "selector",
             saved: false,
             global: globalInstance,
@@ -110,6 +111,7 @@ describe("commerce:instance:resolve", () => {
       results: [
         {
           baseUrl: "https://eu1-stage.api.commerce.adobe.com/picked",
+          aliases: ["picked"],
           source: "selector",
         },
       ],
@@ -167,6 +169,7 @@ describe("commerce:instance:resolve", () => {
           orgId: "other@AdobeOrg",
           baseUrl: "https://shop.example.com",
           type: "paas",
+          aliases: [],
           source: "local",
           saved: true,
           global: globalInstance,
@@ -197,7 +200,9 @@ describe("commerce:instance:resolve", () => {
     expect(
       runHook("commerce:instance:resolve", { root }, instanceVariables)
     ).toStrictEqual({
-      results: [{ ...globalInstance, source: "global", saved: true }],
+      results: [
+        { ...globalInstance, aliases: [], source: "global", saved: true },
+      ],
       errors: [],
     });
   });
@@ -208,7 +213,7 @@ describe("commerce:instance:resolve", () => {
     config.set("commerce.instance", unnamed);
 
     expect(runHook("commerce:instance:resolve", { root })).toStrictEqual({
-      results: [{ ...unnamed, source: "global", saved: true }],
+      results: [{ ...unnamed, aliases: [], source: "global", saved: true }],
       errors: [],
     });
   });

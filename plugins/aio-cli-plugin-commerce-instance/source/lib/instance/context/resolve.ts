@@ -22,6 +22,7 @@ import {
   isTenantId,
   parseInstanceUrl,
 } from "#lib/instance/context/url";
+import { nameTenant } from "#lib/instance/rows";
 
 import type { Diagnostics, Input } from "@adobe/aio-cli-lib-commerce";
 import type { Output } from "@adobe/aio-cli-lib-commerce/output";
@@ -84,7 +85,7 @@ const findTenant = async (
   if (tenant.userCanAccess === false) {
     throw new CommandError({
       code: "instance-forbidden",
-      message: `You don't have access to ${tenant.name}.`,
+      message: `You don't have access to ${await nameTenant(tenant, readOrg)}.`,
       hint: "Ask an organization administrator to give you access.",
     });
   }

@@ -10,7 +10,10 @@
  * governing permissions and limitations under the License.
  */
 
+import { formatInstance } from "@adobe/aio-cli-lib-commerce/output";
+
 import { toProductName } from "#lib/ccm/words";
+import { aliasesOf } from "#lib/instance/context/aliases";
 import { instanceUrls } from "#lib/instance/context/url";
 
 import type { Row } from "@adobe/aio-cli-lib-commerce/output";
@@ -24,6 +27,28 @@ import type { Tenant } from "#lib/ccm/types";
  */
 export const linkUrl = (url: string | null, href?: string | null) =>
   url === null ? "none" : { text: url, href: href ?? url };
+
+/**
+ * How a message names an instance: its alias, else its name, with its tenant id, as core's
+ * `formatInstance` does.
+ *
+ * @param tenant - The instance as CCM returned it.
+ * @param readOrg - Reads the organization aio has selected, whose aliases count.
+ */
+export const nameTenant = async (
+  tenant: Tenant,
+  readOrg: () => Promise<string>
+) => {
+  const { baseUrl } = instanceUrls(tenant);
+
+  // A record always has a name, so its base URL, null before the instance is ready, never shows.
+  return formatInstance({
+    baseUrl: baseUrl ?? tenant.code,
+    tenantId: tenant.code,
+    name: tenant.name,
+    aliases: await aliasesOf(baseUrl, readOrg),
+  });
+};
 
 /**
  * The rows people read about an instance.

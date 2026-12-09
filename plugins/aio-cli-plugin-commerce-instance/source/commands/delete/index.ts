@@ -23,7 +23,7 @@ import {
   readDeletedTenant,
 } from "#lib/instance/lifecycle/wait";
 import { previewTarget, REMOTE_NOTE } from "#lib/instance/preview";
-import { instanceRows, toInstance } from "#lib/instance/rows";
+import { instanceRows, nameTenant, toInstance } from "#lib/instance/rows";
 
 /** Delete one checked managed instance, and clear the selection that names it. */
 export default class Delete extends InstanceCommand<typeof Delete> {
@@ -63,10 +63,12 @@ export default class Delete extends InstanceCommand<typeof Delete> {
       command: this.input.command,
     });
 
+    const named = await nameTenant(instance, this.readOrg);
+
     if ((instance.projectCode ?? "") !== "") {
       throw new CommandError({
         code: "project-owned-instance",
-        message: `${instance.name} belongs to a Commerce project.`,
+        message: `${named} belongs to a Commerce project.`,
         hint: "Delete it through the project that owns it.",
         rows: [["Project", instance.projectCode ?? ""]],
       });
@@ -115,7 +117,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
 
     await this.confirm({
       action: "delete",
-      target: `${instance.name} (${baseUrl})`,
+      target: named,
       effects: ["Deletes the instance and all of its data."],
       irreversible: true,
       typeToConfirm: instance.name,
@@ -143,8 +145,8 @@ export default class Delete extends InstanceCommand<typeof Delete> {
 
       output.log.info(
         saved.source === "local"
-          ? `${instance.name} was the instance .aio selected, so .aio no longer selects it.`
-          : `${instance.name} was the selected instance, so the selection is cleared.`
+          ? `${named} was the instance .aio selected, so .aio no longer selects it.`
+          : `${named} was the selected instance, so the selection is cleared.`
       );
       output.next({
         label: "To select another instance, run",

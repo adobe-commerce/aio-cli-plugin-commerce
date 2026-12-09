@@ -16,6 +16,7 @@ import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import { resolveTenant } from "#lib/instance/context/resolve";
 import { adminDestination } from "#lib/instance/context/url";
 import { requireReady } from "#lib/instance/lifecycle/wait";
+import { nameTenant } from "#lib/instance/rows";
 
 /** Open the Admin of an instance in the browser, and print its URL. */
 export default class Open extends InstanceCommand<typeof Open> {
@@ -46,7 +47,9 @@ export default class Open extends InstanceCommand<typeof Open> {
     const url = adminDestination(tenant);
 
     if (input.interactive) {
-      output.log.step(`Opening the Admin of ${tenant.name} in your browser.`);
+      output.log.step(
+        `Opening the Admin of ${await nameTenant(tenant, this.readOrg)} in your browser.`
+      );
 
       await open(url, { wait: false });
     } else {
