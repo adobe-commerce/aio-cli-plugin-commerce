@@ -98,7 +98,7 @@ interface OutputSetup {
  * everything but errors stays silent, since stdout holds only the JSON document.
  *
  * @param setup - The streams, the `--json` state, whether a prompt can run, whether diagnostics
- * print, the painters and whether a prompt just ended.
+ * print, the painters and what the command printed so far.
  */
 export const createOutput = ({
   streams,
@@ -296,7 +296,7 @@ export const createOutput = ({
       const total = () =>
         widths.reduce((sum, width) => sum + width, 2 * (widths.length - 1));
 
-      // Narrows the widest column that is still wider than its header until the table fits.
+      // Narrows the widest column that is still wider than its minimum until the table fits.
       while (total() > widthOf(stdout)) {
         const shrinkable = widths.map((width, index) =>
           width > (minimums[index] ?? 0) ? width : 0

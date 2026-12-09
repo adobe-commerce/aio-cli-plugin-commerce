@@ -68,7 +68,7 @@ Core defines the exit codes. Every plugin uses them with these meanings:
 - On every command that changes remote state or the CLI's own context, except a start that has its own `preview` command: the preview already shows what the start would do.
 - It runs every read and check the real command would (resolve the instance, auth, validate input) and stops before the first change. It only makes calls that change nothing on the service; a call that stores anything, even a plan, is not allowed.
 - Exit codes are the same as a real run: 0 when the command would go ahead, 1, 2 or 3 when a check fails. It never asks for confirmation.
-- The human output starts with the target as rows: the organization and the instance, or the file for a command that changes only local files. Then each change follows as a sentence with the command's own verb, its detail rows, and a note when it can't be undone. When the service did not validate the request, a note says the preview was only checked locally.
+- The human output starts with the target as rows: the organization and the instance, the file for a command that changes only local files, or the project folder for one that changes a project's files. Then each change follows as a sentence with the command's own verb, its detail rows, and a note when it can't be undone. When the service did not validate the request, a note says the preview was only checked locally.
 - With `--json`, the result is core's preview: `dryRun: true`, the target and the changes, as core's preview type defines them.
 
 ## 6. Instance selection and login

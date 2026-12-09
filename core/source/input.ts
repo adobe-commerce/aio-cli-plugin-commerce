@@ -103,7 +103,7 @@ export const canPrompt = (streams: CommandStreams, json: boolean) =>
  * command fails with when it can't prompt for what is missing.
  *
  * @param setup - The streams, whether a prompt can run, the command's words and its positionals,
- * and what runs when a prompt ends.
+ * what the command printed so far, and what runs when a prompt ends.
  */
 export const createInput = ({
   streams,

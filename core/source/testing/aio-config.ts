@@ -43,9 +43,9 @@ interface TempAioConfigOptions {
 
 /**
  * Points aio's config at a global config file in a new temporary folder, with a login and an
- * organization by default, and a workspace when given, and reloads it. It clears every `AIO_*` variable and `DEBUG`, and sets
- * `AIO_CONFIG_FILE`, `XDG_CONFIG_HOME` and `HOME` in the real environment, so child processes see
- * the same config.
+ * organization by default, and a workspace when given, and reloads it. It clears every `AIO_*`
+ * variable and `DEBUG`, and sets `AIO_CONFIG_FILE`, `XDG_CONFIG_HOME` and `HOME` in the real
+ * environment, so child processes see the same config.
  *
  * Run `cleanup` after the test runner restores its own stubs of the environment.
  *

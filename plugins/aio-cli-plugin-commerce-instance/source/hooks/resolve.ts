@@ -75,21 +75,20 @@ const lookUpName = async (
  * acts on: the selector, else the instance bound in the `.aio` at `root`, else the global
  * selection. The `AIO_*` variables are never read. The organization of a saved instance is checked
  * only with `checkOrg`. A tenant id, a URL that opens an instance in a browser, or the base URL of
- * a SaaS instance with no alias and no saved name, is looked up in Commerce Cloud Manager with aio's
- * login, which the hook never starts. With `DEBUG` set, it writes
- * diagnostics on stderr.
+ * a SaaS instance with no alias and no saved name, is looked up in Commerce Cloud Manager with
+ * aio's login, which the hook never starts. With `DEBUG` set, it writes diagnostics on stderr.
  *
  * @param options - The root, the selector and whether to check the organization, and the oclif
  * config the hook runs with.
  *
  * @returns The instance as `aio commerce instance use` saves it, with `source` set to `selector`,
  * `local` or `global`, or `null` when no instance is selected. A saved SaaS instance has the region
- * and environment of its Commerce Cloud Manager record, and its `name` there for display unless it
- * was saved before names were; an instance the selector names has none of these.
+ * and environment of its Commerce Cloud Manager record; an instance the selector names has neither.
  * `aliases` holds its aliases in the organization aio has selected, which needs no login, and
- * `name` its name for messages that name it: the name of the record a tenant id was looked up by,
- * else the name of a saved entry for its base URL, else, for a SaaS instance with no alias, its
- * name in Commerce Cloud Manager. A failed lookup of that last name leaves `name` out.
+ * `name` its name for messages that name it. A saved instance has the name saved with it, unless
+ * it was saved before names were. The selector's has the name of the record a tenant id was looked
+ * up by, else the name of a saved entry for its base URL, else, for a SaaS instance with no alias,
+ * its name in Commerce Cloud Manager. A failed lookup of that last name leaves `name` out.
  * `saved` says whether the instance is saved on this computer: always for a saved instance, and for
  * the selector's when its base URL is the one the `.aio` at `root` selects, the global selection's
  * or an alias's of the organization aio is logged in to. A caller that sends aio's login to the

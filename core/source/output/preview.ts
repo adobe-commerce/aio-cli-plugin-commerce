@@ -91,9 +91,9 @@ export interface PreviewInput {
 }
 
 /**
- * Prints a `--dry-run` for people on stdout: the organization, the instance, the file and the folder
- * the target names, as rows, then each change, then the note. The instance shows by its name when it has one,
- * else by its base URL.
+ * Prints a `--dry-run` for people on stdout: the organization, the instance, the file and the
+ * folder the target names, as rows, then each change, then the note. The instance shows by its
+ * name when it has one, else by its base URL.
  *
  * @param preview - The preview.
  * @param output - The command's output.
