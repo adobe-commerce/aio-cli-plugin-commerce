@@ -58,15 +58,23 @@ describe("commerce:instance:resolve", () => {
       selector: "https://eu1-stage.api.commerce.adobe.com/picked/",
       baseUrl: "https://eu1-stage.api.commerce.adobe.com/picked",
       tenantId: "picked",
+      named: {},
+    },
+    {
+      selector: "https://na1.api.commerce.adobe.com/tenant-code",
+      baseUrl: "https://na1.api.commerce.adobe.com/tenant-code",
+      tenantId: "tenant-code",
+      named: { name: "test-instance" },
     },
     {
       selector: "tenant-code",
       baseUrl: "https://na1.api.commerce.adobe.com/tenant-code",
       tenantId: "tenant-code",
+      named: { name: "test-instance" },
     },
   ])(
-    "returns the instance $selector names over the saved ones, with the global one next to it",
-    ({ selector, baseUrl, tenantId }) => {
+    "returns the instance $selector names over the saved ones, with its name in Commerce Cloud Manager and the global one next to it",
+    ({ selector, baseUrl, tenantId, named }) => {
       config.set("commerce.instance", globalInstance);
 
       bindLocally({
@@ -88,12 +96,37 @@ describe("commerce:instance:resolve", () => {
             source: "selector",
             saved: false,
             global: globalInstance,
+            ...named,
           },
         ],
         errors: [],
       });
     }
   );
+
+  it("returns the instance a SaaS URL names without a name when looking the name up fails", () => {
+    config.delete("ims.contexts.cli");
+
+    const selector = "https://na1.api.commerce.adobe.com/tenant-code";
+
+    expect(
+      runHook("commerce:instance:resolve", { root, selector })
+    ).toStrictEqual({
+      results: [
+        {
+          orgId: "org@AdobeOrg",
+          baseUrl: selector,
+          type: "saas",
+          tenantId: "tenant-code",
+          aliases: [],
+          source: "selector",
+          saved: false,
+          global: null,
+        },
+      ],
+      errors: [],
+    });
+  });
 
   it("returns the instance an alias names in the organization aio is logged in to", () => {
     config.set("commerce.aliases", {

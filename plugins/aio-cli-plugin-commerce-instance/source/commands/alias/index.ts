@@ -23,7 +23,7 @@ import {
   removeAlias,
   saveAlias,
 } from "#lib/instance/context/aliases";
-import { selectorUrl } from "#lib/instance/context/resolve";
+import { selectorInstance } from "#lib/instance/context/resolve";
 import { parseInstanceUrl } from "#lib/instance/context/url";
 import { previewTarget } from "#lib/instance/preview";
 import { linkUrl } from "#lib/instance/rows";
@@ -80,19 +80,19 @@ export default class Alias extends InstanceCommand<typeof Alias> {
       return await this.list();
     }
 
-    const instance = parseInstanceUrl(
-      await selectorUrl(args.instance, {
-        ccm: this.ccm,
-        readOrg: this.readOrg,
-        diagnostics: this.diagnostics,
-        command: this.input.command,
-      })
-    );
+    const selected = await selectorInstance(args.instance, {
+      ccm: this.ccm,
+      readOrg: this.readOrg,
+      diagnostics: this.diagnostics,
+      command: this.input.command,
+    });
 
+    const instance = parseInstanceUrl(selected.baseUrl);
     const { baseUrl } = instance;
 
     const named = formatInstance({
       ...instance,
+      name: selected.name,
       aliases: await aliasesOf(baseUrl, this.readOrg),
     });
 

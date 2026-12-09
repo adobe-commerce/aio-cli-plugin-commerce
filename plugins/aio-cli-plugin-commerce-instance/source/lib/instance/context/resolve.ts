@@ -167,8 +167,8 @@ const readSaved = async ({ output, diagnostics, readOrg }: Resolver) => {
   return saved;
 };
 
-// The base URL of the organization's instance whose tenant id is `tenantId`, or `null`.
-const tenantIdUrl = async (
+// The base URL and name of the organization's instance whose tenant id is `tenantId`, or `null`.
+const findTenantId = async (
   tenantId: string,
   {
     ccm,
@@ -190,16 +190,22 @@ const tenantIdUrl = async (
       candidate.code === tenantId && candidate.state !== "DEPROVISIONED"
   );
 
-  return tenant === undefined ? null : instanceUrls(tenant).baseUrl;
+  const baseUrl = tenant === undefined ? null : instanceUrls(tenant).baseUrl;
+
+  return tenant === undefined || baseUrl === null
+    ? null
+    : { baseUrl, name: tenant.name };
 };
 
 /**
- * The base URL that `selector` names: the selector itself when it is a URL, else the URL an alias
+ * The instance that `selector` names: the selector itself when it is a URL, else the URL an alias
  * saved on this computer names, else the base URL of the organization's instance with that tenant
  * id. An alias wins over a tenant id of the same name. The URL is not validated here.
  *
  * @param selector - What the user passed as the instance.
  * @param resolver - The command's Commerce Cloud Manager client, diagnostics and words.
+ *
+ * @returns Its base URL, and for a tenant id the name of its Commerce Cloud Manager record.
  *
  * @throws {CommandError} `invalid-saas-host`, exit 2, with the base URL in `details.baseUrl`, if it
  * is the URL of an instance's Admin or of its page in Experience Cloud.
@@ -209,17 +215,19 @@ const tenantIdUrl = async (
  * @throws {CommandError} `instance-not-found`, exit 3, if no instance of the organization has that
  * tenant id.
  */
-export const selectorUrl = async (
+export const selectorInstance = async (
   selector: string,
   resolver: Pick<Resolver, "ccm" | "diagnostics" | "readOrg" | "command">
 ) => {
   if (selector.includes("://")) {
     const tenantId = browserUrlTenantId(selector);
 
-    const baseUrl =
-      tenantId === null ? null : await tenantIdUrl(tenantId, resolver);
+    const found =
+      tenantId === null ? null : await findTenantId(tenantId, resolver);
 
-    if (baseUrl !== null) {
+    if (found !== null) {
+      const { baseUrl } = found;
+
       throw new CommandError({
         code: "invalid-saas-host",
         message: `${selector} is a page of the instance, not its base URL.`,
@@ -240,13 +248,13 @@ export const selectorUrl = async (
       });
     }
 
-    return selector;
+    return { baseUrl: selector, name: undefined };
   }
 
   const aliased = await aliasUrl(selector, resolver);
 
   if (aliased !== null) {
-    return aliased;
+    return { baseUrl: aliased, name: undefined };
   }
 
   if (!isTenantId(selector)) {
@@ -259,9 +267,9 @@ export const selectorUrl = async (
     });
   }
 
-  const baseUrl = await tenantIdUrl(selector, resolver);
+  const found = await findTenantId(selector, resolver);
 
-  if (baseUrl === null) {
+  if (found === null) {
     throw new CommandError({
       code: "instance-not-found",
       message: `Couldn't find an instance with tenant id ${selector} in ${await resolver.readOrg()}.`,
@@ -272,10 +280,10 @@ export const selectorUrl = async (
 
   resolver.diagnostics.debug("Resolved the tenant id", {
     tenantId: selector,
-    baseUrl,
+    baseUrl: found.baseUrl,
   });
 
-  return baseUrl;
+  return found;
 };
 
 // The base URL the user named, as a URL, an alias or a tenant id.
@@ -283,7 +291,7 @@ const readSelector = async (
   selector: string,
   resolver: Pick<Resolver, "ccm" | "diagnostics" | "readOrg" | "command">
 ) => {
-  const baseUrl = await selectorUrl(selector, resolver);
+  const { baseUrl } = await selectorInstance(selector, resolver);
 
   resolver.diagnostics.debug("Resolved the instance", {
     baseUrl,

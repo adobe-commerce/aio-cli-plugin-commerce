@@ -25,7 +25,7 @@ import {
 import {
   askInstance,
   findInstance,
-  selectorUrl,
+  selectorInstance,
 } from "#lib/instance/context/resolve";
 import { readInstanceEntry, setInstance } from "#lib/instance/context/store";
 import { previewTarget } from "#lib/instance/preview";
@@ -61,27 +61,29 @@ export default class Use extends InstanceCommand<typeof Use> {
       input.require({}, [{ input: "alias", value: flags.alias }]);
     }
 
-    const target =
+    const selected =
       args.instance === undefined
+        ? undefined
+        : await selectorInstance(args.instance, {
+            ccm: this.ccm,
+            readOrg: this.readOrg,
+            diagnostics: this.diagnostics,
+            command: this.input.command,
+          });
+
+    const target =
+      selected === undefined
         ? await askInstance({
             ccm: this.ccm,
             readOrg: this.readOrg,
             input,
             diagnostics: this.diagnostics,
           })
-        : await findInstance(
-            await selectorUrl(args.instance, {
-              ccm: this.ccm,
-              readOrg: this.readOrg,
-              diagnostics: this.diagnostics,
-              command: this.input.command,
-            }),
-            {
-              ccm: this.ccm,
-              diagnostics: this.diagnostics,
-              readOrg: this.readOrg,
-            }
-          );
+        : await findInstance(selected.baseUrl, {
+            ccm: this.ccm,
+            diagnostics: this.diagnostics,
+            readOrg: this.readOrg,
+          });
 
     if (flags["dry-run"]) {
       return this.preview({

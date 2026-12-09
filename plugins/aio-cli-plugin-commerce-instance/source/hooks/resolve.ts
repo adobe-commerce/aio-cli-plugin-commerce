@@ -15,16 +15,19 @@ import { findSelectedOrg } from "@adobe/aio-cli-lib-commerce";
 import { createHookSession } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
 import { aliasesOf } from "#lib/instance/context/aliases";
-import { selectorUrl } from "#lib/instance/context/resolve";
+import { selectorInstance } from "#lib/instance/context/resolve";
 import {
   getInstance,
   readInstanceEntry,
   readSavedInstance,
   savedInstances,
 } from "#lib/instance/context/store";
-import { parseInstanceUrl } from "#lib/instance/context/url";
+import { instanceUrls, parseInstanceUrl } from "#lib/instance/context/url";
 
+import type { Diagnostics } from "@adobe/aio-cli-lib-commerce";
 import type { Interfaces } from "@oclif/core";
+import type { CommerceCloudManagerClient } from "#lib/ccm/api-client";
+import type { Tenant } from "#lib/ccm/types";
 
 /** What a plugin passes to the `commerce:instance:resolve` hook. */
 export interface InstanceResolveOptions {
@@ -39,12 +42,45 @@ export interface InstanceResolveOptions {
   checkOrg?: boolean;
 }
 
+// The name of the organization's SaaS instance at `baseUrl` in Commerce Cloud Manager. A failed
+// lookup only costs the name in messages, so it goes to diagnostics and the hook goes on.
+const lookUpName = async (
+  baseUrl: string,
+  {
+    ccm,
+    diagnostics,
+    readOrg,
+  }: {
+    ccm: CommerceCloudManagerClient;
+    diagnostics: Diagnostics;
+    readOrg: () => Promise<string>;
+  }
+) => {
+  let tenants: readonly Tenant[] = [];
+
+  try {
+    ({ tenants } = await ccm.listTenants({ ownerId: await readOrg() }));
+  } catch (error) {
+    diagnostics.debug("Couldn't look up the instance's name", {
+      baseUrl,
+      error,
+    });
+  }
+
+  return tenants.find(
+    (tenant) =>
+      tenant.state !== "DEPROVISIONED" &&
+      instanceUrls(tenant).baseUrl === baseUrl
+  )?.name;
+};
+
 /**
  * The `commerce:instance:resolve` hook, which other plugins run to learn the instance a command
  * acts on: the selector, else the instance bound in the `.aio` at `root`, else the global
  * selection. The `AIO_*` variables are never read. The organization of a saved instance is checked
- * only with `checkOrg`. A tenant id, or a URL that opens an instance in a browser, is looked up in
- * Commerce Cloud Manager with aio's login, which the hook never starts. With `DEBUG` set, it writes
+ * only with `checkOrg`. A tenant id, a URL that opens an instance in a browser, or the base URL of
+ * a SaaS instance with no alias and no saved name, is looked up in Commerce Cloud Manager with aio's
+ * login, which the hook never starts. With `DEBUG` set, it writes
  * diagnostics on stderr.
  *
  * @param options - The root, the selector and whether to check the organization, and the oclif
@@ -55,7 +91,9 @@ export interface InstanceResolveOptions {
  * and environment of its Commerce Cloud Manager record, and its `name` there for display unless it
  * was saved before names were; an instance the selector names has none of these.
  * `aliases` holds its aliases in the organization aio has selected, which needs no login, and
- * `name` its name when a saved entry for its base URL has one, for messages that name it.
+ * `name` its name for messages that name it: the name of the record a tenant id was looked up by,
+ * else the name of a saved entry for its base URL, else, for a SaaS instance with no alias, its
+ * name in Commerce Cloud Manager. A failed lookup of that last name leaves `name` out.
  * `saved` says whether the instance is saved on this computer: always for a saved instance, and for
  * the selector's when its base URL is the one the `.aio` at `root` selects, the global selection's
  * or an alias's of the organization aio is logged in to. A caller that sends aio's login to the
@@ -110,9 +148,13 @@ export default async function resolve({
 
   const ccm = createCommerceCloudManagerClient({ auth: session, diagnostics });
 
-  const instance = parseInstanceUrl(
-    await selectorUrl(selector, { ccm, diagnostics, readOrg })
-  );
+  const selected = await selectorInstance(selector, {
+    ccm,
+    diagnostics,
+    readOrg,
+  });
+
+  const instance = parseInstanceUrl(selected.baseUrl);
 
   const aliases = await aliasesOf(instance.baseUrl, readOrg);
 
@@ -129,7 +171,12 @@ export default async function resolve({
     global: readInstanceEntry("global"),
   };
 
-  const name = entry?.type === "saas" ? entry.name : undefined;
+  const name =
+    selected.name ??
+    (entry?.type === "saas" ? entry.name : undefined) ??
+    (instance.type === "saas" && aliases.length === 0
+      ? await lookUpName(instance.baseUrl, { ccm, diagnostics, readOrg })
+      : undefined);
 
   return name === undefined ? answer : { ...answer, name };
 }
