@@ -25,7 +25,7 @@ import { runPluginHook } from "#hook";
 import { canPrompt, createInput, matchOptions, withoutOptions } from "#input";
 import { reportFailure, unexpectedFailure } from "#output/failure";
 import { renderPreview } from "#output/preview";
-import { createOutput, writeGuide } from "#output/print";
+import { createOutput } from "#output/print";
 import { createPaint } from "#output/style";
 
 import type { Config, Interfaces } from "@oclif/core";
@@ -380,8 +380,11 @@ export abstract class CommerceCommand<
 
     const { stderr } = this.#streams;
 
-    if (this.#promptEnded()) {
-      writeGuide(stderr);
+    // The tree leaves the trail, so a blank line sets it apart from the block above.
+    this.#promptEnded();
+
+    if (!this.jsonEnabled()) {
+      stderr.write("\n");
     }
 
     this.#rail = true;

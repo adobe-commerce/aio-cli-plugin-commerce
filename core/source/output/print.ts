@@ -78,7 +78,7 @@ interface OutputSetup {
  *
  * @param stream - The stream the prompt drew on.
  */
-export const writeGuide = (stream: OutputStream) => {
+const writeGuide = (stream: OutputStream) => {
   clackLog.message([], { output: stream });
 };
 
@@ -100,8 +100,8 @@ export const createOutput = ({
 }: OutputSetup) => {
   const { stdout, stderr } = streams;
 
-  // Context rows after a message get a blank line off the rail, so they don't read as part of it.
-  let afterMessage = false;
+  // The block stderr ended with, which decides whether the next block needs a blank line above it.
+  let last: "message" | "context" | undefined;
 
   const level = (
     print: (message: string, options: LogMessageOptions) => void
@@ -125,7 +125,7 @@ export const createOutput = ({
           spacing: guide ? above : 0,
         });
 
-        afterMessage = true;
+        last = "message";
       }
     };
 
@@ -149,7 +149,11 @@ export const createOutput = ({
 
   const print = (text: string, href?: string) => {
     if (!json) {
-      afterMessage = false;
+      if (last === "context") {
+        stderr.write("\n");
+      }
+
+      last = undefined;
       separate();
       stdout.write(
         `${href === undefined ? text : paint.stdout.link(text, cleanText(href))}\n`
@@ -321,11 +325,11 @@ export const createOutput = ({
         clackLog.message(formatRows(rows, paint.stderr), { output: stderr });
       } else {
         stderr.write(
-          `${afterMessage ? "\n" : ""}${formatRows(rows, paint.stderr)}\n\n`
+          `${last === "message" ? "\n" : ""}${formatRows(rows, paint.stderr)}\n`
         );
       }
 
-      afterMessage = false;
+      last = "context";
     },
     /**
      * Shows a spinner on stderr that names the phase of slow work, and clears it when the work

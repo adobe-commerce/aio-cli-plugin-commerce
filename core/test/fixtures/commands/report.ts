@@ -233,6 +233,7 @@ export class Report extends CommerceCommand<typeof Report> {
 
       default: {
         output.log.info("logged", { possibleCauses: ["Is it the right id?"] });
+        output.context([["Thing", "t-1"]]);
 
         output.next({
           label: "Check it",

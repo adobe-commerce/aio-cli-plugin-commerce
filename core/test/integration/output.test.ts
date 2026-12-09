@@ -208,6 +208,12 @@ describe("the output", () => {
     expect(json.json).toStrictEqual({ view: "log" });
   });
 
+  it("never prints two blank lines in a row between a message, context rows and a next step", async () => {
+    const run = await runCommand(Report, ["--view=log"]);
+
+    expect(run.stderr).not.toContain("\n\n\n");
+  });
+
   it("prints a next step after a blank line, with no guide line above it", async () => {
     const run = await runCommand(Report, ["--view=log"]);
     const lines = run.stderr.split("\n");
