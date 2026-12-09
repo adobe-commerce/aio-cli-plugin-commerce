@@ -100,13 +100,20 @@ describe("the output", () => {
     expect(piped.rawStdout).toContain("帝国ホテル\tREADY");
   });
 
-  it("prints labeled rows on stdout", async () => {
+  it("prints labeled rows on stdout, in groups after a blank line, with every value in one column", async () => {
     const run = await runCommand(Report, ["--view=rows"]);
 
-    expect(run.stdout.split("\n").slice(0, 2)).toStrictEqual([
-      `Name${" ".repeat(12)}alpha`,
-      `Base URL${" ".repeat(8)}https://a.example.com`,
-    ]);
+    expect(run.stdout).toBe(
+      [
+        `Name${" ".repeat(12)}alpha`,
+        `Base URL${" ".repeat(8)}https://a.example.com`,
+        "",
+        "Experience URL  first",
+        `${" ".repeat(16)}second`,
+        "Docs",
+        "",
+      ].join("\n")
+    );
   });
 
   it("prints each check on one line with the commands that help a failed check or a warning, in groups, then counts each status and the fixable checks", async () => {
@@ -185,14 +192,14 @@ describe("the output", () => {
     expect(piped.stdout).toBe("t-1\n");
   });
 
-  it("keeps human messages on stderr and out of --json", async () => {
+  it("keeps human messages on stderr, with their possible causes under them, and out of --json", async () => {
     const human = await runCommand(Report, ["--view=log"]);
 
     const json = await runCommand(Report, ["--view=log", "--json"]);
 
     expect(human.stdout).toBe("printed\n");
 
-    expect(human.stderr).toContain("logged");
+    expect(human.stderr).toMatch(/logged\n\W*Is it the right id\?\n/u);
 
     expect(json.stderr).toBe("");
 

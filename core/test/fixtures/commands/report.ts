@@ -76,14 +76,17 @@ export class Report extends CommerceCommand<typeof Report> {
       }
 
       case "rows": {
-        output.rows([
-          ["Name", "alpha"],
+        output.rows(
           [
-            "Base URL",
-            { text: "https://a.example.com", href: "https://a.example.com" },
+            ["Name", "alpha"],
+            [
+              "Base URL",
+              { text: "https://a.example.com", href: "https://a.example.com" },
+            ],
           ],
-          ["Notes", "first\nsecond"],
-        ]);
+          [],
+          [["Experience URL", "first\nsecond"]]
+        );
 
         output.print("Docs", "https://docs.example.com");
 
@@ -229,7 +232,7 @@ export class Report extends CommerceCommand<typeof Report> {
       }
 
       default: {
-        output.log.info("logged");
+        output.log.info("logged", { possibleCauses: ["Is it the right id?"] });
 
         output.next({
           label: "Check it",

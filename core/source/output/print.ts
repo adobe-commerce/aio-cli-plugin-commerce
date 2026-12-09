@@ -48,6 +48,15 @@ export type Cell = string | { text: string; token?: Token; href?: string };
 // The columns of clack's symbol or guide and the two spaces before each line.
 const RAIL_WIDTH = 3;
 
+/** What a message carries besides its text. */
+interface MessageOptions {
+  /**
+   * Questions that name what may have caused what the message reports, when the command can only
+   * guess, each on its own line under the message as an error's are.
+   */
+  possibleCauses?: readonly string[];
+}
+
 /** Where a command writes and how it writes there. */
 interface OutputSetup {
   streams: CommandStreams;
@@ -94,8 +103,13 @@ export const createOutput = ({
   const level = (
     print: (message: string, options: LogMessageOptions) => void
   ) => {
-    const write = (message: string, spacing?: number) => {
+    const write = (
+      message: string,
+      { possibleCauses = [] }: MessageOptions,
+      spacing?: number
+    ) => {
       if (!json) {
+        const text = [message, ...possibleCauses.map(cleanText)].join("\n");
         const above = promptEnded() ? 1 : (spacing ?? 1);
         const guide = rail();
 
@@ -103,7 +117,7 @@ export const createOutput = ({
           stderr.write("\n");
         }
 
-        print(formatText(message, paint.stderr, widthOf(stderr) - RAIL_WIDTH), {
+        print(formatText(text, paint.stderr, widthOf(stderr) - RAIL_WIDTH), {
           output: stderr,
           spacing: guide ? above : 0,
         });
@@ -111,12 +125,12 @@ export const createOutput = ({
     };
 
     return Object.assign(
-      (message: string) => {
-        write(message);
+      (message: string, options: MessageOptions = {}) => {
+        write(message, options);
       },
       {
-        tight: (message: string) => {
-          write(message, 0);
+        tight: (message: string, options: MessageOptions = {}) => {
+          write(message, options, 0);
         },
       }
     );
@@ -149,7 +163,9 @@ export const createOutput = ({
   return {
     /**
      * Messages for people on stderr, with clack's symbols. Once a prompt or a follow ran, a message
-     * has clack's guide line above it, else a blank line. Silent under `--json`.
+     * has clack's guide line above it, else a blank line. A message takes `possibleCauses`, such as
+     * `log.info("Not associated.", { possibleCauses: ["Is w-1 the workspace's id?"] })`. Silent
+     * under `--json`.
      */
     log,
     /**
@@ -248,12 +264,19 @@ export const createOutput = ({
       }
     },
     /**
-     * Prints labeled values as the command's result on stdout, one per line.
+     * Prints labeled values as the command's result on stdout, one per line, with a blank line
+     * between groups. The values of every group start in the same column.
      *
-     * @param rows - The labels and values.
+     * @param groups - The labels and values, one array per group, such as
+     * `output.rows(identity, urls)`.
      */
-    rows: (rows: readonly Row[]) => {
-      print(formatRows(rows, paint.stdout));
+    rows: (...groups: readonly (readonly Row[])[]) => {
+      print(
+        groups
+          .filter((rows) => rows.length > 0)
+          .map((rows) => formatRows(rows, paint.stdout))
+          .join("\n\n")
+      );
     },
     /**
      * Prints checks as the command's result on stdout: per check, a status glyph, its label and
