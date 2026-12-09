@@ -193,7 +193,7 @@ describe("saved instance", () => {
     expect(config.get("commerce.instance", "global")).toStrictEqual(instance);
   });
 
-  it("saves globally in a folder whose .aio selects another instance, naming that instance in a warning and the selected one in the doctor step", () => {
+  it("saves globally in a project that selects another instance, naming that instance in a warning and the selected one in the doctor step", () => {
     const { code, stdout, stderr, configChanged } = runScenario({
       local: true,
       steps: [

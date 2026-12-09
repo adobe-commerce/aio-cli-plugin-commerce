@@ -51,7 +51,7 @@ interface Resolver {
 /** How a command came to act on an instance, as people read it. */
 export const SOURCES = {
   selector: "named in the command",
-  local: "selected in .aio",
+  local: "selected by this project",
   global: "saved default",
   prompt: "picked at the prompt",
 } as const;

@@ -33,7 +33,7 @@ export default class List extends InstanceCommand<typeof List> {
   static override summary =
     "List the Commerce instances of the current organization";
   static override description =
-    "Instances are sorted by name. On a terminal, the name of the instance that commands use here when you don't name one is green: the one this folder's .aio selects, or else the saved default. On a terminal that shows hyperlinks, the name of a ready instance links to the page open opens.";
+    "Instances are sorted by name. On a terminal, the name of the instance that commands use here when you don't name one is green: the instance this project selects, else the saved default. On a terminal that shows hyperlinks, the name of a ready instance links to the page open opens.";
   static override hiddenAliases = ["commerce:instance:ls"];
   static override examples = [
     "<%= config.bin %> <%= command.id %>",
