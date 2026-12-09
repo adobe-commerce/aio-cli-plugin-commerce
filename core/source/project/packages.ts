@@ -28,7 +28,8 @@ import { ProjectDraft } from "#project/draft";
 import type { Agent, ResolvedCommand } from "package-manager-detector";
 import type { Diagnostics } from "#diagnostics";
 
-const SUPPORTED_MANAGERS = ["npm", "pnpm", "yarn", "bun"] as const;
+/** The package managers core runs, for a flag's options or a check of a name. */
+export const SUPPORTED_MANAGERS = ["npm", "pnpm", "yarn", "bun"] as const;
 
 /** A package manager core runs: npm, pnpm, yarn or bun. */
 export type PackageManagerName = (typeof SUPPORTED_MANAGERS)[number];

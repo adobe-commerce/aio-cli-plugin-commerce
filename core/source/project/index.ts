@@ -24,6 +24,7 @@ export {
   findInstalledPackage,
   findMissingPackages,
   getPackageManager,
+  SUPPORTED_MANAGERS,
 } from "#project/packages";
 
 export type { PackageManager, PackageManagerName } from "#project/packages";
