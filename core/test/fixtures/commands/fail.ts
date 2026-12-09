@@ -11,6 +11,7 @@
  */
 
 import { CommandError, CommerceCommand } from "@adobe/aio-cli-lib-commerce";
+import { emphasize } from "@adobe/aio-cli-lib-commerce/output";
 
 /**
  * Fails with a command error, wrapped in another error, with a possible cause, rows, next steps and
@@ -23,7 +24,7 @@ export class Fail extends CommerceCommand<typeof Fail> {
     cause: new CommandError({
       code: "thing-missing",
       exit: "not-found",
-      message: "No thing t-1.",
+      message: `No thing ${emphasize("t-1")}.`,
       possibleCauses: ["Was it deleted?"],
       hint: "Create it first.",
       rows: [["Thing", "t-1"]],

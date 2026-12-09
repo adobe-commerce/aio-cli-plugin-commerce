@@ -28,6 +28,7 @@ describe(createPaint, () => {
   it.each([
     ["info", "\u001B[36mREADY\u001B[39m"],
     ["progress", "\u001B[34mREADY\u001B[39m"],
+    ["emphasis", "\u001B[1mREADY\u001B[22m"],
   ] as const)(
     "paints the %s role in its default color",
     async (role, painted) => {

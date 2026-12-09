@@ -27,6 +27,8 @@ const runCommand = createCommandRunner({
 const CYAN = "\u001B[36m";
 const MAGENTA = "\u001B[35m";
 const GREEN = "\u001B[32m";
+const BOLD = "\u001B[1m";
+const BOLD_OFF = "\u001B[22m";
 const DEFAULT_COLOR = "\u001B[39m";
 const RIGHT_TO_LEFT_OVERRIDE = String.fromCodePoint(0x20_2e);
 
@@ -311,6 +313,22 @@ describe("the output", () => {
     expect(run.rawStderr).toContain("Run `--name` or this:");
 
     expect(run.rawStderr).toContain("`aio thing get --follow`");
+  });
+
+  it("shows an emphasized id in bold without its marks where colors show, plain where they don't, and leaves a glob alone", async () => {
+    const colored = await runCommand(Report, ["--view=markup"]);
+
+    vi.stubEnv("FORCE_COLOR", undefined);
+
+    const plain = await runCommand(Report, ["--view=markup"]);
+
+    expect(colored.rawStderr).toContain(`${BOLD}t-1${BOLD_OFF}`);
+
+    expect(colored.rawStderr).toContain(`${BOLD}1.4.0${BOLD_OFF}`);
+
+    expect(plain.rawStderr).toMatch(/\bt-1\b.*\b1\.4\.0\b.*\*\*\/\*\.ts/u);
+
+    expect(`${colored.stderr}${plain.stderr}`).not.toContain("**t-1**");
   });
 
   it("wraps a list item under its own indent", async () => {

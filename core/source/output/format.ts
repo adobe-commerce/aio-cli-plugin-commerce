@@ -21,6 +21,10 @@ const COMMAND_LINE = /^(?<indent>\s*)`(?<command>[^`]+)`\s*$/u;
 
 const INLINE_COMMAND = /`[^`\n]+`/gu;
 
+// Text between double asterisks that starts and ends with neither a space nor an asterisk, so a
+// glob such as **/*.ts is left alone.
+const EMPHASIS = /\*\*(?<text>[^\s*](?:[^\n*]*[^\s*])?)\*\*/gu;
+
 // Wrapping breaks only at spaces, so a command's spaces become no-break spaces while it wraps.
 /** A space that wrapping never breaks at; formatText turns it back into a space. */
 export const NO_BREAK = "\u00A0";
@@ -44,12 +48,32 @@ export const widthOf = (stream: { columns?: number }) =>
   stream.columns === undefined || stream.columns < 20 ? 80 : stream.columns;
 
 /**
+ * Marks an id or a version inside a message, error, hint or check, which shows it in the
+ * `emphasis` style where the stream gets colors and plain elsewhere. Table cells, rows and prompts
+ * show it as it is, so keep it to running text.
+ *
+ * @param text - The id or version, such as `1.4.0`.
+ *
+ * @example
+ * output.log.success(`Installed ${emphasize(version)}.`);
+ */
+export const emphasize = (text: string) => `**${text}**`;
+
+/**
+ * Removes the marks of {@link emphasize}, for text that goes into a JSON document.
+ *
+ * @param text - Text with the markup.
+ */
+export const plainText = (text: string) => text.replaceAll(EMPHASIS, "$<text>");
+
+/**
  * Renders core's text markup and wraps the prose. A line that holds only a command in backticks
  * shows the command in the `command` color, without the backticks, and is never wrapped. A command
  * in backticks inside a line shows the same way where the stream gets colors, and keeps its
- * backticks where it doesn't, so it stays set apart. Prose wraps between words and continues under
- * the line's indent; a word longer than the line, such as a URL or a path, and a command in
- * backticks stay whole.
+ * backticks where it doesn't, so it stays set apart. Text {@link emphasize} marks shows in the
+ * `emphasis` style where the stream gets colors, and plain where it doesn't. Prose wraps between
+ * words and continues under the line's indent; a word longer than the line, such as a URL or a
+ * path, and a command in backticks stay whole.
  *
  * @param text - Lines of text with the markup.
  * @param paint - The painter of the stream the text goes to.
@@ -75,7 +99,10 @@ export const formatText = (text: string, paint: Paint, width: number) =>
           return paint.colored
             ? paint("command", command.slice(1, -1))
             : command;
-        });
+        })
+        .replaceAll(EMPHASIS, (_span, marked: string) =>
+          paint("emphasis", marked)
+        );
 
       return wrapAnsi(prose, width - indent.length, { hard: false })
         .replaceAll(NO_BREAK, " ")

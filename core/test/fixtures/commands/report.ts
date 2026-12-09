@@ -13,7 +13,7 @@
 import { setTimeout } from "node:timers/promises";
 
 import { CommerceCommand, commerceFlags } from "@adobe/aio-cli-lib-commerce";
-import { formatList } from "@adobe/aio-cli-lib-commerce/output";
+import { emphasize, formatList } from "@adobe/aio-cli-lib-commerce/output";
 import { Flags } from "@oclif/core";
 
 /** Prints its result with the renderer `--view` names. */
@@ -272,6 +272,7 @@ export class Report extends CommerceCommand<typeof Report> {
             "Run `--name` or this:",
             "`aio thing list`",
             "When the thing shows no state yet after a few minutes, run `aio thing get --follow` and wait.",
+            `Thing ${emphasize("t-1")} runs ${emphasize("1.4.0")}, files match **/*.ts.`,
           ].join("\n")
         );
 

@@ -23,6 +23,7 @@ const DEFAULT_COLORS = {
   error: "red",
   info: "cyan",
   progress: "blue",
+  emphasis: "bold",
   muted: "dim",
 };
 
@@ -38,6 +39,7 @@ const themeSchema = v.object({
       error: v.string(),
       info: v.string(),
       progress: v.string(),
+      emphasis: v.string(),
       muted: v.string(),
     })
   ),

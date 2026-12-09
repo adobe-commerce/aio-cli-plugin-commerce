@@ -19,6 +19,7 @@ import {
   formatCommand,
   formatRows,
   formatText,
+  plainText,
   widthOf,
 } from "#output/format";
 import { layoutAfter, separatorAbove, writeSeparator } from "#output/layout";
@@ -90,10 +91,12 @@ export const reportFailure = (failure: CommandError, output: FailureOutput) => {
     output.logJson({
       error: {
         code: failure.code,
-        message,
+        message: plainText(message),
         possibleCauses:
-          possibleCauses.length === 0 ? undefined : possibleCauses,
-        hint,
+          possibleCauses.length === 0
+            ? undefined
+            : possibleCauses.map(plainText),
+        hint: hint === undefined ? undefined : plainText(hint),
         next: next.map(({ command }) => ({
           command: formatCommand(command),
           argv: command,

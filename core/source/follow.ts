@@ -18,7 +18,7 @@ import { unicode } from "@clack/prompts";
 import stringWidth from "fast-string-width";
 
 import { CommandError } from "#errors";
-import { cleanText, formatCommand, widthOf } from "#output/format";
+import { cleanText, emphasize, formatCommand, widthOf } from "#output/format";
 
 import type { Diagnostics } from "#diagnostics";
 import type { OutputStream } from "#output/print";
@@ -281,10 +281,17 @@ const createProgress = (context: FollowContext, activity: string) => {
   };
 };
 
-/** Says that following stopped while the operation keeps going, and where its watcher logs. */
-const stoppedFollowing = <S>(operation: FollowOperation<S>, after = "") =>
+/**
+ * Says that following stopped while the operation, named by `id`, keeps going, and where its
+ * watcher logs.
+ */
+const stoppedFollowing = <S>(
+  operation: FollowOperation<S>,
+  id: string,
+  after = ""
+) =>
   [
-    `Stopped following ${operation.id}${after}. It keeps going.`,
+    `Stopped following ${id}${after}. It keeps going.`,
     ...(operation.watcherLog === undefined
       ? []
       : [
@@ -303,7 +310,11 @@ const printTimeout = <S>(
       "",
       paint(
         "warning",
-        stoppedFollowing(operation, ` after ${formatDuration(timeoutMs)}`)
+        stoppedFollowing(
+          operation,
+          paint("emphasis", operation.id),
+          ` after ${formatDuration(timeoutMs)}`
+        )
       ),
       "Continue with",
       paint("command", formatCommand(operation.resume)),
@@ -441,7 +452,7 @@ export const followOperation = async <S>(
     throw new CommandError({
       exit: "interrupted",
       code: "cancelled",
-      message: stoppedFollowing(operation),
+      message: stoppedFollowing(operation, emphasize(operation.id)),
       next: [{ label: "Continue with", command: operation.resume }],
     });
   }
