@@ -12,6 +12,8 @@
 
 import { Flags } from "@oclif/core";
 
+import type { Interfaces } from "@oclif/core";
+
 const DURATION = /^(?<amount>\d+)(?<unit>[hms])$/u;
 
 const UNIT_MS = { h: 3_600_000, m: 60_000, s: 1000 };
@@ -30,10 +32,16 @@ const MAX_TIMEOUT_MS = 2_147_483_647;
  * @example
  * status: withHiddenOptions(Flags.string({ options: STATUSES, multiple: true }), OLD_STATUSES),
  */
-export const withHiddenOptions = <F extends object>(
-  flag: F,
+export const withHiddenOptions = <T>(
+  flag: Interfaces.OptionFlag<T>,
   hiddenOptions: readonly string[]
-) => ({ ...flag, hiddenOptions });
+) => {
+  // The list stays out of the flag's type, so oclif still infers the command's flags from it.
+  const extended = { ...flag, hiddenOptions };
+  const hidden: Interfaces.OptionFlag<T> = extended;
+
+  return hidden;
+};
 
 /** How long a follow waits when `--timeout` is not given. */
 export const DEFAULT_FOLLOW_TIMEOUT_MS = 300_000;

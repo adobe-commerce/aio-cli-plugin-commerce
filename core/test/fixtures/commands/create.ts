@@ -10,7 +10,10 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommerceCommand } from "@adobe/aio-cli-lib-commerce";
+import {
+  CommerceCommand,
+  withHiddenOptions,
+} from "@adobe/aio-cli-lib-commerce";
 import { text } from "@clack/prompts";
 import { Args, Flags } from "@oclif/core";
 
@@ -31,6 +34,10 @@ export class Create extends CommerceCommand<typeof Create> {
       multiple: true,
       delimiter: ",",
     })(),
+    status: withHiddenOptions(
+      Flags.string({ options: ["open"], multiple: true }),
+      ["closed"]
+    ),
   };
 
   override async run() {
@@ -65,6 +72,9 @@ export class Create extends CommerceCommand<typeof Create> {
 
     output.print(`${name} ${region}`);
 
-    return { name, region, size: flags.size, colors: flags.colors };
+    // A flag with hidden options keeps its type, so the command reads it without a cast.
+    const status: string[] | undefined = flags.status;
+
+    return { name, region, size: flags.size, colors: flags.colors, status };
   }
 }
