@@ -16,6 +16,6 @@ export type { Cell, Output } from "#output/print";
 
 export type { Row } from "#errors";
 
-export { formatCommand, formatList } from "#output/format";
+export { formatCommand, formatInstance, formatList } from "#output/format";
 
 export { instanceContext } from "#output/preview";

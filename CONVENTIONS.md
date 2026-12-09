@@ -91,6 +91,7 @@ Core defines the exit codes. Every plugin uses them with these meanings:
 - A next step goes to stderr after a blank line, with no guide line above it, as its label and then its command on its own line.
 - A next step's label is an order only when the step is required or fixes something, such as `Log in.`, and an optional step reads as an option, such as `To see the details, run`.
 - Prose wraps between words at the terminal width, or at a fixed width when the width is unknown. A URL, path, id, command or JSON block is never broken.
+- A message, prompt or receipt names an instance by its alias, else its name, followed by its tenant id for SaaS or its base URL for PaaS in parentheses, or by its base URL alone when it has neither, as core's `formatInstance` does.
 - In a message, backticks mark a command. A command on its own line shows in the command color without its backticks; a command inside a sentence keeps its backticks. Ids, versions and URLs stay in the normal color. Text a service returned is cleaned of escape, control and bidi characters before it prints.
 - Colors come from core's tokens, which users can change in aio's theme file, as core's [README](core/README.md#colors) says. Color never carries meaning alone. There is no color off a terminal, with `NO_COLOR`, or with `AIO_DISABLE_THEME`; `FORCE_COLOR` forces it. Help stays plain text.
 - Diagnostics go through tslog, on stderr, only with `--verbose` or `DEBUG`. Secret values and bearer tokens are masked in every line.

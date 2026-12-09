@@ -149,3 +149,30 @@ export const formatList = (
     .map((line) => `${LIST_INDENT}${line}`)
     .join("\n");
 };
+
+/**
+ * Names an instance in a message, a prompt or a receipt: its first alias, else its name, followed
+ * by its tenant id for SaaS or its base URL for PaaS in parentheses, else its base URL alone.
+ *
+ * @param instance - The instance's base URL, its tenant id when it is SaaS, its name when known
+ * and its aliases in the organization aio is logged in to.
+ *
+ * @example
+ * formatInstance({ baseUrl, tenantId: "Hr4Q7QBoPtQF3U13Zn8qNE", aliases: ["sandbox-playground"] });
+ * // "sandbox-playground (Hr4Q7QBoPtQF3U13Zn8qNE)"
+ */
+export const formatInstance = ({
+  baseUrl,
+  tenantId,
+  name,
+  aliases = [],
+}: {
+  baseUrl: string;
+  tenantId?: string;
+  name?: string;
+  aliases?: readonly string[];
+}) => {
+  const label = aliases[0] ?? name;
+
+  return label === undefined ? baseUrl : `${label} (${tenantId ?? baseUrl})`;
+};
