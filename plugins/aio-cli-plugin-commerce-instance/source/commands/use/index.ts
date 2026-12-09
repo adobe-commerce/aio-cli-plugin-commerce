@@ -86,13 +86,18 @@ export default class Use extends InstanceCommand<typeof Use> {
           });
 
     if (flags["dry-run"]) {
+      const named = await nameInstance(
+        { ...target, name: target.tenant?.name },
+        this.readOrg
+      );
+
       return this.preview({
         target: previewTarget(target, true),
         changes: [
           {
             action: "select",
             resource: "commerce.instance",
-            summary: `Would save ${target.baseUrl} as the default instance.`,
+            summary: `Would save ${named} as the default instance.`,
           },
           ...(flags.alias === undefined
             ? []
@@ -101,7 +106,7 @@ export default class Use extends InstanceCommand<typeof Use> {
                   action: "alias",
                   resource: "commerce.aliases",
                   id: flags.alias,
-                  summary: `Would save ${flags.alias} as an alias of ${target.baseUrl}.`,
+                  summary: `Would save ${flags.alias} as an alias of ${named}.`,
                 },
               ]),
         ],

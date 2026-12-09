@@ -124,7 +124,7 @@ export default class Alias extends InstanceCommand<typeof Alias> {
             action: "alias",
             resource: "commerce.aliases",
             id: name,
-            summary: `Would save ${name} as an alias of ${baseUrl}.`,
+            summary: `Would save ${name} as an alias of ${named}.`,
           },
         ],
       });

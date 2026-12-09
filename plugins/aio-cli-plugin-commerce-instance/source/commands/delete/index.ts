@@ -32,7 +32,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
   static override summary =
     "Delete a SaaS Commerce instance and all of its data";
   static override description =
-    "Without <instance>, it deletes the saved instance after you type its name on a terminal. Without a terminal, <instance> is required, even with --yes. When it deletes the saved instance, it clears the selection, in aio's global config or in the .aio of the current folder.";
+    "Without <instance>, it deletes the saved instance after you type its name on a terminal. Without a terminal, <instance> is required, even with --yes. When it deletes the saved instance, it clears the selection: the saved default, or the instance this project selects.";
   static override examples = [
     "<%= config.bin %> <%= command.id %> <INSTANCE> --dry-run",
     "<%= config.bin %> <%= command.id %> <INSTANCE>",
@@ -87,7 +87,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
             action: "delete",
             resource: "commerce-instance",
             id: instance.tenantId,
-            summary: `Would delete ${instance.name}.`,
+            summary: `Would delete ${named}.`,
             irreversible: true,
           },
         ],
@@ -146,7 +146,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
 
       output.log.info(
         saved.source === "local"
-          ? `${named} was the instance .aio selected, so .aio no longer selects it.`
+          ? `${named} was the instance this project selects, so the project no longer selects it.`
           : `${named} was the selected instance, so the selection is cleared.`
       );
       output.next({
