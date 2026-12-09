@@ -15,14 +15,14 @@ import { findSelectedOrg } from "@adobe/aio-cli-lib-commerce";
 import { createHookSession } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
 import { aliasesOf } from "#lib/instance/context/aliases";
-import { selectorInstance } from "#lib/instance/context/resolve";
+import { findTenantAt, selectorInstance } from "#lib/instance/context/resolve";
 import {
   getInstance,
   readInstanceEntry,
   readSavedInstance,
   savedInstances,
 } from "#lib/instance/context/store";
-import { instanceUrls, parseInstanceUrl } from "#lib/instance/context/url";
+import { parseInstanceUrl } from "#lib/instance/context/url";
 
 import type { Diagnostics } from "@adobe/aio-cli-lib-commerce";
 import type { Interfaces } from "@oclif/core";
@@ -67,11 +67,7 @@ const lookUpName = async (
     });
   }
 
-  return tenants.find(
-    (tenant) =>
-      tenant.state !== "DEPROVISIONED" &&
-      instanceUrls(tenant).baseUrl === baseUrl
-  )?.name;
+  return findTenantAt(tenants, baseUrl)?.name;
 };
 
 /**

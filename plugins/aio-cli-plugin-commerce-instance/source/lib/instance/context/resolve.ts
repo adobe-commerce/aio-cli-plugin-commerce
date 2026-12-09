@@ -35,6 +35,7 @@ import { toInstance } from "#lib/instance/rows";
 import type { Diagnostics, Input } from "@adobe/aio-cli-lib-commerce";
 import type { Output } from "@adobe/aio-cli-lib-commerce/output";
 import type { CommerceCloudManagerClient } from "#lib/ccm/api-client";
+import type { Tenant } from "#lib/ccm/types";
 
 /** What resolving an instance needs from the command. */
 interface Resolver {
@@ -58,6 +59,20 @@ export const SOURCES = {
 
 const listCommand = ["aio", "commerce", "instance", "list"];
 
+/**
+ * The organization's instance at `baseUrl` among its Commerce Cloud Manager records, leaving out
+ * deprovisioned ones.
+ *
+ * @param tenants - The records, as Commerce Cloud Manager lists them.
+ * @param baseUrl - The instance's base URL.
+ */
+export const findTenantAt = (tenants: readonly Tenant[], baseUrl: string) =>
+  tenants.find(
+    (tenant) =>
+      tenant.state !== "DEPROVISIONED" &&
+      instanceUrls(tenant).baseUrl === baseUrl
+  );
+
 // The one accessible instance of the organization at `baseUrl`.
 const findTenant = async (
   baseUrl: string,
@@ -76,11 +91,9 @@ const findTenant = async (
 
   const { tenants } = await ccm.listTenants({ ownerId: orgId });
 
-  const tenant = tenants.find(
-    (candidate) => instanceUrls(candidate).baseUrl === baseUrl
-  );
+  const tenant = findTenantAt(tenants, baseUrl);
 
-  if (tenant === undefined || tenant.state === "DEPROVISIONED") {
+  if (tenant === undefined) {
     throw new CommandError({
       code: "instance-not-found",
       message: `Couldn't find instance ${baseUrl} in ${orgId}.`,
@@ -206,11 +219,13 @@ const findTenantId = async (
       candidate.code === tenantId && candidate.state !== "DEPROVISIONED"
   );
 
-  const baseUrl = tenant === undefined ? null : instanceUrls(tenant).baseUrl;
+  if (tenant === undefined) {
+    return null;
+  }
 
-  return tenant === undefined || baseUrl === null
-    ? null
-    : { baseUrl, name: tenant.name };
+  const { baseUrl } = instanceUrls(tenant);
+
+  return baseUrl === null ? null : { baseUrl, name: tenant.name };
 };
 
 /**

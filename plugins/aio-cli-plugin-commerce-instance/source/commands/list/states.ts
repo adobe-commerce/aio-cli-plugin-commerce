@@ -17,8 +17,8 @@ import { toWord } from "#lib/ccm/words";
 import type { Token } from "@adobe/aio-cli-lib-commerce/output";
 import type { STATES } from "#lib/ccm/words";
 
-/** The role of each state Commerce Cloud Manager reports, by the word people type for it. */
-export const STATE_ROLES = {
+// The role of each state Commerce Cloud Manager reports, by the word people type for it.
+const STATE_ROLES = {
   "not-ready": "warning",
   "in-progress": "progress",
   provisioned: "progress",
@@ -28,8 +28,6 @@ export const STATE_ROLES = {
   error: "error",
 } as const satisfies Record<(typeof STATES)[number], Token>;
 
-const roles = new Map<string, Token>(Object.entries(STATE_ROLES));
-
 /**
  * The STATE cell of an instance: the state as Commerce Cloud Manager names it, in the color of its
  * role, muted for a state the command doesn't know.
@@ -37,4 +35,7 @@ const roles = new Map<string, Token>(Object.entries(STATE_ROLES));
  * @param state - The state, such as `IN_PROGRESS`.
  */
 export const stateCell = (state: string) =>
-  statusCell(state, roles.get(toWord(state)));
+  statusCell(
+    state,
+    Object.entries(STATE_ROLES).find(([word]) => word === toWord(state))?.[1]
+  );
