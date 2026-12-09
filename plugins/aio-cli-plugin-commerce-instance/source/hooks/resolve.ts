@@ -12,11 +12,13 @@
 
 import { createHookSession } from "#lib/auth/session";
 import { createCommerceCloudManagerClient } from "#lib/ccm/api-client";
+import { aliasesOf } from "#lib/instance/context/aliases";
 import { selectorUrl } from "#lib/instance/context/resolve";
 import {
   getInstance,
   readInstanceEntry,
   readSavedInstance,
+  savedBaseUrls,
 } from "#lib/instance/context/store";
 import { parseInstanceUrl } from "#lib/instance/context/url";
 
@@ -50,6 +52,10 @@ export interface InstanceResolveOptions {
  * `local` or `global`, or `null` when no instance is selected. A saved SaaS instance has the region
  * and environment of its Commerce Cloud Manager record, and its `name` there for display unless it
  * was saved before names were; an instance the selector names has none of these.
+ * `saved` says whether the instance is saved on this computer: always for a saved instance, and for
+ * the selector's when its base URL is the one the `.aio` at `root` selects, the global selection's
+ * or an alias's of the organization aio is logged in to. A caller that sends aio's login to the
+ * instance relies on it.
  * When the source is not `global`, `global` holds the global selection as saved, or `null` when
  * there is none or it is not an instance.
  *
@@ -82,19 +88,28 @@ export default async function resolve({
       ? await getInstance(root, readOrg)
       : readSavedInstance(root);
 
-    return saved === null || saved.source === "global"
-      ? saved
-      : { ...saved, global: readInstanceEntry("global") };
+    if (saved === null) {
+      return null;
+    }
+
+    return saved.source === "global"
+      ? { ...saved, saved: true }
+      : { ...saved, saved: true, global: readInstanceEntry("global") };
   }
 
   const ccm = createCommerceCloudManagerClient({ auth: session, diagnostics });
 
+  const instance = parseInstanceUrl(
+    await selectorUrl(selector, { ccm, diagnostics, readOrg })
+  );
+
+  const aliases = await aliasesOf(instance.baseUrl, readOrg);
+
   return {
     orgId: await readOrg(),
-    ...parseInstanceUrl(
-      await selectorUrl(selector, { ccm, diagnostics, readOrg })
-    ),
+    ...instance,
     source: "selector" as const,
+    saved: savedBaseUrls(root).includes(instance.baseUrl) || aliases.length > 0,
     global: readInstanceEntry("global"),
   };
 }

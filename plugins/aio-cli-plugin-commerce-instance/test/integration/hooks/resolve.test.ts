@@ -85,6 +85,7 @@ describe("commerce:instance:resolve", () => {
             type: "saas",
             tenantId,
             source: "selector",
+            saved: false,
             global: globalInstance,
           },
         ],
@@ -130,6 +131,27 @@ describe("commerce:instance:resolve", () => {
     });
   });
 
+  it.each([
+    { saving: "the root's .aio", selector: "https://shop.example.com/" },
+    { saving: "the global selection", selector: globalInstance.baseUrl },
+    { saving: "an alias", selector: "https://aliased.example.com" },
+  ])("says a URL that $saving saves is saved", ({ selector }) => {
+    config.set("commerce.instance", globalInstance);
+    config.set("commerce.aliases", {
+      "org@AdobeOrg": { aliased: "https://aliased.example.com" },
+    });
+
+    bindLocally({
+      orgId: "org@AdobeOrg",
+      baseUrl: "https://shop.example.com",
+      type: "paas",
+    });
+
+    expect(
+      runHook("commerce:instance:resolve", { root, selector })
+    ).toMatchObject({ results: [{ source: "selector", saved: true }] });
+  });
+
   it("returns the instance bound in the root's .aio over the global one, with the global one next to it", () => {
     config.set("commerce.instance", globalInstance);
 
@@ -146,6 +168,7 @@ describe("commerce:instance:resolve", () => {
           baseUrl: "https://shop.example.com",
           type: "paas",
           source: "local",
+          saved: true,
           global: globalInstance,
         },
       ],
@@ -174,7 +197,7 @@ describe("commerce:instance:resolve", () => {
     expect(
       runHook("commerce:instance:resolve", { root }, instanceVariables)
     ).toStrictEqual({
-      results: [{ ...globalInstance, source: "global" }],
+      results: [{ ...globalInstance, source: "global", saved: true }],
       errors: [],
     });
   });
@@ -185,7 +208,7 @@ describe("commerce:instance:resolve", () => {
     config.set("commerce.instance", unnamed);
 
     expect(runHook("commerce:instance:resolve", { root })).toStrictEqual({
-      results: [{ ...unnamed, source: "global" }],
+      results: [{ ...unnamed, source: "global", saved: true }],
       errors: [],
     });
   });

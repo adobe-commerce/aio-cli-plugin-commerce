@@ -165,6 +165,22 @@ export const readInstanceEntry = (scope: "local" | "global") => {
 };
 
 /**
+ * The base URLs of the instances saved for the app project at `root` and globally, without failing
+ * on an entry that is not an instance. The `AIO_*` variables are never read.
+ *
+ * @param root - The folder whose `.aio` to read.
+ */
+export const savedBaseUrls = (root: string) =>
+  [
+    readAioConfig(root, INSTANCE_KEY)?.value,
+    config.get(INSTANCE_KEY, "global"),
+  ].flatMap((value) => {
+    const parsed = v.safeParse(savedSchema, value);
+
+    return parsed.success ? [parsed.output.baseUrl] : [];
+  });
+
+/**
  * Saves an instance as the global selection. The global selection that was there before is kept
  * when it holds the same entry.
  *

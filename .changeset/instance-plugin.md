@@ -22,4 +22,4 @@ Flags, filters and prompts take products (`accs`, `aco`), environments, regions,
 
 Every command except `open` has `--json`. `info`, `create` and `delete` take `--follow` to wait until the instance is ready or gone, with `--timeout`. `use`, `alias`, `create` and `delete` take `--dry-run`. `--verbose` shows each step, where the organization, login and instance came from, and every Commerce Cloud Manager request.
 
-Other plugins resolve the instance a command acts on, the same way, with the `commerce:instance:resolve` hook, and bind an instance to a folder's `.aio`, or clear that binding, with the `commerce:instance:bind` hook.
+Other plugins resolve the instance a command acts on, the same way, with the `commerce:instance:resolve` hook, and bind an instance to a folder's `.aio`, or clear that binding, with the `commerce:instance:bind` hook. The resolve hook also says whether the instance is saved on this computer, as the selection or an alias, so a plugin can refuse to send aio's login to a URL the user only typed.
