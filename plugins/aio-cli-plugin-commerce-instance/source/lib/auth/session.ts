@@ -16,8 +16,33 @@ import {
   readToken as readLoginToken,
   readSelectedOrg,
 } from "@adobe/aio-cli-lib-commerce";
+import config from "@adobe/aio-lib-core-config";
+import * as v from "valibot";
 
 import type { Interfaces } from "@oclif/core";
+
+// The organization `aio console org select` saves, with the name it saves next to the id.
+const selectedOrgSchema = v.object({
+  code: v.string(),
+  name: v.pipe(v.string(), v.trim(), v.nonEmpty()),
+});
+
+/**
+ * How a message names an organization: its name with its id, such as "Acme Inc (1234@AdobeOrg)",
+ * when it is the one aio has selected and aio saved its name, else its id alone.
+ *
+ * @param orgId - The organization's IMS id.
+ */
+export const nameOrg = (orgId: string) => {
+  const selected = v.safeParse(
+    selectedOrgSchema,
+    config.get("console.org", "global")
+  );
+
+  return selected.success && selected.output.code === orgId
+    ? `${selected.output.name} (${orgId})`
+    : orgId;
+};
 
 /**
  * Creates the aio session of one command: the headers of a Commerce Cloud Manager request, with a

@@ -17,6 +17,7 @@ import {
 } from "@adobe/aio-cli-lib-commerce/output";
 import { autocomplete } from "@clack/prompts";
 
+import { nameOrg } from "#lib/auth/session";
 import {
   aliasUrl,
   instanceWord,
@@ -96,7 +97,7 @@ const findTenant = async (
   if (tenant === undefined) {
     throw new CommandError({
       code: "instance-not-found",
-      message: `Couldn't find instance ${baseUrl} in ${orgId}.`,
+      message: `Couldn't find instance ${baseUrl} in ${nameOrg(orgId)}.`,
       next: [{ label: "List the instances you can use", command: listCommand }],
       exit: "not-found",
     });
@@ -139,7 +140,7 @@ const pickTenant = async ({
   if (choices.length === 0) {
     throw new CommandError({
       code: "no-selectable-instance",
-      message: `Couldn't find an instance you can use in ${orgId}.`,
+      message: `Couldn't find an instance you can use in ${nameOrg(orgId)}.`,
       next: [{ label: "List the instances", command: listCommand }],
       exit: "not-found",
     });

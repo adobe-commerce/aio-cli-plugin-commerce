@@ -14,6 +14,7 @@ import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 
 import { stateCell } from "#commands/list/states";
+import { nameOrg } from "#lib/auth/session";
 import {
   PRODUCT_WORDS,
   STATES,
@@ -123,7 +124,7 @@ export default class List extends InstanceCommand<typeof List> {
     );
 
     if (instances.length === 0) {
-      output.log.info(`No instances found in ${orgId}.`);
+      output.log.info(`No instances found in ${nameOrg(orgId)}.`);
       output.next({
         label: "To create one, run",
         command: ["aio", "commerce", "instance", "create"],
