@@ -59,4 +59,5 @@ minimumReleaseAgeExclude:
   - "@adobe/aio-cli-lib-commerce@1.0.0-alpha-20261209105753"
   - "@adobe/aio-cli-plugin-commerce-api@0.1.0-alpha-20261209105753"
   - "@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261209105753"
+  - "@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261209110607"
   - "@adobe/aio-commerce-lib-core@1.5.0-alpha-20261204160819"
