@@ -19,6 +19,22 @@ const UNIT_MS = { h: 3_600_000, m: 60_000, s: 1000 };
 // The longest delay `setTimeout` accepts, about 24.8 days.
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
+/**
+ * A flag with `options` that also takes older values, which help and shell completion don't
+ * list, such as statuses a service still holds for old records. A value matches them in any case,
+ * as it matches `options`; an error for a value outside both lists names only `options`.
+ *
+ * @param flag - The flag, with its `options`.
+ * @param hiddenOptions - The older values it takes.
+ *
+ * @example
+ * status: withHiddenOptions(Flags.string({ options: STATUSES, multiple: true }), OLD_STATUSES),
+ */
+export const withHiddenOptions = <F extends object>(
+  flag: F,
+  hiddenOptions: readonly string[]
+) => ({ ...flag, hiddenOptions });
+
 /** How long a follow waits when `--timeout` is not given. */
 export const DEFAULT_FOLLOW_TIMEOUT_MS = 300_000;
 

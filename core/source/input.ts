@@ -17,6 +17,7 @@ import {
   text as clackText,
   isCancel,
 } from "@clack/prompts";
+import * as v from "valibot";
 
 import { CommandError } from "#errors";
 import { promptStream } from "#output/layout";
@@ -367,13 +368,18 @@ export const withoutOptions = (flags: Interfaces.FlagInput = {}) =>
     ])
   );
 
+// What `withHiddenOptions` adds to a flag.
+const hiddenSchema = v.object({ hiddenOptions: v.array(v.string()) });
+
 /**
- * Sets each value of a flag with `options` to the option it names, in any case.
+ * Sets each value of a flag with `options` to the option it names, in any case, or to the hidden
+ * option it names when the flag has them.
  *
  * @param parsed - The values oclif parsed with the flags {@link withoutOptions} returns.
  * @param flags - The command's flags.
  *
- * @returns The values, and each one that names none of its flag's options, as the user typed it.
+ * @returns The values, and each one that names none of its flag's options, as the user typed it,
+ * with only the visible options as the allowed values.
  */
 export const matchOptions = (
   parsed: Readonly<
@@ -396,11 +402,17 @@ export const matchOptions = (
     }
 
     const { options } = flag;
+    const hidden = v.safeParse(hiddenSchema, flag);
+
+    const accepted = [
+      ...options,
+      ...(hidden.success ? hidden.output.hiddenOptions : []),
+    ];
 
     const matched = [given].flat().map((value) => {
       const typed = String(value);
 
-      const option = options.find(
+      const option = accepted.find(
         (entry) => entry.toLowerCase() === typed.toLowerCase()
       );
 
