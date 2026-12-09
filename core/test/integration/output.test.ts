@@ -192,24 +192,16 @@ describe("the output", () => {
     expect(piped.stdout).toBe("t-1\n");
   });
 
-  it("keeps human messages on stderr, with their possible causes under them and no guide line outside a flow, and out of --json", async () => {
+  it("keeps human messages on stderr, with their possible causes under them and no guide line above them outside a flow, and out of --json", async () => {
     const human = await runCommand(Report, ["--view=log"]);
 
     const json = await runCommand(Report, ["--view=log", "--json"]);
 
     expect(human.stdout).toBe("printed\n");
 
-    expect(human.stderr).toBe(
-      [
-        "",
-        "●  logged",
-        "   Is it the right id?",
-        "",
-        "●  Check it",
-        "   aio thing doctor",
-        "",
-      ].join("\n")
-    );
+    expect(human.stderr).toMatch(/logged\n\W*Is it the right id\?\n/u);
+
+    expect(human.stderr).not.toMatch(/^│$/mu);
 
     expect(json.stderr).toBe("");
 

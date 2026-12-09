@@ -120,13 +120,10 @@ export const createOutput = ({
           stderr.write("\n");
         }
 
-        // Off the rail, spaces take the place of clack's guide before each line after the first.
-        print(
-          formatText(text, paint.stderr, widthOf(stderr) - RAIL_WIDTH),
-          guide
-            ? { output: stderr, spacing: above }
-            : { output: stderr, spacing: 0, secondarySymbol: " " }
-        );
+        print(formatText(text, paint.stderr, widthOf(stderr) - RAIL_WIDTH), {
+          output: stderr,
+          spacing: guide ? above : 0,
+        });
 
         afterMessage = true;
       }
