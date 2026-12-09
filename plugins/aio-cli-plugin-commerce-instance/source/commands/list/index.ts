@@ -13,6 +13,7 @@
 import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { Flags } from "@oclif/core";
 
+import { stateCell } from "#commands/list/states";
 import {
   PRODUCT_WORDS,
   STATES,
@@ -25,23 +26,6 @@ import { aliasesOf } from "#lib/instance/context/aliases";
 import { readSavedInstance } from "#lib/instance/context/store";
 import { adminDestination } from "#lib/instance/context/url";
 import { linkUrl, toInstance } from "#lib/instance/rows";
-
-import type { Cell } from "@adobe/aio-cli-lib-commerce/output";
-
-const stateCell = (state: string) => {
-  if (state === "READY") {
-    return { text: state, token: "success" } satisfies Cell;
-  }
-
-  if (state === "ERROR") {
-    return { text: state, token: "error" } satisfies Cell;
-  }
-
-  return {
-    text: state,
-    token: state.startsWith("DEPROVISION") ? "muted" : "warning",
-  } satisfies Cell;
-};
 
 /** Discover current-org instances without resolving or changing a default. */
 export default class List extends InstanceCommand<typeof List> {
