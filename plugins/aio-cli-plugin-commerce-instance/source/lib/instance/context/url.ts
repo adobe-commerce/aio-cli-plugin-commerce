@@ -10,7 +10,10 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommandError, getCliEnv } from "@adobe/aio-cli-lib-commerce";
+import {
+  CommandError,
+  getExperienceCloudHost,
+} from "@adobe/aio-cli-lib-commerce";
 
 import type { Tenant } from "#lib/ccm/types";
 
@@ -140,12 +143,6 @@ export const parseInstanceUrl = (value: string) => {
   return { baseUrl, type: "saas" as const, tenantId };
 };
 
-/** The Experience Cloud host of the aio CLI's environment. */
-const getExperienceHost = () =>
-  getCliEnv() === "stage"
-    ? "experience-stage.adobe.com"
-    : "experience.adobe.com";
-
 /**
  * The tenant id in a URL that opens an instance in a browser: its Admin, or its page in Experience
  * Cloud.
@@ -161,7 +158,7 @@ export const browserUrlTenantId = (value: string) => {
     return adminPath.exec(url.pathname)?.groups?.tenantId ?? null;
   }
 
-  if (url?.hostname === getExperienceHost()) {
+  if (url?.hostname === getExperienceCloudHost()) {
     return experienceHash.exec(url.hash)?.groups?.tenantId ?? null;
   }
 
@@ -176,7 +173,7 @@ export const browserUrlTenantId = (value: string) => {
  */
 const getStudioUrl = (tenant: Tenant) =>
   tenant.serviceURLs.commerceOptimizerStudio ??
-  `https://${getExperienceHost()}/#/@${encodeURIComponent(tenant.ownerId)}/in:${encodeURIComponent(tenant.code)}/commerce-optimizer-studio`;
+  `https://${getExperienceCloudHost()}/#/@${encodeURIComponent(tenant.ownerId)}/in:${encodeURIComponent(tenant.code)}/commerce-optimizer-studio`;
 
 /**
  * The URLs of an instance: the ones Commerce Cloud Manager sends once the instance is ready, else
@@ -213,7 +210,7 @@ export const instanceUrls = (tenant: Tenant) => {
           : null,
       experienceUrl:
         tenant.state === "READY"
-          ? `https://${getExperienceHost()}/#/@${encodeURIComponent(tenant.ownerId)}/in:${encodeURIComponent(code)}/commerce/cloud-service/admin/admin/dashboard/`
+          ? `https://${getExperienceCloudHost()}/#/@${encodeURIComponent(tenant.ownerId)}/in:${encodeURIComponent(code)}/commerce/cloud-service/admin/admin/dashboard/`
           : null,
       graphqlUrl,
       apiUrl: sent.rest ?? baseUrl,

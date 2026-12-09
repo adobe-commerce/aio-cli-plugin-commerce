@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { CommandError } from "@adobe/aio-cli-lib-commerce";
+import { CommandError, INSTANCE_SOURCES } from "@adobe/aio-cli-lib-commerce";
 import {
   formatInstance,
   instanceContext,
@@ -51,9 +51,8 @@ interface Resolver {
 
 /** How a command came to act on an instance, as people read it. */
 export const SOURCES = {
+  ...INSTANCE_SOURCES,
   selector: "named in the command",
-  local: "selected by this project",
-  global: "saved default",
   prompt: "picked at the prompt",
 } as const;
 

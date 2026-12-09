@@ -12,7 +12,7 @@
 
 import {
   createDiagnostics,
-  getCliEnv,
+  loginHeaders,
   readToken as readLoginToken,
   readSelectedOrg,
 } from "@adobe/aio-cli-lib-commerce";
@@ -27,13 +27,7 @@ import type { Interfaces } from "@oclif/core";
  */
 export const createSession = (readToken: () => Promise<string>) => ({
   /** The headers of a service request, read again for each request. */
-  getHeaders: async () => ({
-    Authorization: `Bearer ${await readToken()}`,
-    "x-api-key":
-      getCliEnv() === "prod"
-        ? "aio-cli-console-auth"
-        : "aio-cli-console-auth-stage",
-  }),
+  getHeaders: async () => loginHeaders(await readToken()),
 });
 
 /** The aio session of one command. */
