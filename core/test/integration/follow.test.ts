@@ -166,7 +166,7 @@ describe("following an operation", () => {
     expect(run.stderr).toContain("op-1 is done");
   });
 
-  it("turns a running step's glyph between polls on a terminal, and draws the last state without a frame", async () => {
+  it("turns a running step's glyph between polls on a terminal, and draws the last state without a frame, its footer after a blank line", async () => {
     vi.stubEnv("CI", "");
 
     answer(["running"]);
@@ -185,7 +185,9 @@ describe("following an operation", () => {
 
     expect(running.size).toBeGreaterThan(1);
 
-    expect(last).toMatch(/^✔ deploy$/mu);
+    expect(last).toMatch(
+      /^op-1 is done\n✔ build\n✔ deploy\n\nLast checked at \d{2}:\d{2}:\d{2}\.\n$/u
+    );
   });
 
   it("stops following after the failed reads in a row that ky retries", async () => {

@@ -206,7 +206,8 @@ const createProgress = (context: FollowContext, activity: string) => {
 
       clearScreenDown(stderr);
 
-      const shown = [...lines, paint("muted", footer)];
+      // A blank line sets the footer apart from the tree.
+      const shown = [...lines, "", paint("muted", footer)];
 
       // The terminal wraps a line wider than itself, so a line can take several rows.
       rows = shown.reduce(
