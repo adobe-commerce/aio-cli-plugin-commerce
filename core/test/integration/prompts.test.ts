@@ -260,7 +260,7 @@ describe("prompts", () => {
       expect(run.stderr).not.toContain("--name");
     });
 
-    it("asks for the inputs the flags don't give, with a blank line under the last answer", async () => {
+    it("asks for the inputs the flags don't give, with clack's guide line under the last answer", async () => {
       const run = await runCommand(Create, ["--region=eu"], {
         terminal: true,
         keys: `alpha${ENTER}`,
@@ -268,7 +268,7 @@ describe("prompts", () => {
 
       expect(run).toMatchObject({ exitCode: 0, stdout: "alpha eu\n" });
 
-      expect(run.stderr).toMatch(/alpha\n\n$/u);
+      expect(run.stderr).toMatch(/alpha\n│\n$/u);
     });
 
     it("ends with exit 130 when the person interrupts a prompt", async () => {

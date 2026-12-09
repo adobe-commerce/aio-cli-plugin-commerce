@@ -61,8 +61,8 @@ interface FailureOutput {
   secretKeys: readonly string[];
   /** Prints the `--json` document. */
   logJson: (document: ErrorDocument) => void;
-  /** Writes a blank line on stderr when a prompt ended since the last output, and says whether it did. */
-  separate: () => boolean;
+  /** Says whether a prompt ended since the last output, and forgets it. */
+  promptEnded: () => boolean;
   /** Whether a prompt or a follow ran, which puts clack's guide line above the error instead of a blank line. */
   rail: boolean;
 }
@@ -70,19 +70,13 @@ interface FailureOutput {
 /**
  * Prints a failure as the conventions shape it: the `--json` error document, or the message, its
  * possible causes, its rows, the hint and the next commands on stderr. An interruption prints no
- * document and no error mark. The output a process printed while it was kept goes to stderr first,
- * as it is but masked. Everything else printed is masked and cleaned of escape sequences.
+ * document and no error mark. The output a process printed while it was kept shows indented under
+ * the message and its rows. Everything printed is masked and cleaned of escape sequences.
  *
  * @param failure - The error the command reports.
  * @param output - The streams and the secret keys.
  */
 export const reportFailure = (failure: CommandError, output: FailureOutput) => {
-  if (failure.processOutput !== undefined) {
-    const kept = maskText(failure.processOutput);
-
-    output.stderr.write(kept.endsWith("\n") ? kept : `${kept}\n`);
-  }
-
   const message = clean(failure.message);
   const possibleCauses = failure.possibleCauses.map(clean);
   const hint = failure.hint === undefined ? undefined : clean(failure.hint);
@@ -124,6 +118,11 @@ export const reportFailure = (failure: CommandError, output: FailureOutput) => {
     failure.rows.length === 0
       ? heading
       : `${heading}\n${maskText(formatRows(failure.rows, paint))}`,
+    failure.processOutput
+      ?.trimEnd()
+      .split("\n")
+      .map((line) => `  ${clean(line)}`)
+      .join("\n"),
     hint,
     ...next.map(
       ({ label, command }) => `${label}\n\`${formatCommand(command)}\``
@@ -131,19 +130,16 @@ export const reportFailure = (failure: CommandError, output: FailureOutput) => {
   ].filter((block) => block !== undefined && block !== "");
 
   const text = formatText(blocks.join("\n\n"), paint, widthOf(stderr) - 3);
-  const separated = output.separate();
+  const prompted = output.promptEnded();
 
   if (failure.exit === "interrupted") {
-    stderr.write(`${text}\n`);
+    stderr.write(prompted ? `\n${text}\n` : `${text}\n`);
   } else {
-    if (!separated && !output.rail) {
+    if (!output.rail) {
       stderr.write("\n");
     }
 
-    clackLog.error(text, {
-      output: stderr,
-      spacing: output.rail && !separated ? 1 : 0,
-    });
+    clackLog.error(text, { output: stderr, spacing: output.rail ? 1 : 0 });
   }
 };
 

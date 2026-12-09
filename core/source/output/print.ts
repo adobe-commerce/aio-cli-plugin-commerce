@@ -60,16 +60,25 @@ interface OutputSetup {
   /** Whether a message shows clack's guide line above it, read when it prints: true once a prompt or a follow ran. */
   rail: () => boolean;
   paint: { stdout: Paint; stderr: Paint };
-  /** Writes a blank line on stderr when a prompt ended since the last output, and says whether it did. */
-  separate: () => boolean;
+  /** Says whether a prompt ended since the last output, and forgets it. */
+  promptEnded: () => boolean;
 }
+
+/**
+ * Writes clack's guide line, which carries a flow's trail from a prompt to the output after it.
+ *
+ * @param stream - The stream the prompt drew on.
+ */
+export const writeGuide = (stream: OutputStream) => {
+  clackLog.message([], { output: stream });
+};
 
 /**
  * Creates the output of a command: messages on stderr, results on stdout. Under `--json`
  * everything but errors stays silent, since stdout holds only the JSON document.
  *
  * @param setup - The streams, the `--json` state, whether a prompt can run, whether diagnostics
- * print, the painters and what separates the first output after a prompt.
+ * print, the painters and whether a prompt just ended.
  */
 export const createOutput = ({
   streams,
@@ -78,7 +87,7 @@ export const createOutput = ({
   verbose,
   rail,
   paint,
-  separate,
+  promptEnded,
 }: OutputSetup) => {
   const { stdout, stderr } = streams;
 
@@ -87,7 +96,7 @@ export const createOutput = ({
   ) => {
     const write = (message: string, spacing?: number) => {
       if (!json) {
-        const above = separate() ? 0 : (spacing ?? 1);
+        const above = promptEnded() ? 1 : (spacing ?? 1);
         const guide = rail();
 
         if (!guide && above > 0) {
@@ -111,6 +120,12 @@ export const createOutput = ({
         },
       }
     );
+  };
+
+  const separate = () => {
+    if (promptEnded()) {
+      writeGuide(stderr);
+    }
   };
 
   const print = (text: string, href?: string) => {
@@ -145,10 +160,8 @@ export const createOutput = ({
      */
     next: ({ label, command }: NextCommand) => {
       if (!json) {
-        if (!separate()) {
-          stderr.write("\n");
-        }
-
+        promptEnded();
+        stderr.write("\n");
         log.info.tight(
           `${label}\n\`${formatCommand(command.map(cleanText))}\``
         );
@@ -264,13 +277,20 @@ export const createOutput = ({
     },
     /**
      * Prints, on stderr, which target the command acts on when the user didn't name it, such as
-     * a saved default. Silent under `--json`.
+     * a saved default: on clack's trail once a prompt or a follow ran. Silent under `--json`.
      *
      * @param rows - The target and where it came from.
      */
     context: (rows: readonly Row[]) => {
-      if (!json) {
-        separate();
+      if (json) {
+        return;
+      }
+
+      promptEnded();
+
+      if (rail()) {
+        clackLog.message(formatRows(rows, paint.stderr), { output: stderr });
+      } else {
         stderr.write(`${formatRows(rows, paint.stderr)}\n\n`);
       }
     },

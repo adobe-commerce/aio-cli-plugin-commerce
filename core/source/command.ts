@@ -25,7 +25,7 @@ import { runPluginHook } from "#hook";
 import { canPrompt, createInput, matchOptions, withoutOptions } from "#input";
 import { reportFailure, unexpectedFailure } from "#output/failure";
 import { renderPreview } from "#output/preview";
-import { createOutput } from "#output/print";
+import { createOutput, writeGuide } from "#output/print";
 import { createPaint } from "#output/style";
 
 import type { Config, Interfaces } from "@oclif/core";
@@ -91,16 +91,13 @@ export abstract class CommerceCommand<
   #rail = false;
   readonly #verbose: boolean;
 
-  /** Writes a blank line on stderr when a prompt ended since the last output, and says whether it did. */
-  readonly #separate = () => {
-    if (!this.#afterPrompt) {
-      return false;
-    }
+  /** Says whether a prompt ended since the last output, and forgets it. */
+  readonly #promptEnded = () => {
+    const ended = this.#afterPrompt;
 
     this.#afterPrompt = false;
-    this.#streams.stderr.write("\n");
 
-    return true;
+    return ended;
   };
 
   constructor(
@@ -131,7 +128,7 @@ export abstract class CommerceCommand<
         stdout: createPaint(streams.stdout, this.config),
         stderr: this.#paint,
       },
-      separate: this.#separate,
+      promptEnded: this.#promptEnded,
     });
 
     this.input = createInput({
@@ -383,7 +380,9 @@ export abstract class CommerceCommand<
 
     const { stderr } = this.#streams;
 
-    this.#separate();
+    if (this.#promptEnded()) {
+      writeGuide(stderr);
+    }
 
     this.#rail = true;
 
@@ -452,7 +451,7 @@ export abstract class CommerceCommand<
       logJson: (document) => {
         this.logJson(document);
       },
-      separate: this.#separate,
+      promptEnded: this.#promptEnded,
       rail: this.#rail,
     });
 

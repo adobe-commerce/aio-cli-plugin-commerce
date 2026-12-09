@@ -30,7 +30,7 @@ const interrupted = () => {
  *
  * @param stderr - The stream it draws on.
  * @param options - `interactive`, whether a prompt can run, `verbose`, whether diagnostics print,
- * and `separate`, which writes a blank line when a prompt ended since the last output.
+ * and `separate`, which writes clack's guide line when a prompt ended since the last output.
  */
 export const createSpinner =
   (
@@ -39,7 +39,7 @@ export const createSpinner =
       interactive,
       verbose,
       separate,
-    }: { interactive: boolean; verbose: boolean; separate: () => boolean }
+    }: { interactive: boolean; verbose: boolean; separate: () => void }
   ) =>
   async <T>(
     message: string,

@@ -259,9 +259,9 @@ describe("a package manager run under a spinner", () => {
 
     expect(run.exitCode).toBe(1);
 
-    expect(run.stderr.split("\n")).toStrictEqual(
-      expect.arrayContaining(["fake-pm out", "fake-pm err"])
-    );
+    expect(run.stderr).toContain("fake-pm out");
+
+    expect(run.stderr).toContain("fake-pm err");
   });
 
   it("prints none of the package manager's output when it succeeds", async () => {
