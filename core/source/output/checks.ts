@@ -12,7 +12,7 @@
 
 import stringWidth from "fast-string-width";
 
-import { cleanText, formatCommand } from "#output/format";
+import { cleanText, formatCommand, formatText, NO_BREAK } from "#output/format";
 
 import type { NextCommand } from "#errors";
 import type { Paint } from "#output/style";
@@ -52,10 +52,16 @@ const GLYPHS = {
 
 const SUMMARY_ORDER = ["failed", "passed", "warning", "skipped"] as const;
 
+// The command stays whole when the line wraps.
 const formatStep = ({ label, command }: NextCommand, paint: Paint) =>
-  `${label.replace(/[.:]$/u, "")} with ${paint("command", formatCommand(command.map(cleanText)))}`;
+  `${label.replace(/[.:]$/u, "")} with ${paint("command", formatCommand(command.map(cleanText)).replaceAll(" ", NO_BREAK))}`;
 
-const formatCheck = (check: Check, width: number, paint: Paint) => {
+const formatCheck = (
+  check: Check,
+  width: number,
+  paint: Paint,
+  columns: number
+) => {
   const label = check.label ?? check.name;
   const [glyph, token] = GLYPHS[check.status];
 
@@ -86,16 +92,20 @@ const formatCheck = (check: Check, width: number, paint: Paint) => {
 
   // The glyph and a space, the label column and two spaces.
   const indent = " ".repeat(width + 4);
+  const wrap = (line: string) => formatText(`${indent}${line}`, paint, columns);
 
-  return [
-    finding === undefined
-      ? head
-      : `${head}${" ".repeat(width - stringWidth(label))}  ${finding}`,
-    ...[
-      ...more,
-      ...(check.status === "failed" || check.status === "warning" ? help : []),
-    ].map((line) => `${indent}${line}`),
-  ];
+  const lines = [
+    ...more,
+    ...(check.status === "failed" || check.status === "warning" ? help : []),
+  ].map(wrap);
+
+  if (finding === undefined) {
+    return [head, ...lines];
+  }
+
+  const first = `${head}${" ".repeat(width - stringWidth(label))}  `;
+
+  return [`${first}${wrap(finding).slice(indent.length)}`, ...lines];
 };
 
 const formatSummary = (checks: readonly Check[], paint: Paint) => {
@@ -135,8 +145,14 @@ const formatSummary = (checks: readonly Check[], paint: Paint) => {
  *
  * @param checks - The checks, in the order they ran.
  * @param paint - The painter of the stream the checks go to.
+ * @param columns - The columns a line may take. A finding or help line wider than that wraps
+ *   between words and continues under the finding's column.
  */
-export const formatChecks = (checks: readonly Check[], paint: Paint) => {
+export const formatChecks = (
+  checks: readonly Check[],
+  paint: Paint,
+  columns: number
+) => {
   const width = Math.max(
     ...checks.map((check) => stringWidth(check.label ?? check.name))
   );
@@ -145,7 +161,7 @@ export const formatChecks = (checks: readonly Check[], paint: Paint) => {
     (group) => {
       const lines = checks
         .filter((check) => check.group === group)
-        .flatMap((check) => formatCheck(check, width, paint));
+        .flatMap((check) => formatCheck(check, width, paint, columns));
 
       return (group === undefined ? lines : [group, ...lines]).join("\n");
     }

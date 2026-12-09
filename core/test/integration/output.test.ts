@@ -140,6 +140,17 @@ describe("the output", () => {
     );
   });
 
+  it("wraps a long check line under its finding's column, keeping a command whole", async () => {
+    const run = await runCommand(Report, ["--view=long-check"]);
+
+    expect(run.stdout.split("\n").slice(0, 4)).toStrictEqual([
+      "! updates  the tool is behind its latest version, and some features need the",
+      "           latest version of the tool",
+      "           Update it to the latest version, which the new features need with",
+      "           npm install --global the-tool@latest",
+    ]);
+  });
+
   it("says when every check passed", async () => {
     const run = await runCommand(Report, ["--view=passed-checks"]);
 

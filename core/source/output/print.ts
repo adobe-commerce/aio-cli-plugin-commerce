@@ -263,7 +263,7 @@ export const createOutput = ({
      * @param checks - The checks, in the order they ran.
      */
     checks: (checks: readonly Check[]) => {
-      print(formatChecks(checks, paint.stdout));
+      print(formatChecks(checks, paint.stdout, widthOf(stdout)));
     },
     /**
      * Prints what a command created or changed: its rows on a terminal, the bare id elsewhere, so

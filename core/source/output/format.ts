@@ -22,7 +22,8 @@ const COMMAND_LINE = /^(?<indent>\s*)`(?<command>[^`]+)`\s*$/u;
 const INLINE_COMMAND = /`[^`\n]+`/gu;
 
 // Wrapping breaks only at spaces, so a command's spaces become no-break spaces while it wraps.
-const NO_BREAK = "\u00A0";
+/** A space that wrapping never breaks at; formatText turns it back into a space. */
+export const NO_BREAK = "\u00A0";
 
 // C0 and C1 controls other than tab and newline, and the bidi marks and overrides.
 const CONTROL =

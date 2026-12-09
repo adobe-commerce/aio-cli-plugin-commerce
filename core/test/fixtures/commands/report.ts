@@ -29,6 +29,7 @@ export class Report extends CommerceCommand<typeof Report> {
         "rows",
         "checks",
         "passed-checks",
+        "long-check",
         "receipt",
         "markup",
         "list",
@@ -162,6 +163,26 @@ export class Report extends CommerceCommand<typeof Report> {
         output.checks([
           { name: "graphql", status: "passed" },
           { name: "api", status: "passed", message: "answered in 95 ms" },
+        ]);
+
+        break;
+      }
+
+      case "long-check": {
+        output.checks([
+          {
+            name: "updates",
+            status: "warning",
+            message:
+              "the tool is behind its latest version, and some features need the latest version of the tool",
+            next: [
+              {
+                label:
+                  "Update it to the latest version, which the new features need",
+                command: ["npm", "install", "--global", "the-tool@latest"],
+              },
+            ],
+          },
         ]);
 
         break;
