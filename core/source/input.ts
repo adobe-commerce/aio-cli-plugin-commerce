@@ -16,6 +16,7 @@ import {
   confirm as clackConfirm,
   text as clackText,
   isCancel,
+  updateSettings,
 } from "@clack/prompts";
 import * as v from "valibot";
 
@@ -75,6 +76,9 @@ export type InvalidValue = {
   allowed?: readonly string[];
 };
 
+/** Ctrl-D, which a terminal in raw mode sends as this byte rather than as an end of input. */
+const CTRL_D = "\u0004";
+
 /** The one line ending {@link createInput}'s `read` drops from the end of stdin. */
 const TRAILING_NEWLINE = /\r?\n$/u;
 
@@ -109,6 +113,10 @@ export const createInput = ({
   layout,
   prompted,
 }: InputSetup) => {
+  // Clack ignores Ctrl-D, so a prompt would wait forever for input that has ended. It cancels the
+  // prompt as Ctrl-C does instead, in every prompt drawn with core's copy of clack.
+  updateSettings({ aliases: { [CTRL_D]: "cancel" } });
+
   const named = (input: string) =>
     positionals.includes(input) ? `<${input}>` : `--${input}`;
 
@@ -221,7 +229,8 @@ export const createInput = ({
      * @param prompt - Runs a clack prompt on the streams it gets.
      *
      * @throws {CommandError} `missing-input`, exit 2, when no prompt can run.
-     * @throws {CommandError} `cancelled`, exit 130, when the person interrupts the prompt.
+     * @throws {CommandError} `cancelled`, exit 130, when the person interrupts the prompt with Ctrl-C
+     * or Ctrl-D.
      */
     ask: async <T>(
       input: string,
@@ -255,7 +264,7 @@ export const createInput = ({
      * @param options - `dryRun`, whether the command has `--dry-run`, which the refusal offers.
      *
      * @throws {CommandError} `confirmation-required`, exit 2, when no prompt can run.
-     * @throws {CommandError} `cancelled`, exit 130, on a No or Ctrl-C.
+     * @throws {CommandError} `cancelled`, exit 130, on a No, Ctrl-C or Ctrl-D.
      */
     confirm: async (step: DestructiveStep, { dryRun }: { dryRun: boolean }) => {
       const effects = [

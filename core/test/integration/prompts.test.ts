@@ -24,6 +24,7 @@ const runCommand = createCommandRunner({
 
 const ENTER = "\r";
 const CTRL_C = "\u0003";
+const CTRL_D = "\u0004";
 
 describe("prompts", () => {
   beforeEach(() => {
@@ -308,14 +309,20 @@ describe("prompts", () => {
       expect(run.stderr).toMatch(/alpha\n\n$/u);
     });
 
-    it("ends with exit 130 when the person interrupts a prompt", async () => {
-      const run = await runCommand(Create, ["--region=eu"], {
-        terminal: true,
-        keys: CTRL_C,
-      });
+    it.each([
+      ["Ctrl-C", CTRL_C],
+      ["Ctrl-D", CTRL_D],
+    ])(
+      "ends with exit 130 when the person interrupts a prompt with %s",
+      async (_key, keys) => {
+        const run = await runCommand(Create, ["--region=eu"], {
+          terminal: true,
+          keys,
+        });
 
-      expect(run.exitCode).toBe(130);
-    });
+        expect(run.exitCode).toBe(130);
+      }
+    );
   });
 
   describe("read", () => {
