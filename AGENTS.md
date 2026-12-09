@@ -61,7 +61,7 @@ Every source file starts with the Adobe Apache 2.0 license header, after the she
 
 ## Boundaries
 
-- Ask before you add a dependency, change `CONVENTIONS.md`, change the lint rules, or touch release or CI config.
+- Ask before you add a dependency, change the lint rules, or touch release or CI config.
 - Never put tokens, IMS credentials or org ids in code, tests or fixtures.
 
 ## Writing
