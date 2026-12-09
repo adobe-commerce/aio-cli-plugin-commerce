@@ -53,11 +53,6 @@ export default class Alias extends InstanceCommand<typeof Alias> {
     remove: Flags.boolean({ description: "Remove the alias <instance>." }),
   };
 
-  // Without arguments it lists the aliases, a read.
-  protected override get flow() {
-    return this.args.instance !== undefined;
-  }
-
   override async run() {
     const { args, flags, input, output } = this;
 
