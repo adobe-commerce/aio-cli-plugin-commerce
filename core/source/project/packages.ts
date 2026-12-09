@@ -73,78 +73,15 @@ const childEnvironment = () => {
 };
 
 /**
- * Reads `<name> --version` in `root`.
+ * Runs a command line in `root` and waits for it to exit, with its output on this process's
+ * stderr, so stdout keeps only the command's result, or kept when `quiet`.
  *
- * @throws {CommandError} `command-failed` if it runs and fails.
+ * @returns Its exit code, `null` when it couldn't start, whether it couldn't start because it isn't
+ * installed, and its output when kept.
  */
-const readVersion = async (
-  root: string,
-  name: PackageManagerName,
-  diagnostics: Diagnostics | undefined
-) => {
-  const child = spawn(name, ["--version"], {
-    cwd: root,
-    env: childEnvironment(),
-    shell: process.platform === "win32",
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-
-  const output: Buffer[] = [];
-
-  child.stdout.on("data", (chunk: Buffer) => {
-    output.push(chunk);
-  });
-
-  child.stderr.on("data", (chunk: Buffer) => {
-    output.push(chunk);
-  });
-
-  let exitCode: number | null = null;
-  let missing = false;
-
-  // once() rejects when the binary can't start, such as when it isn't installed.
-  try {
-    await once(child, "close");
-
-    ({ exitCode } = child);
-  } catch (error) {
-    missing = v.is(notFoundSchema, error);
-  }
-
-  diagnostics?.debug("Read the package manager's version", {
-    packageManager: name,
-    exitCode,
-    missing,
-  });
-
-  const installed =
-    !missing && !(exitCode !== null && NOT_FOUND_EXIT_CODES.has(exitCode));
-
-  const text = Buffer.concat(output).toString();
-
-  if (installed && exitCode !== 0) {
-    throw new CommandError({
-      code: "command-failed",
-      message: `${name} --version failed in ${root}.`,
-      next: [{ label: "See why", command: [name, "--version"] }],
-      details: { command: name, args: ["--version"], exitCode },
-      processOutput: text === "" ? undefined : text,
-    });
-  }
-
-  return installed ? text.trim() : undefined;
-};
-
-/**
- * Runs a command line in `root`, with its output on this process's stderr, so stdout keeps only
- * the command's result, or kept in the error it throws when `quiet`.
- *
- * @throws {CommandError} With `code` if it can't start or exits with a failure.
- */
-const run = async (
+const spawnIn = async (
   root: string,
   { command, args }: ResolvedCommand,
-  code: "install-failed" | "command-failed",
   diagnostics: Diagnostics | undefined,
   { quiet = false }: RunOptions = {}
 ) => {
@@ -169,26 +106,90 @@ const run = async (
     });
   }
 
-  // once() rejects when the command can't start.
-  const exitCode = await once(child, "close")
-    .then(() => child.exitCode)
-    .catch(() => null);
+  let exitCode: number | null = null;
+  let missing = false;
+
+  // once() rejects when the command can't start, such as when it isn't installed.
+  try {
+    await once(child, "close");
+
+    ({ exitCode } = child);
+  } catch (error) {
+    missing = v.is(notFoundSchema, error);
+  }
 
   diagnostics?.debug("The command exited", {
     command,
     exitCode,
+    missing,
     durationMs: Math.round(performance.now() - started),
   });
 
-  if (exitCode !== 0) {
-    throw new CommandError({
-      code,
-      message: `${formatCommand([command, ...args])} failed in ${root}.`,
-      next: [{ label: "See why", command: [command, ...args] }],
-      details: { command, args, exitCode },
-      processOutput:
-        kept.length === 0 ? undefined : Buffer.concat(kept).toString(),
-    });
+  return {
+    exitCode,
+    missing,
+    output: kept.length === 0 ? undefined : Buffer.concat(kept).toString(),
+  };
+};
+
+// The error of a command that exited with a failure or couldn't start.
+const commandFailed = (
+  root: string,
+  { command, args }: ResolvedCommand,
+  code: "install-failed" | "command-failed",
+  { exitCode, output }: { exitCode: number | null; output?: string }
+) =>
+  new CommandError({
+    code,
+    message: `${formatCommand([command, ...args])} failed in ${root}.`,
+    next: [{ label: "See why", command: [command, ...args] }],
+    details: { command, args, exitCode },
+    processOutput: output,
+  });
+
+/**
+ * Reads `<name> --version` in `root`.
+ *
+ * @returns The version, or `undefined` when the package manager isn't installed.
+ *
+ * @throws {CommandError} `command-failed` if it runs and fails.
+ */
+const readVersion = async (
+  root: string,
+  name: PackageManagerName,
+  diagnostics: Diagnostics | undefined
+) => {
+  const line = { command: name, args: ["--version"] };
+  const ran = await spawnIn(root, line, diagnostics, { quiet: true });
+
+  const installed =
+    !ran.missing &&
+    !(ran.exitCode !== null && NOT_FOUND_EXIT_CODES.has(ran.exitCode));
+
+  if (installed && ran.exitCode !== 0) {
+    throw commandFailed(root, line, "command-failed", ran);
+  }
+
+  return installed ? (ran.output ?? "").trim() : undefined;
+};
+
+/**
+ * Runs a command line in `root`, with its output on this process's stderr, so stdout keeps only
+ * the command's result, or kept in the error it throws when `quiet`.
+ *
+ * @throws {CommandError} With `code` if it can't start or exits with a failure.
+ */
+const run = async (
+  root: string,
+  line: ResolvedCommand,
+  code: "install-failed" | "command-failed",
+  diagnostics: Diagnostics | undefined,
+  options: RunOptions = {}
+) => {
+  const ran = await spawnIn(root, line, diagnostics, options);
+
+  if (ran.exitCode !== 0) {
+    throw commandFailed(root, line, code, ran);
   }
 };
 
