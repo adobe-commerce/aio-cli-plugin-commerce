@@ -27,6 +27,7 @@ export class Target extends CommerceCommand<typeof Target> {
           source: v.picklist(["selector", "local", "global"]),
         })
       ),
+      next: [{ label: "Pick one", command: ["aio", "pick"] }],
     });
   }
 }

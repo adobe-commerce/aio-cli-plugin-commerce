@@ -74,7 +74,7 @@ describe("requireInstance", () => {
     hooks: { "commerce:instance:resolve": "./test/fixtures/hooks/resolve.ts" },
   });
 
-  it("fails with missing-input, exit 2, when the instance plugin resolves no instance, with the command to rerun with one", async () => {
+  it("fails with missing-input, exit 2, when the instance plugin resolves no instance, with the command to rerun with one and the plugin's own steps after it", async () => {
     const run = await runTarget(Target, ["--json"]);
 
     expect(run).toMatchObject({
@@ -86,6 +86,7 @@ describe("requireInstance", () => {
           next: [
             { argv: ["aio", "target", "--instance", "<instance>"] },
             { argv: ["aio", "commerce", "instance", "list"] },
+            { argv: ["aio", "pick"] },
           ],
         },
       },

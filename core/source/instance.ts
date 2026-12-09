@@ -17,6 +17,7 @@ import { instanceContext } from "#output/preview";
 import type { Config } from "@oclif/core";
 import type * as v from "valibot";
 import type { Diagnostics } from "#diagnostics";
+import type { NextCommand } from "#errors";
 
 /**
  * How context rows name where an instance came from when the command wasn't given it, the same in
@@ -46,8 +47,13 @@ export interface ResolvedInstance {
  * @param command - The words of the command as the user ran it.
  * @param positional - Whether the command takes the instance as `<instance>` rather than
  * `--instance`.
+ * @param next - The plugin's own steps, after core's.
  */
-const missingInstance = (command: readonly string[], positional: boolean) =>
+const missingInstance = (
+  command: readonly string[],
+  positional: boolean,
+  next: readonly NextCommand[]
+) =>
   new CommandError({
     code: "missing-input",
     exit: "usage",
@@ -65,6 +71,7 @@ const missingInstance = (command: readonly string[], positional: boolean) =>
         label: "To see the instances, run",
         command: ["aio", "commerce", "instance", "list"],
       },
+      ...next,
     ],
     details: { missing: ["instance"], invalid: [] },
   });
@@ -79,6 +86,8 @@ export interface InstanceRequest<S> {
   checkOrg?: boolean;
   /** Off for a command that prints the instance itself. */
   context?: boolean;
+  /** The plugin's own steps for the `missing-input` error, after core's two. */
+  next?: readonly NextCommand[];
 }
 
 /**
@@ -103,6 +112,7 @@ export const resolveRequiredInstance = async <
     root = process.cwd(),
     checkOrg = true,
     context = true,
+    next = [],
   }: InstanceRequest<S>,
   command: {
     config: Config;
@@ -122,7 +132,7 @@ export const resolveRequiredInstance = async <
   );
 
   if (instance === null) {
-    throw missingInstance(command.command, command.positional);
+    throw missingInstance(command.command, command.positional, next);
   }
 
   const rows =
