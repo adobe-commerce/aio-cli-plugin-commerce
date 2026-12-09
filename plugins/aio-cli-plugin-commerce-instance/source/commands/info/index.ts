@@ -96,31 +96,37 @@ export default class Info extends InstanceCommand<typeof Info> {
       apiUrl: instance.apiUrl,
     });
 
-    output.rows([
-      ["Name", instance.name],
-      ["ID", instance.id],
-      ["State", instance.state],
-      ["Product", toProductName(instance.product)],
-      ["Environment", instance.environment],
-      ["Region", instance.region],
-      ["Base URL", linkUrl(instance.baseUrl)],
-      ["Admin URL", linkUrl(instance.adminUrl)],
-      ...(instance.experienceUrl === null
-        ? []
-        : [["Experience URL", linkUrl(instance.experienceUrl)] as const]),
-      ["GraphQL URL", linkUrl(instance.graphqlUrl)],
-      ["API URL", linkUrl(instance.apiUrl)],
+    output.rows(
       [
-        "Aliases",
-        instance.aliases.length === 0 ? "none" : instance.aliases.join(", "),
+        ["Name", instance.name],
+        ["ID", instance.id],
+        ["State", instance.state],
+        ["Product", toProductName(instance.product)],
+        ["Environment", instance.environment],
+        ["Region", instance.region],
       ],
       [
-        "Selected",
-        instance.selection === null
-          ? "no"
-          : `yes, ${SOURCES[instance.selection]}`,
+        ["Base URL", linkUrl(instance.baseUrl)],
+        ["Admin URL", linkUrl(instance.adminUrl)],
+        ...(instance.experienceUrl === null
+          ? []
+          : [["Experience URL", linkUrl(instance.experienceUrl)] as const]),
+        ["GraphQL URL", linkUrl(instance.graphqlUrl)],
+        ["API URL", linkUrl(instance.apiUrl)],
       ],
-    ]);
+      [
+        [
+          "Aliases",
+          instance.aliases.length === 0 ? "none" : instance.aliases.join(", "),
+        ],
+        [
+          "Selected",
+          instance.selection === null
+            ? "no"
+            : `yes, ${SOURCES[instance.selection]}`,
+        ],
+      ]
+    );
 
     if (!flags.follow) {
       if (["NOT_READY", "IN_PROGRESS"].includes(instance.state)) {
