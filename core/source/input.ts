@@ -19,11 +19,13 @@ import {
 } from "@clack/prompts";
 
 import { CommandError } from "#errors";
+import { promptStream } from "#output/layout";
 
 import type { Readable, Writable } from "node:stream";
 import type { Interfaces } from "@oclif/core";
 import type { Jsonifiable } from "type-fest";
 import type { NextCommand } from "#errors";
+import type { Layout } from "#output/layout";
 import type { CommandStreams } from "#output/print";
 
 /** Where a command asks for input. */
@@ -35,6 +37,8 @@ interface InputSetup {
   command: readonly string[];
   /** The names of the command's positionals. Every other input is a flag. */
   positionals: readonly string[];
+  /** What the command printed so far, which decides the line above a prompt. */
+  layout: Layout;
   /** Runs when a prompt ends, answered or interrupted. */
   prompted: () => void;
 }
@@ -101,6 +105,7 @@ export const createInput = ({
   interactive,
   command,
   positionals,
+  layout,
   prompted,
 }: InputSetup) => {
   const named = (input: string) =>
@@ -225,7 +230,7 @@ export const createInput = ({
 
       const answer = await prompt({
         input: streams.stdin,
-        output: streams.stderr,
+        output: promptStream(streams.stderr, layout),
       });
 
       prompted();
@@ -284,7 +289,11 @@ export const createInput = ({
         });
       }
 
-      const io = { input: streams.stdin, output: streams.stderr };
+      const io = {
+        input: streams.stdin,
+        output: promptStream(streams.stderr, layout),
+      };
+
       const expected = step.typeToConfirm;
 
       const answer =

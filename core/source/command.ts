@@ -24,6 +24,7 @@ import { followOperation } from "#follow";
 import { runPluginHook } from "#hook";
 import { canPrompt, createInput, matchOptions, withoutOptions } from "#input";
 import { reportFailure, unexpectedFailure } from "#output/failure";
+import { layoutAfter } from "#output/layout";
 import { renderPreview } from "#output/preview";
 import { createOutput } from "#output/print";
 import { createPaint } from "#output/style";
@@ -34,8 +35,9 @@ import type { Diagnostics } from "#diagnostics";
 import type { FollowOperation } from "#follow";
 import type { PluginHook } from "#hook";
 import type { DestructiveStep, Input, InvalidValue } from "#input";
+import type { Layout } from "#output/layout";
 import type { PreviewInput } from "#output/preview";
-import type { CommandStreams, Drawn, Output } from "#output/print";
+import type { CommandStreams, Output } from "#output/print";
 
 /** The flags of a command of type `T`, with the base flags. */
 type CommandFlags<T extends typeof Command> = Interfaces.InferredFlags<
@@ -86,19 +88,9 @@ export abstract class CommerceCommand<
   readonly #streams: CommandStreams;
   readonly #paint: ReturnType<typeof createPaint>;
   #exitAfterResult?: number;
-  #drawn?: Drawn;
-  /** Whether a prompt or a follow ran, which puts later messages on clack's rail. */
-  #rail = false;
+  /** What the command printed so far, shared by its output, prompts, follows and errors. */
+  readonly #layout: Layout = { tail: "start", flow: false };
   readonly #verbose: boolean;
-
-  /** Says what a prompt or a follow drew on stderr since the last output, and forgets it. */
-  readonly #takeDrawn = () => {
-    const drawn = this.#drawn;
-
-    this.#drawn = undefined;
-
-    return drawn;
-  };
 
   constructor(
     argv: string[],
@@ -123,12 +115,11 @@ export abstract class CommerceCommand<
       json,
       interactive,
       verbose: this.#verbose,
-      rail: () => this.#rail,
       paint: {
         stdout: createPaint(streams.stdout, this.config),
         stderr: this.#paint,
       },
-      takeDrawn: this.#takeDrawn,
+      layout: this.#layout,
     });
 
     this.input = createInput({
@@ -136,9 +127,9 @@ export abstract class CommerceCommand<
       interactive,
       command: [...this.#words(), ...argv.filter((word) => word !== "--json")],
       positionals: Object.keys(this.ctor.args),
+      layout: this.#layout,
       prompted: () => {
-        this.#drawn = "prompt";
-        this.#rail = true;
+        Object.assign(this.#layout, layoutAfter("prompt", this.#layout));
       },
     });
   }
@@ -337,12 +328,10 @@ export abstract class CommerceCommand<
 
     // The tree leaves the trail: a blank line above it, and one before the output after it.
     if (!this.jsonEnabled()) {
-      this.#takeDrawn();
       stderr.write("\n");
     }
 
-    this.#rail = true;
-    this.#drawn = "follow";
+    Object.assign(this.#layout, layoutAfter("tree", this.#layout));
 
     const followed = await followOperation(operation, {
       stderr,
@@ -409,8 +398,7 @@ export abstract class CommerceCommand<
       logJson: (document) => {
         this.logJson(document);
       },
-      takeDrawn: this.#takeDrawn,
-      rail: this.#rail,
+      layout: this.#layout,
     });
 
     throw silentExit(EXIT_CODES[failure.exit]);

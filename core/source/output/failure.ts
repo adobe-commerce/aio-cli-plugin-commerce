@@ -21,9 +21,11 @@ import {
   formatText,
   widthOf,
 } from "#output/format";
+import { layoutAfter, separatorAbove, writeSeparator } from "#output/layout";
 import { maskSecrets, maskText } from "#output/mask";
 
-import type { Drawn, OutputStream } from "#output/print";
+import type { Layout } from "#output/layout";
+import type { OutputStream } from "#output/print";
 import type { Paint } from "#output/style";
 
 const trackerSchema = v.object({
@@ -61,10 +63,8 @@ interface FailureOutput {
   secretKeys: readonly string[];
   /** Prints the `--json` document. */
   logJson: (document: ErrorDocument) => void;
-  /** Says what a prompt or a follow drew on stderr since the last output, and forgets it. */
-  takeDrawn: () => Drawn | undefined;
-  /** Whether a prompt or a follow ran, which puts clack's guide line above the error instead of a blank line. */
-  rail: boolean;
+  /** What the command printed before the error, which decides the line above it. */
+  layout: Layout;
 }
 
 /**
@@ -130,17 +130,19 @@ export const reportFailure = (failure: CommandError, output: FailureOutput) => {
   ].filter((block) => block !== undefined && block !== "");
 
   const text = formatText(blocks.join("\n\n"), paint, widthOf(stderr) - 3);
-  const drawn = output.takeDrawn();
+  const { layout } = output;
 
   if (failure.exit === "interrupted") {
-    stderr.write(drawn === undefined ? `${text}\n` : `\n${text}\n`);
-  } else {
-    if (!output.rail || drawn === "follow") {
-      stderr.write("\n");
-    }
+    const after = layout.tail === "rail" || layout.tail === "tree";
 
-    clackLog.error(text, { output: stderr, spacing: output.rail ? 1 : 0 });
+    stderr.write(after ? `\n${text}\n` : `${text}\n`);
+  } else {
+    writeSeparator(stderr, separatorAbove("message", layout));
+
+    clackLog.error(text, { output: stderr, spacing: 0 });
   }
+
+  Object.assign(layout, layoutAfter("message", layout));
 };
 
 /** The command and the versions an unexpected error names. */

@@ -10,6 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
+import { clearScreenDown, moveCursor } from "node:readline";
+
 import { spinner as clackSpinner } from "@clack/prompts";
 
 import { EXIT_CODES } from "#errors";
@@ -26,11 +28,12 @@ const interrupted = () => {
  * Creates the spinner of a command's output. It shows on stderr while slow work runs, such as
  * calls to a service before a report, and clears when the work ends. It shows only where a
  * prompt could run: not under `--json`, in a pipe or in CI. Print nothing else while it spins.
- * With diagnostics, each phase prints once as a line instead.
+ * The line above it goes with it, so the block after it gets its own. With diagnostics, each
+ * phase prints once as a line instead.
  *
  * @param stderr - The stream it draws on.
  * @param options - `interactive`, whether a prompt can run, `verbose`, whether diagnostics print,
- * and `separate`, which writes clack's guide line when a prompt ended since the last output.
+ * and `separate`, which writes the line above the spinner and says how many lines it wrote.
  */
 export const createSpinner =
   (
@@ -39,7 +42,7 @@ export const createSpinner =
       interactive,
       verbose,
       separate,
-    }: { interactive: boolean; verbose: boolean; separate: () => void }
+    }: { interactive: boolean; verbose: boolean; separate: () => number }
   ) =>
   async <T>(
     message: string,
@@ -51,7 +54,7 @@ export const createSpinner =
       });
     }
 
-    separate();
+    const above = separate();
 
     // Diagnostics lines would interleave with the spinner's frames.
     if (verbose) {
@@ -76,6 +79,10 @@ export const createSpinner =
       });
     } finally {
       spin.clear();
+
+      moveCursor(stderr, 0, -above);
+
+      clearScreenDown(stderr);
 
       process.removeListener("exit", interrupted);
     }

@@ -22,12 +22,14 @@ import {
   formatText,
   widthOf,
 } from "#output/format";
+import { layoutAfter, separatorAbove, writeSeparator } from "#output/layout";
 import { createSpinner } from "#output/spinner";
 
 import type { Readable, Writable } from "node:stream";
 import type { LogMessageOptions } from "@clack/prompts";
 import type { NextCommand, Row } from "#errors";
 import type { Check } from "#output/checks";
+import type { Block, Layout } from "#output/layout";
 import type { Paint, Token } from "#output/style";
 
 /** A stream a command writes to. A terminal sets `isTTY` and `columns`. */
@@ -60,9 +62,6 @@ interface MessageOptions {
   possibleCauses?: readonly string[];
 }
 
-/** What a prompt or a follow drew on stderr, which the output after it sets itself apart from. */
-export type Drawn = "prompt" | "follow";
-
 /** Where a command writes and how it writes there. */
 interface OutputSetup {
   streams: CommandStreams;
@@ -72,21 +71,10 @@ interface OutputSetup {
   interactive: boolean;
   /** Whether diagnostics print, with `--verbose` or `DEBUG`. */
   verbose: boolean;
-  /** Whether a message shows clack's guide line above it, read when it prints: true once a prompt or a follow ran. */
-  rail: () => boolean;
   paint: { stdout: Paint; stderr: Paint };
-  /** Says what a prompt or a follow drew on stderr since the last output, and forgets it. */
-  takeDrawn: () => Drawn | undefined;
+  /** What the command printed so far, which the command's prompts and follows update too. */
+  layout: Layout;
 }
-
-/**
- * Writes clack's guide line, which carries a flow's trail from a prompt to the output after it.
- *
- * @param stream - The stream the prompt drew on.
- */
-const writeGuide = (stream: OutputStream) => {
-  clackLog.message([], { output: stream });
-};
 
 /**
  * Creates the output of a command: messages on stderr, results on stdout. Under `--json`
@@ -100,14 +88,16 @@ export const createOutput = ({
   json,
   interactive,
   verbose,
-  rail,
   paint,
-  takeDrawn,
+  layout,
 }: OutputSetup) => {
   const { stdout, stderr } = streams;
 
-  // The block stderr ended with, which decides whether the next block needs a blank line above it.
-  let last: "message" | "context" | undefined;
+  // Writes the line above a block and records the block.
+  const open = (block: Block) => {
+    writeSeparator(stderr, separatorAbove(block, layout));
+    Object.assign(layout, layoutAfter(block, layout));
+  };
 
   const level = (
     print: (message: string, options: LogMessageOptions) => void
@@ -115,24 +105,21 @@ export const createOutput = ({
     const write = (
       message: string,
       { possibleCauses = [] }: MessageOptions,
-      spacing?: number
+      tight = false
     ) => {
       if (!json) {
         const text = [message, ...possibleCauses.map(cleanText)].join("\n");
-        const drawn = takeDrawn();
-        const above = drawn === undefined ? (spacing ?? 1) : 1;
-        const guide = rail();
 
-        if (drawn === "follow" || (!guide && above > 0)) {
-          stderr.write("\n");
+        if (tight) {
+          Object.assign(layout, layoutAfter("message", layout));
+        } else {
+          open("message");
         }
 
         print(formatText(text, paint.stderr, widthOf(stderr) - RAIL_WIDTH), {
           output: stderr,
-          spacing: guide ? above : 0,
+          spacing: 0,
         });
-
-        last = "message";
       }
     };
 
@@ -142,28 +129,15 @@ export const createOutput = ({
       },
       {
         tight: (message: string, options: MessageOptions = {}) => {
-          write(message, options, 0);
+          write(message, options, true);
         },
       }
     );
   };
 
-  // After a prompt the trail goes on; after a follow's tree, a message or context rows, a blank line.
-  const separate = () => {
-    const drawn = takeDrawn();
-
-    if (drawn === "prompt") {
-      writeGuide(stderr);
-    } else if (drawn === "follow" || last !== undefined) {
-      stderr.write("\n");
-    }
-
-    last = undefined;
-  };
-
   const print = (text: string, href?: string) => {
     if (!json) {
-      separate();
+      open("stdout");
       stdout.write(
         `${href === undefined ? text : paint.stdout.link(text, cleanText(href))}\n`
       );
@@ -181,8 +155,8 @@ export const createOutput = ({
 
   return {
     /**
-     * Messages for people on stderr, with clack's symbols. Once a prompt or a follow ran, a message
-     * has clack's guide line above it, else a blank line. A message takes `possibleCauses`, such as
+     * Messages for people on stderr, with clack's symbols. Under a block on clack's rail, such as an
+     * answered prompt, a message has clack's guide line above it, else a blank line. A message takes `possibleCauses`, such as
      * `log.info("Not associated.", { possibleCauses: ["Is w-1 the workspace's id?"] })`. Silent
      * under `--json`.
      */
@@ -195,7 +169,6 @@ export const createOutput = ({
      */
     next: ({ label, command }: NextCommand) => {
       if (!json) {
-        takeDrawn();
         stderr.write("\n");
         log.info.tight(
           `${label}\n\`${formatCommand(command.map(cleanText))}\``
@@ -391,26 +364,29 @@ export const createOutput = ({
         return;
       }
 
-      if (takeDrawn() === "follow") {
-        stderr.write("\n");
-      }
+      const railed = layout.flow;
 
-      if (rail()) {
-        clackLog.message(formatRows(rows, paint.stderr), { output: stderr });
+      open("context");
+
+      if (railed) {
+        clackLog.message(formatRows(rows, paint.stderr), {
+          output: stderr,
+          spacing: 0,
+        });
       } else {
-        stderr.write(
-          `${last === "message" ? "\n" : ""}${formatRows(rows, paint.stderr)}\n`
-        );
+        stderr.write(`${formatRows(rows, paint.stderr)}\n`);
       }
-
-      last = "context";
     },
     /**
      * Shows a spinner on stderr that names the phase of slow work, and clears it when the work
      * ends. The work gets a function that renames the phase. With diagnostics, each phase prints
      * once as a line instead.
      */
-    spinner: createSpinner(stderr, { interactive, verbose, separate }),
+    spinner: createSpinner(stderr, {
+      interactive,
+      verbose,
+      separate: () => writeSeparator(stderr, separatorAbove("message", layout)),
+    }),
     /**
      * Whether a process the command runs keeps its output to itself: under `--json`, where nothing
      * human prints, and while `spinner` animates, which its output would break. Pass it as the
