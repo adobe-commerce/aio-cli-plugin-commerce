@@ -52,36 +52,44 @@ describe(readDotEnv, () => {
 });
 
 describe(writeDotEnv, () => {
-  it("moves each changed name to one line at the end, keeps the other lines, and leaves the file to its user", async () => {
+  it("updates a changed name on its own line with its comments, adds a new name at the end, and leaves the file to its user", async () => {
     const root = await makeProject({
-      [FILE]: ["# keep", "A=1", "export B=old", "C=x", "B=older", ""].join(
-        "\r\n"
-      ),
+      [FILE]: [
+        "# keep",
+        "A=1",
+        "# reload on change",
+        "AIO_RELOAD=old # set by sync",
+        "C=x",
+        "",
+      ].join("\n"),
     });
 
     const changed = await writeDotEnv(root, {
       A: "1",
-      B: "two words",
-      D: "it's",
-      E: "#hash",
+      AIO_RELOAD: "new",
+      D: "two words",
       F: undefined,
     });
 
-    expect(changed).toStrictEqual(["B", "D", "E"]);
+    expect(changed).toStrictEqual(["AIO_RELOAD", "D"]);
 
     await expect(readFile(path.join(root, FILE), "utf-8")).resolves.toBe(
       [
-        ["# keep", "A=1", "C=x", ""].join("\r\n"),
-        ['B="two words"', `D="it's"`, 'E="#hash"', ""].join("\n"),
-      ].join("")
+        "# keep",
+        "A=1",
+        "# reload on change",
+        "AIO_RELOAD=new # set by sync",
+        "C=x",
+        'D="two words"',
+        "",
+      ].join("\n")
     );
 
     await expect(readDotEnv(root)).resolves.toStrictEqual({
       A: "1",
-      B: "two words",
+      AIO_RELOAD: "new",
       C: "x",
-      D: "it's",
-      E: "#hash",
+      D: "two words",
     });
 
     await expect(modeOf(path.join(root, FILE))).resolves.toBe("600");

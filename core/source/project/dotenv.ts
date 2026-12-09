@@ -76,10 +76,10 @@ export const readDotEnv = async (root: string) =>
   lastValues(await readSource(root));
 
 /**
- * Sets variables in the project's dot-env file, creating it if needed. A name whose value changes
- * loses its old lines and gets one `NAME="value"` line at the end of the file; the other lines stay
- * as they were. A value that is `undefined` or already set is skipped, and nothing is written when
- * nothing changes. The file is replaced in one rename and ends with mode `0600`, since it holds
+ * Sets variables in the project's dot-env file, creating it if needed. A name already in the file
+ * is updated where it is, on every line that sets it, keeping its comments and its quoting; a new
+ * name gets a `NAME="value"` line at the end. The other lines stay as they were. A value that is
+ * `undefined` or already set is skipped, and nothing is written when nothing changes. The file is replaced in one rename and ends with mode `0600`, since it holds
  * secrets.
  *
  * @param root - The project's folder.
@@ -102,7 +102,7 @@ export const writeDotEnv = async (
       continue;
     }
 
-    updated = dotenvx.upsert(dotenvx.remove(updated, name), name, value);
+    updated = dotenvx.upsert(updated, name, value);
 
     changed.push(name);
   }
