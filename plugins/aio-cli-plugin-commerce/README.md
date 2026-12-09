@@ -17,6 +17,7 @@ aio commerce instance list
 | --- | --- |
 | `aio commerce instance` | Select, inspect, create and delete Commerce instances. |
 | `aio commerce app` | Create, check, associate and install App Management apps from their app project. See its [README](https://github.com/adobe/aio-commerce-sdk/blob/aio-commerce-cli/cli/aio-cli-plugin-commerce-app/README.md). |
+| `aio commerce api` | Send REST and GraphQL requests to a Commerce instance's APIs. See its [README](https://github.com/adobe/aio-commerce-sdk/blob/aio-commerce-cli/cli/aio-cli-plugin-commerce-api/README.md). |
 | `aio commerce extensibility` | Set up a Commerce Extensibility app and the tools a coding agent uses in it. |
 
 Each command's `--help` lists its arguments, flags and examples.

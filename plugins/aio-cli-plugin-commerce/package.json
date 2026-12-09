@@ -26,7 +26,8 @@
     "publint": "publint --pack pnpm"
   },
   "dependencies": {
-    "@adobe/aio-cli-plugin-commerce-app": "^0.1.0-alpha-20261208213143",
+    "@adobe/aio-cli-plugin-commerce-api": "^0.1.0-alpha-20261209000259",
+    "@adobe/aio-cli-plugin-commerce-app": "^0.1.0-alpha-20261209000259",
     "@adobe/aio-cli-plugin-commerce-extensibility": "workspace:^",
     "@adobe/aio-cli-plugin-commerce-instance": "workspace:^",
     "@oclif/core": "catalog:"
@@ -37,6 +38,7 @@
   "oclif": {
     "bin": "aio",
     "plugins": [
+      "@adobe/aio-cli-plugin-commerce-api",
       "@adobe/aio-cli-plugin-commerce-app",
       "@adobe/aio-cli-plugin-commerce-extensibility",
       "@adobe/aio-cli-plugin-commerce-instance"

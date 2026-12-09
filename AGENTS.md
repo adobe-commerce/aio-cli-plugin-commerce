@@ -17,7 +17,7 @@ These packages are published to npm, each with its own version and changelog:
 
 | Folder | Package |
 | --- | --- |
-| `plugins/aio-cli-plugin-commerce` | `@adobe/aio-cli-plugin-commerce`, the facade users install. It has no commands. It lists the plugins below and the SDK's `@adobe/aio-cli-plugin-commerce-app` in `dependencies` and `oclif.plugins`. |
+| `plugins/aio-cli-plugin-commerce` | `@adobe/aio-cli-plugin-commerce`, the facade users install. It has no commands. It lists the plugins below and the SDK's `@adobe/aio-cli-plugin-commerce-app` and `@adobe/aio-cli-plugin-commerce-api` in `dependencies` and `oclif.plugins`. |
 | `plugins/aio-cli-plugin-commerce-instance` | `@adobe/aio-cli-plugin-commerce-instance`, the `aio commerce instance` commands. |
 | `plugins/legacy/aio-cli-plugin-commerce-extensibility` | `@adobe/aio-cli-plugin-commerce-extensibility`, the `aio commerce extensibility` commands from 0.9. |
 | `core` | `@adobe/aio-cli-lib-commerce`, the code every plugin shares. |

@@ -8,7 +8,7 @@ The repository is a pnpm workspace. Its root is private and holds only the tooli
 
 | Folder | What it holds |
 | --- | --- |
-| `plugins/aio-cli-plugin-commerce` | `@adobe/aio-cli-plugin-commerce`, the package users install. It has no commands of its own and depends on the plugins that have them, including `@adobe/aio-cli-plugin-commerce-app` from [aio-commerce-sdk](https://github.com/adobe/aio-commerce-sdk). |
+| `plugins/aio-cli-plugin-commerce` | `@adobe/aio-cli-plugin-commerce`, the package users install. It has no commands of its own and depends on the plugins that have them, including `@adobe/aio-cli-plugin-commerce-app` and `@adobe/aio-cli-plugin-commerce-api` from [aio-commerce-sdk](https://github.com/adobe/aio-commerce-sdk). |
 | `plugins/aio-cli-plugin-commerce-instance` | `@adobe/aio-cli-plugin-commerce-instance`, the `aio commerce instance` commands. |
 | `plugins/legacy/aio-cli-plugin-commerce-extensibility` | `@adobe/aio-cli-plugin-commerce-extensibility`, the `aio commerce extensibility` commands from 0.9, kept as they were. |
 | `core` | `@adobe/aio-cli-lib-commerce`, what every plugin shares. The [CLI conventions](CONVENTIONS.md) say how every command behaves. |
