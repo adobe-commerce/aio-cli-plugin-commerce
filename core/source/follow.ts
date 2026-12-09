@@ -14,6 +14,7 @@ import { clearScreenDown, moveCursor } from "node:readline";
 import timers from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
 
+import { unicode } from "@clack/prompts";
 import stringWidth from "fast-string-width";
 
 import { CommandError } from "#errors";
@@ -47,6 +48,8 @@ interface Progress {
   retry: (retry: Retry) => void;
   /** Says the follow is still going after a quiet while, off a terminal. */
   beat?: () => void;
+  /** Stops animating the running steps and draws them still. */
+  stop?: () => void;
 }
 
 /**
@@ -129,6 +132,10 @@ const GLYPHS: Record<
   skipped: ["–", "muted"],
 };
 
+// clack's spinner frames and delay, which it doesn't export.
+const FRAMES = unicode ? ["◒", "◐", "◓", "◑"] : ["•", "o", "O", "0"];
+const FRAME_MS = unicode ? 80 : 120;
+
 const HEARTBEAT_MS = 30_000;
 
 /** About 30 s of failing attempts: waits of 0.3, 0.6, 1.2, 2.4 and 4.8 s, then 7 s three times. */
@@ -171,12 +178,16 @@ const createProgress = (context: FollowContext, activity: string) => {
   const { stderr, paint } = context;
   let printedAt = Date.now();
 
-  const render = ([summary, ...steps]: Description) => [
+  const render = (
+    [summary, ...steps]: Description,
+    running = GLYPHS.running[0]
+  ) => [
     cleanText(summary),
     ...steps.map(({ label, status, depth = 0 }) => {
       const [glyph, token] = GLYPHS[status];
+      const shown = status === "running" ? running : glyph;
 
-      return `${"  ".repeat(depth)}${paint(token, glyph)} ${cleanText(label)}`;
+      return `${"  ".repeat(depth)}${paint(token, shown)} ${cleanText(label)}`;
     }),
   ];
 
@@ -207,16 +218,40 @@ const createProgress = (context: FollowContext, activity: string) => {
       write(shown);
     };
 
-    let current: string[] = [];
+    let current: Description | undefined;
+    let footer = "";
+    let frame = 0;
+    let animation: NodeJS.Timeout | undefined;
+
+    const draw = (running?: string) => {
+      if (current !== undefined) {
+        redraw(render(current, running), footer);
+      }
+    };
 
     return {
       show: (description: Description) => {
-        current = render(description);
+        current = description;
+        footer = `Last checked at ${clock()}.`;
 
-        redraw(current, `Last checked at ${clock()}.`);
+        draw(FRAMES[frame]);
+
+        // Between polls, the running steps turn through the frames.
+        animation ??= setInterval(() => {
+          frame = (frame + 1) % FRAMES.length;
+
+          draw(FRAMES[frame]);
+        }, FRAME_MS);
       },
       retry: (retry: Retry) => {
-        redraw(current, describeRetry(retry));
+        footer = describeRetry(retry);
+
+        draw(FRAMES[frame]);
+      },
+      stop: () => {
+        clearInterval(animation);
+
+        draw();
       },
     };
   }
@@ -387,6 +422,8 @@ export const followOperation = async <S>(
       throw error;
     }
   } finally {
+    progress?.stop?.();
+
     clearTimeout(timer);
 
     clearInterval(heartbeat);

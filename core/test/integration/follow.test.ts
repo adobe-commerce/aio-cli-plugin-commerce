@@ -11,6 +11,7 @@
  */
 
 import { setImmediate } from "node:timers/promises";
+import { stripVTControlCharacters } from "node:util";
 
 import { createCommandRunner } from "@adobe/aio-cli-lib-commerce/testing";
 import { http, HttpResponse } from "msw";
@@ -73,6 +74,9 @@ const settle = async <T>(
 
 const RESUME = "aio op get op-1 --follow";
 
+// What a redraw writes before it draws the state again.
+const CLEAR_SCREEN_DOWN = "\u001B[0J";
+
 const server = setupServer();
 
 /** Answers each read of op-1 with the next of `states`, then with `last` from then on. */
@@ -120,6 +124,8 @@ describe("following an operation", () => {
   afterEach(() => {
     vi.useRealTimers();
 
+    vi.unstubAllEnvs();
+
     server.resetHandlers();
   });
 
@@ -158,6 +164,28 @@ describe("following an operation", () => {
     expect(run.stderr).toContain("op-1 is running");
 
     expect(run.stderr).toContain("op-1 is done");
+  });
+
+  it("turns a running step's glyph between polls on a terminal, and draws the last state without a frame", async () => {
+    vi.stubEnv("CI", "");
+
+    answer(["running"]);
+
+    const run = await settle(
+      runCommand(Watch, ["--follow"], { terminal: true })
+    );
+
+    const running = new Set(
+      run.stderr.match(/^\S(?= deploy$)/gmu)?.filter((glyph) => glyph !== "✔")
+    );
+
+    const last = stripVTControlCharacters(
+      run.rawStderr.split(CLEAR_SCREEN_DOWN).at(-1) ?? ""
+    );
+
+    expect(running.size).toBeGreaterThan(1);
+
+    expect(last).toMatch(/^✔ deploy$/mu);
   });
 
   it("stops following after the failed reads in a row that ky retries", async () => {
