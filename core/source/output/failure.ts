@@ -23,7 +23,7 @@ import {
 } from "#output/format";
 import { maskSecrets, maskText } from "#output/mask";
 
-import type { OutputStream } from "#output/print";
+import type { Drawn, OutputStream } from "#output/print";
 import type { Paint } from "#output/style";
 
 const trackerSchema = v.object({
@@ -61,8 +61,8 @@ interface FailureOutput {
   secretKeys: readonly string[];
   /** Prints the `--json` document. */
   logJson: (document: ErrorDocument) => void;
-  /** Says whether a prompt ended since the last output, and forgets it. */
-  promptEnded: () => boolean;
+  /** Says what a prompt or a follow drew on stderr since the last output, and forgets it. */
+  takeDrawn: () => Drawn | undefined;
   /** Whether a prompt or a follow ran, which puts clack's guide line above the error instead of a blank line. */
   rail: boolean;
 }
@@ -130,12 +130,12 @@ export const reportFailure = (failure: CommandError, output: FailureOutput) => {
   ].filter((block) => block !== undefined && block !== "");
 
   const text = formatText(blocks.join("\n\n"), paint, widthOf(stderr) - 3);
-  const prompted = output.promptEnded();
+  const drawn = output.takeDrawn();
 
   if (failure.exit === "interrupted") {
-    stderr.write(prompted ? `\n${text}\n` : `${text}\n`);
+    stderr.write(drawn === undefined ? `${text}\n` : `\n${text}\n`);
   } else {
-    if (!output.rail) {
+    if (!output.rail || drawn === "follow") {
       stderr.write("\n");
     }
 

@@ -35,7 +35,7 @@ import type { FollowOperation } from "#follow";
 import type { PluginHook } from "#hook";
 import type { DestructiveStep, Input, InvalidValue } from "#input";
 import type { PreviewInput } from "#output/preview";
-import type { CommandStreams, Output } from "#output/print";
+import type { CommandStreams, Drawn, Output } from "#output/print";
 
 /** The flags of a command of type `T`, with the base flags. */
 type CommandFlags<T extends typeof Command> = Interfaces.InferredFlags<
@@ -86,18 +86,18 @@ export abstract class CommerceCommand<
   readonly #streams: CommandStreams;
   readonly #paint: ReturnType<typeof createPaint>;
   #exitAfterResult?: number;
-  #afterPrompt = false;
+  #drawn?: Drawn;
   /** Whether a prompt or a follow ran, which puts later messages on clack's rail. */
   #rail = false;
   readonly #verbose: boolean;
 
-  /** Says whether a prompt ended since the last output, and forgets it. */
-  readonly #promptEnded = () => {
-    const ended = this.#afterPrompt;
+  /** Says what a prompt or a follow drew on stderr since the last output, and forgets it. */
+  readonly #takeDrawn = () => {
+    const drawn = this.#drawn;
 
-    this.#afterPrompt = false;
+    this.#drawn = undefined;
 
-    return ended;
+    return drawn;
   };
 
   constructor(
@@ -128,7 +128,7 @@ export abstract class CommerceCommand<
         stdout: createPaint(streams.stdout, this.config),
         stderr: this.#paint,
       },
-      promptEnded: this.#promptEnded,
+      takeDrawn: this.#takeDrawn,
     });
 
     this.input = createInput({
@@ -137,7 +137,7 @@ export abstract class CommerceCommand<
       command: [...this.#words(), ...argv.filter((word) => word !== "--json")],
       positionals: Object.keys(this.ctor.args),
       prompted: () => {
-        this.#afterPrompt = true;
+        this.#drawn = "prompt";
         this.#rail = true;
       },
     });
@@ -337,7 +337,7 @@ export abstract class CommerceCommand<
                 : `Type ${expected}, or press Ctrl-C.`,
           });
 
-    this.#afterPrompt = true;
+    this.#drawn = "prompt";
     this.#rail = true;
 
     if (isCancel(answer) || answer === false) {
@@ -380,14 +380,14 @@ export abstract class CommerceCommand<
 
     const { stderr } = this.#streams;
 
-    // The tree leaves the trail, so a blank line sets it apart from the block above.
-    this.#promptEnded();
-
+    // The tree leaves the trail: a blank line above it, and one before the output after it.
     if (!this.jsonEnabled()) {
+      this.#takeDrawn();
       stderr.write("\n");
     }
 
     this.#rail = true;
+    this.#drawn = "follow";
 
     const followed = await followOperation(operation, {
       stderr,
@@ -454,7 +454,7 @@ export abstract class CommerceCommand<
       logJson: (document) => {
         this.logJson(document);
       },
-      promptEnded: this.#promptEnded,
+      takeDrawn: this.#takeDrawn,
       rail: this.#rail,
     });
 

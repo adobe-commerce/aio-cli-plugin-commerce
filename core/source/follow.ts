@@ -264,6 +264,7 @@ const printTimeout = <S>(
 ) => {
   stderr.write(
     [
+      "",
       paint(
         "warning",
         stoppedFollowing(operation, ` after ${formatDuration(timeoutMs)}`)

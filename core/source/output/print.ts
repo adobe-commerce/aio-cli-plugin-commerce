@@ -57,6 +57,9 @@ interface MessageOptions {
   possibleCauses?: readonly string[];
 }
 
+/** What a prompt or a follow drew on stderr, which the output after it sets itself apart from. */
+export type Drawn = "prompt" | "follow";
+
 /** Where a command writes and how it writes there. */
 interface OutputSetup {
   streams: CommandStreams;
@@ -69,8 +72,8 @@ interface OutputSetup {
   /** Whether a message shows clack's guide line above it, read when it prints: true once a prompt or a follow ran. */
   rail: () => boolean;
   paint: { stdout: Paint; stderr: Paint };
-  /** Says whether a prompt ended since the last output, and forgets it. */
-  promptEnded: () => boolean;
+  /** Says what a prompt or a follow drew on stderr since the last output, and forgets it. */
+  takeDrawn: () => Drawn | undefined;
 }
 
 /**
@@ -96,7 +99,7 @@ export const createOutput = ({
   verbose,
   rail,
   paint,
-  promptEnded,
+  takeDrawn,
 }: OutputSetup) => {
   const { stdout, stderr } = streams;
 
@@ -113,10 +116,11 @@ export const createOutput = ({
     ) => {
       if (!json) {
         const text = [message, ...possibleCauses.map(cleanText)].join("\n");
-        const above = promptEnded() ? 1 : (spacing ?? 1);
+        const drawn = takeDrawn();
+        const above = drawn === undefined ? (spacing ?? 1) : 1;
         const guide = rail();
 
-        if (!guide && above > 0) {
+        if (drawn === "follow" || (!guide && above > 0)) {
           stderr.write("\n");
         }
 
@@ -141,19 +145,21 @@ export const createOutput = ({
     );
   };
 
+  // After a prompt the trail goes on; after a follow's tree or context rows, a blank line.
   const separate = () => {
-    if (promptEnded()) {
+    const drawn = takeDrawn();
+
+    if (drawn === "prompt") {
       writeGuide(stderr);
+    } else if (drawn === "follow" || last === "context") {
+      stderr.write("\n");
     }
+
+    last = undefined;
   };
 
   const print = (text: string, href?: string) => {
     if (!json) {
-      if (last === "context") {
-        stderr.write("\n");
-      }
-
-      last = undefined;
       separate();
       stdout.write(
         `${href === undefined ? text : paint.stdout.link(text, cleanText(href))}\n`
@@ -186,7 +192,7 @@ export const createOutput = ({
      */
     next: ({ label, command }: NextCommand) => {
       if (!json) {
-        promptEnded();
+        takeDrawn();
         stderr.write("\n");
         log.info.tight(
           `${label}\n\`${formatCommand(command.map(cleanText))}\``
@@ -319,7 +325,9 @@ export const createOutput = ({
         return;
       }
 
-      promptEnded();
+      if (takeDrawn() === "follow") {
+        stderr.write("\n");
+      }
 
       if (rail()) {
         clackLog.message(formatRows(rows, paint.stderr), { output: stderr });
