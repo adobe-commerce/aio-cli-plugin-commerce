@@ -45,6 +45,8 @@ const themeSchema = v.object({
  */
 export type Paint = ((token: Token, text: string) => string) & {
   link: (text: string, href: string) => string;
+  /** Whether the stream gets colors. */
+  colored: boolean;
 };
 
 const HYPERLINK_PROGRAMS = new Set([
@@ -108,6 +110,7 @@ export const createPaint = (
     {
       link: (text: string, href: string) =>
         linked ? `\u001B]8;;${href}\u0007${text}\u001B]8;;\u0007` : text,
+      colored,
     }
   );
 

@@ -285,18 +285,32 @@ describe("the output", () => {
     expect(lines[command - 2]).toBe("");
   });
 
-  it("shows a command on its own line without backticks, and keeps inline backticks", async () => {
+  it("shows a command on its own line without backticks", async () => {
     const run = await runCommand(Report, ["--view=markup"]);
-
-    expect(run.stderr).toContain("`--name`");
 
     expect(run.stderr).toMatch(/^\W*aio thing list$/mu);
   });
 
-  it("wraps prose without splitting a command in backticks", async () => {
+  it("paints a command inside a line without its backticks where colors show, and keeps it whole when the line wraps", async () => {
     const run = await runCommand(Report, ["--view=markup"]);
 
-    expect(run.stderr).toContain("`aio thing get --follow`");
+    expect(run.rawStderr).toContain(
+      `Run ${CYAN}--name${DEFAULT_COLOR} or this:`
+    );
+
+    expect(run.rawStderr).toContain(
+      `${CYAN}aio thing get --follow${DEFAULT_COLOR}`
+    );
+  });
+
+  it("keeps the backticks of a command inside a line where colors don't show, and keeps it whole when the line wraps", async () => {
+    vi.stubEnv("FORCE_COLOR", undefined);
+
+    const run = await runCommand(Report, ["--view=markup"]);
+
+    expect(run.rawStderr).toContain("Run `--name` or this:");
+
+    expect(run.rawStderr).toContain("`aio thing get --follow`");
   });
 
   it("wraps a list item under its own indent", async () => {

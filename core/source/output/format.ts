@@ -45,10 +45,11 @@ export const widthOf = (stream: { columns?: number }) =>
 
 /**
  * Renders core's text markup and wraps the prose. A line that holds only a command in backticks
- * shows the command in the `command` color, without the backticks, and is never wrapped. Every
- * other backtick stays as written. Prose wraps between words and continues under the line's
- * indent; a word longer than the line, such as a URL or a path, and a command in backticks stay
- * whole.
+ * shows the command in the `command` color, without the backticks, and is never wrapped. A command
+ * in backticks inside a line shows the same way where the stream gets colors, and keeps its
+ * backticks where it doesn't, so it stays set apart. Prose wraps between words and continues under
+ * the line's indent; a word longer than the line, such as a URL or a path, and a command in
+ * backticks stay whole.
  *
  * @param text - Lines of text with the markup.
  * @param paint - The painter of the stream the text goes to.
@@ -68,9 +69,13 @@ export const formatText = (text: string, paint: Paint, width: number) =>
 
       const prose = line
         .slice(indent.length)
-        .replaceAll(INLINE_COMMAND, (command) =>
-          command.replaceAll(" ", NO_BREAK)
-        );
+        .replaceAll(INLINE_COMMAND, (span) => {
+          const command = span.replaceAll(" ", NO_BREAK);
+
+          return paint.colored
+            ? paint("command", command.slice(1, -1))
+            : command;
+        });
 
       return wrapAnsi(prose, width - indent.length, { hard: false })
         .replaceAll(NO_BREAK, " ")
