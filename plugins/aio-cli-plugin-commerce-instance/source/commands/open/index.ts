@@ -11,6 +11,7 @@
  */
 
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
+import { instanceWord } from "#lib/instance/context/aliases";
 import { resolveTenant } from "#lib/instance/context/resolve";
 import { adminDestination } from "#lib/instance/context/url";
 import { requireReady } from "#lib/instance/lifecycle/wait";
@@ -31,7 +32,7 @@ export default class Open extends InstanceCommand<typeof Open> {
   override async run() {
     const { input, output } = this;
 
-    const { tenant } = await resolveTenant(this.args.instance, {
+    const { tenant, baseUrl } = await resolveTenant(this.args.instance, {
       ccm: this.ccm,
       readOrg: this.readOrg,
       input,
@@ -40,7 +41,10 @@ export default class Open extends InstanceCommand<typeof Open> {
       command: this.input.command,
     });
 
-    requireReady(tenant);
+    requireReady(
+      tenant,
+      await instanceWord(baseUrl, this.readOrg, this.args.instance)
+    );
 
     await this.openInBrowser(
       adminDestination(tenant),

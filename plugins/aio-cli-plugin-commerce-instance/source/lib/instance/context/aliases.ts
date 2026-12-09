@@ -71,6 +71,28 @@ export const aliasesOf = async (
   );
 
 /**
+ * The word a next step names the instance at `baseUrl` by: the alias the user gave, else its first
+ * alias in the organization aio is logged in to, else its base URL.
+ *
+ * @param baseUrl - The instance's base URL.
+ * @param readOrg - Reads the organization aio has selected, as the command's `readSelectedOrg` does.
+ * @param given - What the user passed as the instance, if anything.
+ *
+ * @throws {CommandError} As {@link readAliases} does.
+ */
+export const instanceWord = async (
+  baseUrl: string,
+  readOrg: () => Promise<string>,
+  given?: string
+) => {
+  const aliases = await aliasesOf(baseUrl, readOrg);
+
+  return given !== undefined && aliases.includes(given)
+    ? given
+    : (aliases[0] ?? baseUrl);
+};
+
+/**
  * The base URL that the alias `name` names in the organization aio is logged in to. The URL is
  * not validated here.
  *

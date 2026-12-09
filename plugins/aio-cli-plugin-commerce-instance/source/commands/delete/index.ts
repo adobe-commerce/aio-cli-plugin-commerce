@@ -15,6 +15,7 @@ import { instanceContext } from "@adobe/aio-cli-lib-commerce/output";
 
 import { toProductName } from "#lib/ccm/words";
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
+import { instanceWord } from "#lib/instance/context/aliases";
 import { resolveTenant, SOURCES } from "#lib/instance/context/resolve";
 import { clearInstance, readSavedInstance } from "#lib/instance/context/store";
 import {
@@ -154,6 +155,8 @@ export default class Delete extends InstanceCommand<typeof Delete> {
       });
     }
 
+    const word = await instanceWord(baseUrl, this.readOrg, args.instance);
+
     if (!flags.follow) {
       const state = await readDeletedTenant(this.ccm, instance);
       const deleted = state.state === "DEPROVISIONED";
@@ -161,7 +164,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
       output.receipt(state.code, instanceRows(state));
 
       if (!deleted) {
-        output.next(followStep(state, "gone", "option"));
+        output.next(followStep(state, "gone", "option", word));
       }
 
       return {
@@ -171,7 +174,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
     }
 
     const followed = await this.follow(
-      followTenant(this.ccm, instance, { operation: "delete" })
+      followTenant(this.ccm, instance, { operation: "delete", word })
     );
 
     output.receipt(followed.state.code, instanceRows(followed.state));

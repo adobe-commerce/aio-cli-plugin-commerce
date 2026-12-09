@@ -14,7 +14,7 @@ import { CommandError } from "@adobe/aio-cli-lib-commerce";
 import { instanceContext } from "@adobe/aio-cli-lib-commerce/output";
 import { autocomplete } from "@clack/prompts";
 
-import { aliasUrl } from "#lib/instance/context/aliases";
+import { aliasUrl, instanceWord } from "#lib/instance/context/aliases";
 import { getInstance } from "#lib/instance/context/store";
 import {
   browserUrlTenantId,
@@ -424,7 +424,13 @@ export const resolveTenant = async (
       next: [
         {
           label: "To check that it answers, run",
-          command: ["aio", "commerce", "instance", "doctor", instance.baseUrl],
+          command: [
+            "aio",
+            "commerce",
+            "instance",
+            "doctor",
+            await instanceWord(instance.baseUrl, resolver.readOrg, selector),
+          ],
         },
       ],
     });

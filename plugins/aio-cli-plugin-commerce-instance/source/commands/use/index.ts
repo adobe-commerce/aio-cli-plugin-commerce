@@ -19,6 +19,7 @@ import { Flags } from "@oclif/core";
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import {
   aliasesOf,
+  instanceWord,
   isAliasName,
   saveAlias,
 } from "#lib/instance/context/aliases";
@@ -171,7 +172,9 @@ export default class Use extends InstanceCommand<typeof Use> {
         "commerce",
         "instance",
         "doctor",
-        ...(overridden ? [instance.baseUrl] : []),
+        ...(overridden
+          ? [await instanceWord(instance.baseUrl, this.readOrg, args.instance)]
+          : []),
       ],
     });
 

@@ -16,6 +16,7 @@ import { Flags } from "@oclif/core";
 
 import { CHECKS, runDoctor } from "#commands/doctor/checks";
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
+import { instanceWord } from "#lib/instance/context/aliases";
 import { resolveInstance, SOURCES } from "#lib/instance/context/resolve";
 import { requireReady } from "#lib/instance/lifecycle/wait";
 
@@ -57,7 +58,10 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
     });
 
     if (target.tenant !== undefined) {
-      requireReady(target.tenant);
+      requireReady(
+        target.tenant,
+        await instanceWord(target.baseUrl, this.readOrg, this.args.instance)
+      );
     }
 
     if (target.source === "local" || target.source === "global") {

@@ -31,17 +31,19 @@ const ACTIVITIES = {
 } as const;
 
 /**
- * The next step that follows an instance until it is ready or gone: `info --follow` by its base
- * URL, or `list` for an instance without one, which no command can name.
+ * The next step that follows an instance until it is ready or gone: `info --follow` by `word`,
+ * else by its base URL, or `list` for an instance without one, which no command can name.
  *
  * @param tenant - The instance as CCM returned it.
  * @param until - The state the step waits for.
  * @param tone - `fix` for an error's recovery, worded as an order, or `option` for a suggestion.
+ * @param word - The word that names the instance, such as its alias, from `instanceWord`.
  */
 export const followStep = (
   tenant: Tenant,
   until: "ready" | "gone",
-  tone: "fix" | "option"
+  tone: "fix" | "option",
+  word?: string
 ) => {
   const { baseUrl } = instanceUrls(tenant);
 
@@ -60,7 +62,14 @@ export const followStep = (
       tone === "fix"
         ? `Follow it until it is ${until}`
         : `To follow it until it is ${until}, run`,
-    command: ["aio", "commerce", "instance", "info", baseUrl, "--follow"],
+    command: [
+      "aio",
+      "commerce",
+      "instance",
+      "info",
+      word ?? baseUrl,
+      "--follow",
+    ],
   };
 };
 
@@ -124,12 +133,13 @@ export const readDeletedTenant = async (
  *
  * @param client - The CCM client.
  * @param initial - The instance as the command last read it.
- * @param options - What the command waits for.
+ * @param options - What the command waits for, and the word its resume step names the instance
+ * by, as {@link followStep} takes it.
  */
 export const followTenant = (
   client: CommerceCloudManagerClient,
   initial: Tenant,
-  { operation }: { operation: Operation }
+  { operation, word }: { operation: Operation; word?: string }
 ) => {
   const operationFollow: FollowOperation<Tenant> = {
     id: initial.tenantId,
@@ -141,7 +151,8 @@ export const followTenant = (
     resume: followStep(
       initial,
       operation === "delete" ? "gone" : "ready",
-      "option"
+      "option",
+      word
     ).command,
     intervalMs: POLL_INTERVAL_MS,
     read: async (readOptions) =>
@@ -167,10 +178,11 @@ export const followTenant = (
  * Fails unless the instance is ready, with the step that follows it until it is.
  *
  * @param tenant - The instance as CCM returned it.
+ * @param word - The word its step names the instance by, as {@link followStep} takes it.
  *
  * @throws {CommandError} `instance-not-ready` if it is in any other state.
  */
-export const requireReady = (tenant: Tenant) => {
+export const requireReady = (tenant: Tenant, word?: string) => {
   if (tenant.state === "READY") {
     return;
   }
@@ -179,6 +191,6 @@ export const requireReady = (tenant: Tenant) => {
     code: "instance-not-ready",
     message: `${tenant.name} is not ready.`,
     rows: [["State", tenant.state]],
-    next: [followStep(tenant, "ready", "fix")],
+    next: [followStep(tenant, "ready", "fix", word)],
   });
 };

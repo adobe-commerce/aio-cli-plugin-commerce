@@ -14,7 +14,7 @@ import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 
 import { toProductName } from "#lib/ccm/words";
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
-import { aliasesOf } from "#lib/instance/context/aliases";
+import { aliasesOf, instanceWord } from "#lib/instance/context/aliases";
 import { resolveTenant, SOURCES } from "#lib/instance/context/resolve";
 import { readSavedInstance } from "#lib/instance/context/store";
 import { followStep, followTenant } from "#lib/instance/lifecycle/wait";
@@ -78,9 +78,11 @@ export default class Info extends InstanceCommand<typeof Info> {
       }
     );
 
+    const word = await instanceWord(baseUrl, this.readOrg, this.args.instance);
+
     const followed = flags.follow
       ? await this.follow(
-          followTenant(this.ccm, initial, { operation: "status" })
+          followTenant(this.ccm, initial, { operation: "status", word })
         )
       : { state: initial, timedOut: undefined };
 
@@ -130,11 +132,11 @@ export default class Info extends InstanceCommand<typeof Info> {
 
     if (!flags.follow) {
       if (["NOT_READY", "IN_PROGRESS"].includes(instance.state)) {
-        output.next(followStep(followed.state, "ready", "option"));
+        output.next(followStep(followed.state, "ready", "option", word));
       } else if (instance.state === "READY") {
         output.next({
           label: "To open its Admin, run",
-          command: ["aio", "commerce", "instance", "open", baseUrl],
+          command: ["aio", "commerce", "instance", "open", word],
         });
       }
     }

@@ -10,6 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
+import config from "@adobe/aio-lib-core-config";
 import { describe, expect, it } from "vite-plus/test";
 
 import { tenant } from "#test/fixtures/ccm.fixture";
@@ -145,47 +146,61 @@ describe("doctor command", () => {
     });
   });
 
-  it("fails on an instance that is not ready, with the step that follows it, before any probe", () => {
-    const result = runCli("doctor", saas, {
-      routes: [
-        {
-          method: "get",
-          url: listing,
-          responses: [
-            {
-              status: 200,
-              text: JSON.stringify({
-                tenants: [{ ...tenant, state: "IN_PROGRESS", serviceURLs: {} }],
-              }),
-            },
-          ],
-        },
-      ],
-    });
+  it.each([
+    { by: "its base URL", aliases: {}, selector: saas[0], word: saas[0] },
+    {
+      by: "its alias",
+      aliases: { live: saas[0] },
+      selector: saas[0],
+      word: "live",
+    },
+    {
+      by: "the alias given",
+      aliases: { live: saas[0], prod: saas[0] },
+      selector: "prod",
+      word: "prod",
+    },
+  ])(
+    "fails on an instance that is not ready, with the step that follows it by $by, before any probe",
+    ({ aliases, selector = "", word }) => {
+      config.set("commerce.aliases", { "org@AdobeOrg": aliases });
 
-    expect(result).toMatchObject({
-      code: 1,
-      output: {
-        error: {
-          code: "instance-not-ready",
-          next: [
-            {
-              argv: [
-                "aio",
-                "commerce",
-                "instance",
-                "info",
-                tenant.serviceURLs.rest,
-                "--follow",
-              ],
-            },
-          ],
-        },
-      },
-    });
+      const result = runCli("doctor", [selector], {
+        routes: [
+          {
+            method: "get",
+            url: listing,
+            responses: [
+              {
+                status: 200,
+                text: JSON.stringify({
+                  tenants: [
+                    { ...tenant, state: "IN_PROGRESS", serviceURLs: {} },
+                  ],
+                }),
+              },
+            ],
+          },
+        ],
+      });
 
-    expect(result.requests).not.toContain("graphql");
-  });
+      expect(result).toMatchObject({
+        code: 1,
+        output: {
+          error: {
+            code: "instance-not-ready",
+            next: [
+              {
+                argv: ["aio", "commerce", "instance", "info", word, "--follow"],
+              },
+            ],
+          },
+        },
+      });
+
+      expect(result.requests).not.toContain("graphql");
+    }
+  );
 
   it("names the status a failed probe got", () => {
     const result = runCli("doctor", [...paas, "--checks", "api"], {
