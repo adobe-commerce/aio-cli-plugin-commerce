@@ -11,9 +11,13 @@
  */
 
 import { CommerceCommand } from "@adobe/aio-cli-lib-commerce";
+import { emphasize } from "@adobe/aio-cli-lib-commerce/output";
 import { Args } from "@oclif/core";
 
-/** Returns the values after its key, or what stdin holds when the first value is `-`. */
+/**
+ * Returns its key, marked as core marks an id, and the values after it, or what stdin holds when
+ * the first value is `-`.
+ */
 export class Echo extends CommerceCommand<typeof Echo> {
   static override id = "echo";
   static override enableJsonFlag = true;
@@ -24,9 +28,10 @@ export class Echo extends CommerceCommand<typeof Echo> {
   };
 
   override async run() {
-    const [, ...values] = this.positionals;
+    const [key = "", ...values] = this.positionals;
 
     return {
+      key: emphasize(key),
       values: values[0] === "-" ? [await this.input.read("value")] : values,
     };
   }

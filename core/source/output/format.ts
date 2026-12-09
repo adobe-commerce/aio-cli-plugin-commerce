@@ -21,9 +21,14 @@ const COMMAND_LINE = /^(?<indent>\s*)`(?<command>[^`]+)`\s*$/u;
 
 const INLINE_COMMAND = /`[^`\n]+`/gu;
 
-// Text between double asterisks that starts and ends with neither a space nor an asterisk, so a
-// glob such as **/*.ts is left alone.
-const EMPHASIS = /\*\*(?<text>[^\s*](?:[^\n*]*[^\s*])?)\*\*/gu;
+// Unicode noncharacters, which no real text carries, so data a command passes through, such as a
+// service's response with `**` in it, is never taken for a mark.
+const OPEN_MARK = "\uFDD0";
+const CLOSE_MARK = "\uFDD1";
+
+const EMPHASIS = /\uFDD0(?<text>[^\uFDD0\uFDD1]*)\uFDD1/gu;
+
+const MARKS = /[\uFDD0\uFDD1]/gu;
 
 // Wrapping breaks only at spaces, so a command's spaces become no-break spaces while it wraps.
 /** A space that wrapping never breaks at; formatText turns it back into a space. */
@@ -48,23 +53,38 @@ export const widthOf = (stream: { columns?: number }) =>
   stream.columns === undefined || stream.columns < 20 ? 80 : stream.columns;
 
 /**
- * Marks an id or a version inside a message, error, hint or check, which shows it in the
- * `emphasis` style where the stream gets colors and plain elsewhere. Table cells, rows and prompts
- * show it as it is, so keep it to running text.
+ * Marks an id or a version in running text: a message, an error, a hint, a check or a line
+ * `print` writes. It shows in the `emphasis` style where the stream gets colors, and plain
+ * elsewhere, in tables and rows, and in every `--json` document. Prompts draw it as it is, so keep
+ * it out of a prompt's text.
  *
  * @param text - The id or version, such as `1.4.0`.
  *
  * @example
  * output.log.success(`Installed ${emphasize(version)}.`);
  */
-export const emphasize = (text: string) => `**${text}**`;
+export const emphasize = (text: string) => `${OPEN_MARK}${text}${CLOSE_MARK}`;
 
 /**
- * Removes the marks of {@link emphasize}, for text that goes into a JSON document.
+ * Removes the marks of {@link emphasize}, for text that shows plain, such as a JSON document.
  *
- * @param text - Text with the markup.
+ * @param text - Text with the marks.
  */
-export const plainText = (text: string) => text.replaceAll(EMPHASIS, "$<text>");
+export const plainText = (text: string) => text.replaceAll(MARKS, "");
+
+/**
+ * Shows the text {@link emphasize} marks in the `emphasis` style where the stream gets colors, and
+ * plain where it doesn't.
+ *
+ * @param text - Text with the marks.
+ * @param paint - The painter of the stream the text goes to.
+ */
+export const renderEmphasis = (text: string, paint: Paint) =>
+  plainText(
+    text.replaceAll(EMPHASIS, (_span, marked: string) =>
+      paint("emphasis", marked)
+    )
+  );
 
 /**
  * Renders core's text markup and wraps the prose. A line that holds only a command in backticks
@@ -91,18 +111,16 @@ export const formatText = (text: string, paint: Paint, width: number) =>
 
       const indent = /^\s*/u.exec(line)?.[0] ?? "";
 
-      const prose = line
-        .slice(indent.length)
-        .replaceAll(INLINE_COMMAND, (span) => {
+      const prose = renderEmphasis(
+        line.slice(indent.length).replaceAll(INLINE_COMMAND, (span) => {
           const command = span.replaceAll(" ", NO_BREAK);
 
           return paint.colored
             ? paint("command", command.slice(1, -1))
             : command;
-        })
-        .replaceAll(EMPHASIS, (_span, marked: string) =>
-          paint("emphasis", marked)
-        );
+        }),
+        paint
+      );
 
       return wrapAnsi(prose, width - indent.length, { hard: false })
         .replaceAll(NO_BREAK, " ")
@@ -144,7 +162,7 @@ export const formatRows = (rows: readonly Row[], paint: Paint) =>
         // oxlint-disable-next-line anti-slop/no-runtime-typeof -- It tells the two kinds of row value apart, not input of an unknown shape.
         typeof value === "string" ? { text: value, href: undefined } : value;
 
-      const [first = "", ...rest] = cleanText(text).split("\n");
+      const [first = "", ...rest] = plainText(cleanText(text)).split("\n");
       const indent = " ".repeat(LABEL_WIDTH);
 
       const shown =

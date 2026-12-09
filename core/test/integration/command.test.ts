@@ -33,7 +33,13 @@ describe("the base command", () => {
   it("keeps every positional word of a command with strict = false", async () => {
     const run = await runCommand(Echo, ["key", "a", "b", "--json"]);
 
-    expect(run.json).toStrictEqual({ values: ["a", "b"] });
+    expect(run.json).toStrictEqual({ key: "key", values: ["a", "b"] });
+  });
+
+  it("leaves no marks of emphasize in a --json document, and the command's data as it is", async () => {
+    const run = await runCommand(Echo, ["v-1", "**raw**", "--json"]);
+
+    expect(run.stdout).toBe('{"key":"v-1","values":["**raw**"]}\n');
   });
 
   it("prints only the result under --json, on one line off a terminal, and hands nothing to the launcher", async () => {

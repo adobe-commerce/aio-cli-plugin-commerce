@@ -13,7 +13,7 @@
 import { Logger } from "tslog";
 import * as v from "valibot";
 
-import { cleanText } from "#output/format";
+import { cleanText, plainText } from "#output/format";
 import { BEARER_TOKEN, MASK, SECRET_KEYS, SECRET_PAIR } from "#output/mask";
 import { createPaint } from "#output/style";
 
@@ -171,8 +171,9 @@ export const createDiagnostics = (options: {
             );
           }
         : "json",
+    // A logged error's message may hold the marks of `emphasize`, which no diagnostic shows.
     write: (_record, line) => {
-      options.stream.write(`${line}\n`);
+      options.stream.write(`${plainText(line)}\n`);
     },
   });
 

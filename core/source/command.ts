@@ -24,6 +24,7 @@ import { followOperation } from "#follow";
 import { runPluginHook } from "#hook";
 import { canPrompt, createInput, matchOptions, withoutOptions } from "#input";
 import { reportFailure, unexpectedFailure } from "#output/failure";
+import { plainText } from "#output/format";
 import { layoutAfter } from "#output/layout";
 import { renderPreview } from "#output/preview";
 import { createOutput } from "#output/print";
@@ -405,18 +406,21 @@ export abstract class CommerceCommand<
   }
 
   /**
-   * Prints the `--json` document on stdout: indented on a terminal, on one line elsewhere.
+   * Prints the `--json` document on stdout: indented on a terminal, on one line elsewhere, without
+   * the marks of `emphasize`.
    *
    * @param json - The command's result or error.
    */
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- oclif's signature: any result or error.
   override logJson(json: unknown) {
     const { stdout } = this.#streams;
+    // No data a command passes through carries the marks, so removing them changes only core's text.
+    const document = plainText(JSON.stringify(json));
 
     stdout.write(
       stdout.isTTY === true
-        ? `${ux.colorizeJson(json, { pretty: true, theme: this.config.theme?.json })}\n`
-        : `${JSON.stringify(json)}\n`
+        ? `${ux.colorizeJson(document, { pretty: true, theme: this.config.theme?.json })}\n`
+        : `${document}\n`
     );
   }
 

@@ -35,6 +35,7 @@ export class Report extends CommerceCommand<typeof Report> {
         "long-check",
         "receipt",
         "markup",
+        "printed-id",
         "list",
         "spinner",
         "log",
@@ -272,9 +273,15 @@ export class Report extends CommerceCommand<typeof Report> {
             "Run `--name` or this:",
             "`aio thing list`",
             "When the thing shows no state yet after a few minutes, run `aio thing get --follow` and wait.",
-            `Thing ${emphasize("t-1")} runs ${emphasize("1.4.0")}, files match **/*.ts.`,
+            `Thing ${emphasize("t-1")} runs ${emphasize("1.4.0")}.`,
           ].join("\n")
         );
+
+        break;
+      }
+
+      case "printed-id": {
+        output.print(`r-1 ${emphasize("1.4.0")}`);
 
         break;
       }

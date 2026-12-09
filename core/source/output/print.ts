@@ -20,6 +20,8 @@ import {
   formatCommand,
   formatRows,
   formatText,
+  plainText,
+  renderEmphasis,
   widthOf,
 } from "#output/format";
 import { layoutAfter, separatorAbove, writeSeparator } from "#output/layout";
@@ -157,8 +159,10 @@ export const createOutput = ({
   const print = (text: string, href?: string) => {
     if (!json) {
       open("stdout");
+      const shown = renderEmphasis(text, paint.stdout);
+
       stdout.write(
-        `${href === undefined ? text : paint.stdout.link(text, cleanText(href))}\n`
+        `${href === undefined ? shown : paint.stdout.link(shown, cleanText(href))}\n`
       );
     }
   };
@@ -198,7 +202,8 @@ export const createOutput = ({
       }
     },
     /**
-     * Prints text as the command's result on stdout, as it is.
+     * Prints text as the command's result on stdout, as it is, except that what `emphasize` marks
+     * shows in bold where stdout gets colors and plain elsewhere.
      *
      * @param text - The text. A trailing newline is added.
      * @param href - The URL the text links to where stdout shows hyperlinks, such as the text itself.
@@ -228,7 +233,7 @@ export const createOutput = ({
             typeof cell === "string" ? { text: cell } : cell;
 
           return {
-            text: cleanText(text).replaceAll(/\s+/gu, " "),
+            text: plainText(cleanText(text)).replaceAll(/\s+/gu, " "),
             token,
             href: href === undefined ? undefined : cleanText(href),
           };

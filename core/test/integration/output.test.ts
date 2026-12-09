@@ -315,7 +315,7 @@ describe("the output", () => {
     expect(run.rawStderr).toContain("`aio thing get --follow`");
   });
 
-  it("shows an emphasized id in bold without its marks where colors show, plain where they don't, and leaves a glob alone", async () => {
+  it("shows an emphasized id in a message in bold where colors show, and plain where they don't", async () => {
     const colored = await runCommand(Report, ["--view=markup"]);
 
     vi.stubEnv("FORCE_COLOR", undefined);
@@ -326,9 +326,21 @@ describe("the output", () => {
 
     expect(colored.rawStderr).toContain(`${BOLD}1.4.0${BOLD_OFF}`);
 
-    expect(plain.rawStderr).toMatch(/\bt-1\b.*\b1\.4\.0\b.*\*\*\/\*\.ts/u);
+    expect(plain.rawStderr).toMatch(/ t-1 .* 1\.4\.0\./u);
+  });
 
-    expect(`${colored.stderr}${plain.stderr}`).not.toContain("**t-1**");
+  it("prints an emphasized id on stdout in bold on a color terminal, and plain off a terminal", async () => {
+    const terminal = await runCommand(Report, ["--view=printed-id"], {
+      stdoutTerminal: true,
+    });
+
+    vi.stubEnv("FORCE_COLOR", undefined);
+
+    const piped = await runCommand(Report, ["--view=printed-id"]);
+
+    expect(terminal.rawStdout).toBe(`r-1 ${BOLD}1.4.0${BOLD_OFF}\n`);
+
+    expect(piped.rawStdout).toBe("r-1 1.4.0\n");
   });
 
   it("wraps a list item under its own indent", async () => {

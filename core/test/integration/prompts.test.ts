@@ -337,7 +337,7 @@ describe("prompts", () => {
     ])("reads stdin to its end: %s", async (_case, stdin, value) => {
       const run = await runCommand(Echo, ["key", "-", "--json"], { stdin });
 
-      expect(run.json).toStrictEqual({ values: [value] });
+      expect(run.json).toStrictEqual({ key: "key", values: [value] });
     });
 
     it("fails with missing-input, exit 2, when stdin is a terminal", async () => {
