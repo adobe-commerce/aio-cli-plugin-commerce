@@ -148,13 +148,13 @@ export const createOutput = ({
     );
   };
 
-  // After a prompt the trail goes on; after a follow's tree or context rows, a blank line.
+  // After a prompt the trail goes on; after a follow's tree, a message or context rows, a blank line.
   const separate = () => {
     const drawn = takeDrawn();
 
     if (drawn === "prompt") {
       writeGuide(stderr);
-    } else if (drawn === "follow" || last === "context") {
+    } else if (drawn === "follow" || last !== undefined) {
       stderr.write("\n");
     }
 
