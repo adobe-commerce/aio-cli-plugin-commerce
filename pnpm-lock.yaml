@@ -184,11 +184,11 @@ importers:
   plugins/aio-cli-plugin-commerce:
     dependencies:
       '@adobe/aio-cli-plugin-commerce-api':
-        specifier: ^0.1.0-alpha-20261209104654
-        version: 0.1.0-alpha-20261209104654(typescript@5.9.3)
+        specifier: ^0.1.0-alpha-20261209105753
+        version: 0.1.0-alpha-20261209105753(typescript@5.9.3)
       '@adobe/aio-cli-plugin-commerce-app':
-        specifier: ^0.1.0-alpha-20261209104654
-        version: 0.1.0-alpha-20261209104654(bare-buffer@3.7.4)(postcss@8.5.34)(typescript@5.9.3)
+        specifier: ^0.1.0-alpha-20261209105753
+        version: 0.1.0-alpha-20261209105753(bare-buffer@3.7.4)(postcss@8.5.34)(typescript@5.9.3)
       '@adobe/aio-cli-plugin-commerce-extensibility':
         specifier: workspace:^
         version: link:../legacy/aio-cli-plugin-commerce-extensibility
@@ -327,8 +327,8 @@ packages:
     resolution: {integrity: sha512-IMKuOIBM7X6ZK7cXOI3d44fhf2nq7ac7rmkzp/M5w4yarntBgSBsba30zrQsJL/rZxhBQTlwK3ia4qfbheRnjg==}
     engines: {node: '>=18'}
 
-  '@adobe/aio-cli-lib-commerce@1.0.0-alpha-20261209104654':
-    resolution: {integrity: sha512-b3eeOENRJYXdnQ7gU2m1YNr4ciypBPeYHEVtJ6v0l2LjbukEmjm370NTcOz5p+uuPqKiLquqRUV7gpzuskwO+A==, tarball: https://artifactory.corp.adobe.com/artifactory/api/npm/npm-adobe-release/@adobe/aio-cli-lib-commerce/-/@adobe/aio-cli-lib-commerce-1.0.0-alpha-20261209104654.tgz}
+  '@adobe/aio-cli-lib-commerce@1.0.0-alpha-20261209105753':
+    resolution: {integrity: sha512-tfV/75S92Rh15Z8ZWVk/bigz+s92b/CVYTXLHEESntsZn4Mus9WCoTOw8H5XIQMcNxZVUNJZnMdcwTr/CDTwAA==, tarball: https://artifactory.corp.adobe.com/artifactory/api/npm/npm-adobe-release/@adobe/aio-cli-lib-commerce/-/@adobe/aio-cli-lib-commerce-1.0.0-alpha-20261209105753.tgz}
     engines: {node: ^22.23.4 || ^24.22.1 || ^26.12.1}
 
   '@adobe/aio-cli-lib-console@5.2.0':
@@ -339,12 +339,12 @@ packages:
     resolution: {integrity: sha512-qhymMtG1EmLd3HIlpvr9F51ePFA1dFIIRfIMMY4bLMM++2TqFjYCU++IKZpcYpMm2gSrzLmUkC44nlRC2ao/EQ==}
     engines: {node: '>=20'}
 
-  '@adobe/aio-cli-plugin-commerce-api@0.1.0-alpha-20261209104654':
-    resolution: {integrity: sha512-B5u1SAM0bc1hLyMtf5KI9NXq8n3L7oSKCD1IRat1PQRiqy8jOYVEwRX44v5SRHa06LyNm/vYrDsf0Dmjdps+bg==, tarball: https://artifactory.corp.adobe.com/artifactory/api/npm/npm-adobe-release/@adobe/aio-cli-plugin-commerce-api/-/@adobe/aio-cli-plugin-commerce-api-0.1.0-alpha-20261209104654.tgz}
+  '@adobe/aio-cli-plugin-commerce-api@0.1.0-alpha-20261209105753':
+    resolution: {integrity: sha512-u9YrdqgtvAUGUw8ajrjW3OUaBc3rIWP4RzxeETXNy2VhustV1mdFIL9/O4YBVtU7RcxCubjMOxuRl4pXJpyFMw==, tarball: https://artifactory.corp.adobe.com/artifactory/api/npm/npm-adobe-release/@adobe/aio-cli-plugin-commerce-api/-/@adobe/aio-cli-plugin-commerce-api-0.1.0-alpha-20261209105753.tgz}
     engines: {node: '>=22 <=26'}
 
-  '@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261209104654':
-    resolution: {integrity: sha512-rsN1CXy6+Kk+AkIPbBDP7YnxZGKNBTIpvDWueB/66cn5gujF8dlk9p43++wpMQeDUxydMgImO89XKNR28QsxAQ==, tarball: https://artifactory.corp.adobe.com/artifactory/api/npm/npm-adobe-release/@adobe/aio-cli-plugin-commerce-app/-/@adobe/aio-cli-plugin-commerce-app-0.1.0-alpha-20261209104654.tgz}
+  '@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261209105753':
+    resolution: {integrity: sha512-ThWOLUCuz+99wf4kPksJAd+09ps2H/r+EEQjUzn1gEg5IeL1QlYngMw+LXz5KkluHAmyZQT6IhGQty9P4Lqgew==, tarball: https://artifactory.corp.adobe.com/artifactory/api/npm/npm-adobe-release/@adobe/aio-cli-plugin-commerce-app/-/@adobe/aio-cli-plugin-commerce-app-0.1.0-alpha-20261209105753.tgz}
     engines: {node: '>=22 <=26'}
 
   '@adobe/aio-commerce-lib-api@1.5.2-alpha-20261204160819':
@@ -5010,7 +5010,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@adobe/aio-cli-lib-commerce@1.0.0-alpha-20261209104654(typescript@5.9.3)':
+  '@adobe/aio-cli-lib-commerce@1.0.0-alpha-20261209105753(typescript@5.9.3)':
     dependencies:
       '@adobe/aio-commerce-lib-core': 1.5.0-alpha-20261204160819(typescript@5.9.3)
       '@adobe/aio-lib-core-config': 5.0.1
@@ -5060,9 +5060,9 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@adobe/aio-cli-plugin-commerce-api@0.1.0-alpha-20261209104654(typescript@5.9.3)':
+  '@adobe/aio-cli-plugin-commerce-api@0.1.0-alpha-20261209105753(typescript@5.9.3)':
     dependencies:
-      '@adobe/aio-cli-lib-commerce': 1.0.0-alpha-20261209104654(typescript@5.9.3)
+      '@adobe/aio-cli-lib-commerce': 1.0.0-alpha-20261209105753(typescript@5.9.3)
       '@adobe/aio-lib-core-auth': 1.2.0
       '@adobe/aio-lib-ims': 8.1.2
       '@oclif/core': 4.14.0
@@ -5076,10 +5076,10 @@ snapshots:
       - supports-color
       - typescript
 
-  '@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261209104654(bare-buffer@3.7.4)(postcss@8.5.34)(typescript@5.9.3)':
+  '@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261209105753(bare-buffer@3.7.4)(postcss@8.5.34)(typescript@5.9.3)':
     dependencies:
       '@adobe/aio-cli-lib-app-config': 4.2.0
-      '@adobe/aio-cli-lib-commerce': 1.0.0-alpha-20261209104654(typescript@5.9.3)
+      '@adobe/aio-cli-lib-commerce': 1.0.0-alpha-20261209105753(typescript@5.9.3)
       '@adobe/aio-commerce-lib-core': 1.5.0-alpha-20261204160819(typescript@5.9.3)
       '@adobe/aio-lib-core-config': 5.0.1
       '@adobe/aio-lib-ims': 8.1.2
