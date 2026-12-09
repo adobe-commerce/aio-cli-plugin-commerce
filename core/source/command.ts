@@ -13,7 +13,6 @@
 import { stripVTControlCharacters } from "node:util";
 
 import { stringifyError } from "@adobe/aio-commerce-lib-core/error";
-import { confirm as clackConfirm, isCancel, text } from "@clack/prompts";
 import { Command, Errors, Flags, ux } from "@oclif/core";
 
 import { readSelectedOrg, readToken } from "#auth";
@@ -276,77 +275,9 @@ export abstract class CommerceCommand<
       return;
     }
 
-    const effects = [
-      ...(step.effects ?? []),
-      ...(step.irreversible === true ? ["This cannot be undone."] : []),
-    ];
-
-    if (!this.input.interactive) {
-      const dryRun = Object.hasOwn(this.ctor.flags ?? {}, "dry-run");
-
-      const words = this.input.command;
-
-      throw new CommandError({
-        code: "confirmation-required",
-        exit: "usage",
-        message: `Confirm before you ${step.action} ${step.target}.`,
-        hint: [...effects, "There is no terminal to ask in."].join(" "),
-        next: [
-          ...(step.next ?? []),
-          ...(dryRun
-            ? [
-                {
-                  label: "See what it would change",
-                  command: [...words, "--dry-run"],
-                },
-              ]
-            : []),
-          { label: "Confirm it", command: [...words, "--yes"] },
-        ],
-        details: {
-          ...step.details,
-          action: step.action,
-          target: step.target,
-          effects: step.effects ?? [],
-        },
-      });
-    }
-
-    const io = { input: this.#streams.stdin, output: this.#streams.stderr };
-    const expected = step.typeToConfirm;
-
-    const answer =
-      expected === undefined
-        ? await clackConfirm({
-            ...io,
-            message: [
-              `${step.action[0]?.toUpperCase()}${step.action.slice(1)} ${step.target}?`,
-              ...effects,
-            ].join("\n"),
-            initialValue: false,
-          })
-        : await text({
-            ...io,
-            message: [
-              `Type ${expected} to ${step.action} ${step.target}.`,
-              ...effects,
-            ].join("\n"),
-            validate: (value) =>
-              value === expected
-                ? undefined
-                : `Type ${expected}, or press Ctrl-C.`,
-          });
-
-    this.#drawn = "prompt";
-    this.#rail = true;
-
-    if (isCancel(answer) || answer === false) {
-      throw new CommandError({
-        exit: "interrupted",
-        code: "cancelled",
-        message: "Canceled. Nothing was changed.",
-      });
-    }
+    await this.input.confirm(step, {
+      dryRun: Object.hasOwn(this.ctor.flags ?? {}, "dry-run"),
+    });
   }
 
   /**

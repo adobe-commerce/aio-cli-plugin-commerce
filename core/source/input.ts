@@ -12,7 +12,11 @@
 
 import { text } from "node:stream/consumers";
 
-import { isCancel } from "@clack/prompts";
+import {
+  confirm as clackConfirm,
+  text as clackText,
+  isCancel,
+} from "@clack/prompts";
 
 import { CommandError } from "#errors";
 
@@ -235,6 +239,85 @@ export const createInput = ({
       }
 
       return answer;
+    },
+    /**
+     * Confirms a destructive step on the terminal, No by default; a No ends the command like
+     * Ctrl-C. The command's `confirm` calls it once `-y` is ruled out.
+     *
+     * @param step - The step, its target and its effects, and the details and commands the refusal
+     * without a terminal carries.
+     * @param options - `dryRun`, whether the command has `--dry-run`, which the refusal offers.
+     *
+     * @throws {CommandError} `confirmation-required`, exit 2, when no prompt can run.
+     * @throws {CommandError} `cancelled`, exit 130, on a No or Ctrl-C.
+     */
+    confirm: async (step: DestructiveStep, { dryRun }: { dryRun: boolean }) => {
+      const effects = [
+        ...(step.effects ?? []),
+        ...(step.irreversible === true ? ["This cannot be undone."] : []),
+      ];
+
+      if (!interactive) {
+        throw new CommandError({
+          code: "confirmation-required",
+          exit: "usage",
+          message: `Confirm before you ${step.action} ${step.target}.`,
+          hint: [...effects, "There is no terminal to ask in."].join(" "),
+          next: [
+            ...(step.next ?? []),
+            ...(dryRun
+              ? [
+                  {
+                    label: "See what it would change",
+                    command: [...command, "--dry-run"],
+                  },
+                ]
+              : []),
+            { label: "Confirm it", command: [...command, "--yes"] },
+          ],
+          details: {
+            ...step.details,
+            action: step.action,
+            target: step.target,
+            effects: step.effects ?? [],
+          },
+        });
+      }
+
+      const io = { input: streams.stdin, output: streams.stderr };
+      const expected = step.typeToConfirm;
+
+      const answer =
+        expected === undefined
+          ? await clackConfirm({
+              ...io,
+              message: [
+                `${step.action[0]?.toUpperCase()}${step.action.slice(1)} ${step.target}?`,
+                ...effects,
+              ].join("\n"),
+              initialValue: false,
+            })
+          : await clackText({
+              ...io,
+              message: [
+                `Type ${expected} to ${step.action} ${step.target}.`,
+                ...effects,
+              ].join("\n"),
+              validate: (value) =>
+                value === expected
+                  ? undefined
+                  : `Type ${expected}, or press Ctrl-C.`,
+            });
+
+      prompted();
+
+      if (isCancel(answer) || answer === false) {
+        throw new CommandError({
+          exit: "interrupted",
+          code: "cancelled",
+          message: "Canceled. Nothing was changed.",
+        });
+      }
     },
     /**
      * Reads stdin to its end, for an input given as `-`, without the one line ending at its end.
