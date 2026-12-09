@@ -157,13 +157,16 @@ export default class Create extends InstanceCommand<typeof Create> {
         output.next(again);
       }
 
-      output.next(followStep(submitted, "ready", "option"));
+      output.next(followStep(submitted, "ready", "option", submitted.code));
 
       return { outcome: "accepted", instance: toInstance(submitted) };
     }
 
     const followed = await this.follow(
-      followTenant(this.ccm, submitted, { operation: "create" })
+      followTenant(this.ccm, submitted, {
+        operation: "create",
+        word: submitted.code,
+      })
     );
 
     output.receipt(followed.state.code, instanceRows(followed.state));
@@ -177,7 +180,7 @@ export default class Create extends InstanceCommand<typeof Create> {
     if (!followed.timedOut && baseUrl !== null) {
       output.next({
         label: "To select it for the commands that follow, run",
-        command: ["aio", "commerce", "instance", "use", baseUrl],
+        command: ["aio", "commerce", "instance", "use", followed.state.code],
       });
     }
 
