@@ -19,3 +19,7 @@ export type { Row } from "#errors";
 export { formatCommand, formatInstance, formatList } from "#output/format";
 
 export { instanceContext } from "#output/preview";
+
+export { statusCell } from "#output/print";
+
+export type { Token } from "#output/style";

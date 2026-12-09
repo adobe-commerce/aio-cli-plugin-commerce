@@ -48,6 +48,21 @@ export interface CommandStreams {
  */
 export type Cell = string | { text: string; token?: Token; href?: string };
 
+/**
+ * A table cell for a status, in the color of its role, such as `progress` for a status that is
+ * still changing. A status the command has no role for, such as one a service added later, is
+ * muted.
+ *
+ * @param status - The status as the table shows it.
+ * @param role - The token of its role, or `undefined` when the command has none for it.
+ *
+ * @example
+ * const roles = new Map<string, Token>([["READY", "success"], ["IN_PROGRESS", "progress"]]);
+ * statusCell(state, roles.get(state));
+ */
+export const statusCell = (status: string, role: Token | undefined) =>
+  ({ text: status, token: role ?? "muted" }) satisfies Cell;
+
 const URL_TEXT = /^[a-z][\d+.a-z-]*:\/\/\S+$/iu;
 
 // The columns of clack's symbol or guide and the two spaces before each line.

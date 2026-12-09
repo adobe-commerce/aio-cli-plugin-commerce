@@ -30,7 +30,7 @@ A command extends the base command with its own class as the type argument. A pl
 
 ## Colors
 
-Core colors its output with named tokens: one for commands, one for each of success, warning and error, and a muted one for labels and pending steps. Each defaults to a named ANSI color, so it follows the terminal's palette. The style module defines the tokens and their defaults.
+Core colors its output with named tokens: one for commands, one for each of success, warning and error, `info` for a settled state that needs nothing, `progress` for one still changing, and a muted one for labels and pending steps. `statusCell` shows a status in a table in the color of its role, muted when the command has no role for it. Each defaults to a named ANSI color, so it follows the terminal's palette. The style module defines the tokens and their defaults.
 
 Users change them under the `commerce` key of aio's theme file, `theme.json` in aio's config folder (`~/.config/@adobe/aio-cli/theme.json`, or under `XDG_CONFIG_HOME` when it is set). A value is any color oclif's theme accepts, such as a named color or a hex value:
 
