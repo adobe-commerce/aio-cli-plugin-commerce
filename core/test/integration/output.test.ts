@@ -163,6 +163,7 @@ describe("the output", () => {
         "✖ Key             the key is missing",
         "                  Set one up with aio thing key setup",
         "                  Check it again with aio thing key doctor",
+        "",
         "! Loader          uses an old loader",
         "                  Update it with aio thing sync",
         "",
@@ -170,10 +171,31 @@ describe("the output", () => {
         "✖ API             401 Unauthorized",
         "                  Does your login have access to the service?",
         "                  If it doesn't, ask for access.",
+        "",
         "✔ GraphQL         answered in 180 ms",
+        "",
         "– ライフサイクル  skipped, the thing is not set up",
         "",
         "3 failed, 1 passed, 1 warning, 1 skipped. 2 can be fixed with aio thing sync.",
+        "",
+      ].join("\n")
+    );
+  });
+
+  it("sorts the checks of a group by result, failed first, with a blank line between results", async () => {
+    const run = await runCommand(Report, ["--view=unsorted-checks"]);
+
+    expect(run.stdout).toBe(
+      [
+        "G",
+        "✖ delta  broken",
+        "",
+        "! beta   old",
+        "",
+        "✔ alpha  fine",
+        "✔ gamma  fine",
+        "",
+        "1 failed, 2 passed, 1 warning.",
         "",
       ].join("\n")
     );

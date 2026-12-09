@@ -52,6 +52,8 @@ const GLYPHS = {
 
 const SUMMARY_ORDER = ["failed", "passed", "warning", "skipped"] as const;
 
+const RESULT_ORDER = ["failed", "warning", "passed", "skipped"] as const;
+
 // The command stays whole when the line wraps.
 const formatStep = ({ label, command }: NextCommand, paint: Paint) =>
   `${label.replace(/[.:]$/u, "")} with ${paint("command", formatCommand(command.map(cleanText)).replaceAll(" ", NO_BREAK))}`;
@@ -140,8 +142,9 @@ const formatSummary = (checks: readonly Check[], paint: Paint) => {
 /**
  * Formats checks: per check, a status glyph, its label and what it found on one line, then, when
  * it failed or warns, one line per command that helps, or its remediation when none does. Checks
- * with a group print under its heading, a blank line between groups. A last line counts each
- * status and the checks a command can fix.
+ * with a group print under its heading, a blank line between groups. Inside a group, failed checks
+ * come first, then warnings, passed and skipped checks, each result after a blank line. A last
+ * line counts each status and the checks a command can fix.
  *
  * @param checks - The checks, in the order they ran.
  * @param paint - The painter of the stream the checks go to.
@@ -159,11 +162,19 @@ export const formatChecks = (
 
   const groups = [...new Set(checks.map((check) => check.group))].map(
     (group) => {
-      const lines = checks
-        .filter((check) => check.group === group)
-        .flatMap((check) => formatCheck(check, width, paint, columns));
+      const grouped = checks.filter((check) => check.group === group);
 
-      return (group === undefined ? lines : [group, ...lines]).join("\n");
+      const results = RESULT_ORDER.flatMap((status) => {
+        const lines = grouped
+          .filter((check) => check.status === status)
+          .flatMap((check) => formatCheck(check, width, paint, columns));
+
+        return lines.length === 0 ? [] : [lines.join("\n")];
+      });
+
+      const body = results.join("\n\n");
+
+      return group === undefined ? body : `${group}\n${body}`;
     }
   );
 

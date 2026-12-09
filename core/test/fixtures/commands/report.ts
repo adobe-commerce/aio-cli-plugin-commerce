@@ -31,6 +31,7 @@ export class Report extends CommerceCommand<typeof Report> {
         "rows",
         "checks",
         "passed-checks",
+        "unsorted-checks",
         "long-check",
         "receipt",
         "markup",
@@ -192,6 +193,41 @@ export class Report extends CommerceCommand<typeof Report> {
         ]);
 
         return this.failWith({ failed: 3 });
+      }
+
+      case "unsorted-checks": {
+        output.checks([
+          {
+            name: "a",
+            label: "alpha",
+            group: "G",
+            status: "passed",
+            message: "fine",
+          },
+          {
+            name: "b",
+            label: "beta",
+            group: "G",
+            status: "warning",
+            message: "old",
+          },
+          {
+            name: "c",
+            label: "gamma",
+            group: "G",
+            status: "passed",
+            message: "fine",
+          },
+          {
+            name: "d",
+            label: "delta",
+            group: "G",
+            status: "failed",
+            message: "broken",
+          },
+        ]);
+
+        return this.failWith({ failed: 1 });
       }
 
       case "passed-checks": {
