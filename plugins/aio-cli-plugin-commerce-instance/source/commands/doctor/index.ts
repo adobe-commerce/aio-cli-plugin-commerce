@@ -18,6 +18,7 @@ import { CHECKS, runDoctor } from "#commands/doctor/checks";
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import { instanceWord } from "#lib/instance/context/aliases";
 import { resolveInstance, SOURCES } from "#lib/instance/context/resolve";
+import { requireSaved } from "#lib/instance/context/saved";
 import { requireReady } from "#lib/instance/lifecycle/wait";
 
 /** Report bounded, read-only capability checks without repairs or side effects. */
@@ -25,7 +26,7 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
   static override enableJsonFlag = true;
   static override summary = "Run read-only checks against a Commerce instance";
   static override description =
-    "Without <instance>, it checks the saved instance. A SaaS instance must be ready. A check the instance doesn't support is skipped. A failed check exits 1.";
+    "Without <instance>, it checks the saved instance. A SaaS instance must be ready. A PaaS URL must be saved, as the selection or with an alias, since the checks send your aio login to it. A check the instance doesn't support is skipped. A failed check exits 1.";
   static override examples = [
     "<%= config.bin %> <%= command.id %>",
     "<%= config.bin %> <%= command.id %> <INSTANCE> --checks graphql,api",
@@ -56,6 +57,10 @@ export default class Doctor extends InstanceCommand<typeof Doctor> {
       diagnostics: this.diagnostics,
       command: this.input.command,
     });
+
+    if (target.source === "selector") {
+      await requireSaved(target, this.readOrg);
+    }
 
     if (target.tenant !== undefined) {
       requireReady(

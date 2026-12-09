@@ -10,7 +10,7 @@ Add the `aio commerce instance` commands, which select, inspect, create and dele
 - `alias <instance> <name>` names an instance on this computer without selecting it, `alias <name> --remove` removes the name, and `alias` alone lists the aliases without connecting.
 - `where` shows the selected instance without connecting.
 - `open [<instance>]` opens the Commerce Admin in Experience Cloud, or the Optimizer Studio of an Adobe Commerce Optimizer instance, and prints its URL.
-- `doctor [<instance>]` runs read-only checks of the instance's GraphQL, API and Admin, and exits 1 when one fails.
+- `doctor [<instance>]` runs read-only checks of the instance's GraphQL, API and Admin, and exits 1 when one fails. A PaaS URL it is given must be saved, as the selection or with an alias, or it fails with `instance-not-saved` before it sends your aio login anywhere.
 - `create` creates a SaaS instance and asks on a terminal for the inputs you leave out, then prints the command that makes the same instance without prompts. `create options` shows the regions, products, environments, cloud providers and data packs `create` accepts, and the credits left.
 - `delete [<instance>]` deletes a SaaS instance after you type its name, and clears the selection when it deletes the selected instance. Without a terminal it needs `<instance>`, even with `--yes`.
 

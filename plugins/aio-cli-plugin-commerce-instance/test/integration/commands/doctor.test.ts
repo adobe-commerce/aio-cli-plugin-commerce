@@ -11,7 +11,7 @@
  */
 
 import config from "@adobe/aio-lib-core-config";
-import { describe, expect, it } from "vite-plus/test";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { tenant } from "#test/fixtures/ccm.fixture";
 import { runCli, runScenario } from "#test/utils/cli";
@@ -30,6 +30,11 @@ const timed = { durationMs: expect.any(Number) };
 const scenarios: Scenario[] = [
   {
     name: "doctor performs read-only probes",
+    prepare: () => {
+      config.set("commerce.aliases", {
+        "org@AdobeOrg": { shop: "https://shop.example.com" },
+      });
+    },
     steps: [
       {
         command: "doctor",
@@ -49,6 +54,37 @@ const scenarios: Scenario[] = [
 ];
 
 describe("doctor command", () => {
+  beforeEach(() => {
+    config.set("commerce.aliases", { "org@AdobeOrg": { shop: paas[0] } });
+  });
+
+  it("refuses a PaaS URL that isn't saved, before any probe", () => {
+    const result = runCli("doctor", ["https://other.example.com"]);
+
+    expect(result).toMatchObject({
+      code: 2,
+      output: {
+        error: {
+          code: "instance-not-saved",
+          next: [
+            {
+              argv: [
+                "aio",
+                "commerce",
+                "instance",
+                "alias",
+                "https://other.example.com",
+                "<NAME>",
+              ],
+            },
+          ],
+        },
+      },
+    });
+
+    expect(result.requests).not.toContain("other.example.com");
+  });
+
   it("uses only the advertised admin endpoint without forwarding credentials", () => {
     expect(
       runCli("doctor", [...saas, "--checks", "admin"], {
