@@ -12,8 +12,6 @@
 
 import { Flags } from "@oclif/core";
 
-import type { Interfaces } from "@oclif/core";
-
 const DURATION = /^(?<amount>\d+)(?<unit>[hms])$/u;
 
 const UNIT_MS = { h: 3_600_000, m: 60_000, s: 1000 };
@@ -118,18 +116,3 @@ export const commerceFlags = {
     }),
   },
 };
-
-/**
- * Whether a command runs steps or asks, which puts its messages on clack's rail: it declares
- * `--dry-run` or `--yes`, or runs with `--follow`. A read prints its messages as plain lines.
- *
- * @param declared - The flags the command declares.
- * @param follow - The value of `--follow`, when the command has it.
- */
-export const isFlow = (
-  declared: Interfaces.FlagInput,
-  follow: boolean | undefined
-) =>
-  Object.hasOwn(declared, "dry-run") ||
-  Object.hasOwn(declared, "yes") ||
-  follow === true;

@@ -63,6 +63,8 @@ interface FailureOutput {
   logJson: (document: ErrorDocument) => void;
   /** Writes a blank line on stderr when a prompt ended since the last output, and says whether it did. */
   separate: () => boolean;
+  /** Whether a prompt or a follow ran, which puts clack's guide line above the error instead of a blank line. */
+  rail: boolean;
 }
 
 /**
@@ -134,7 +136,14 @@ export const reportFailure = (failure: CommandError, output: FailureOutput) => {
   if (failure.exit === "interrupted") {
     stderr.write(`${text}\n`);
   } else {
-    clackLog.error(text, { output: stderr, spacing: separated ? 0 : 1 });
+    if (!separated && !output.rail) {
+      stderr.write("\n");
+    }
+
+    clackLog.error(text, {
+      output: stderr,
+      spacing: output.rail && !separated ? 1 : 0,
+    });
   }
 };
 

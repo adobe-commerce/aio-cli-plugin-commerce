@@ -10,12 +10,10 @@
  * governing permissions and limitations under the License.
  */
 
-import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
 import { formatCommand, formatList } from "@adobe/aio-cli-lib-commerce/output";
 import { createCommandRunner } from "@adobe/aio-cli-lib-commerce/testing";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { isFlow } from "#flags";
 import { Report } from "#test/fixtures/commands/report";
 
 const runCommand = createCommandRunner({
@@ -273,18 +271,6 @@ describe("the output", () => {
     ).toBe(
       String.raw`aio create <name> --name 'my app' 'it'\''s' '' --x=a/b '<a b>'`
     );
-  });
-
-  it("puts the messages of a command that changes something or follows on the rail, and those of a read off it", () => {
-    expect(isFlow(commerceFlags.dryRun, undefined)).toBeTruthy();
-
-    expect(isFlow(commerceFlags.yes, undefined)).toBeTruthy();
-
-    expect(isFlow(commerceFlags.follow, true)).toBeTruthy();
-
-    expect(isFlow(commerceFlags.follow, false)).toBeFalsy();
-
-    expect(isFlow(commerceFlags.json, undefined)).toBeFalsy();
   });
 
   describe("lists", () => {

@@ -19,7 +19,7 @@ import { Command, Errors, Flags, ux } from "@oclif/core";
 import { readSelectedOrg, readToken } from "#auth";
 import { createDiagnostics } from "#diagnostics";
 import { classifyError, CommandError, EXIT_CODES, silentExit } from "#errors";
-import { DEFAULT_FOLLOW_TIMEOUT_MS, isFlow } from "#flags";
+import { DEFAULT_FOLLOW_TIMEOUT_MS } from "#flags";
 import { followOperation } from "#follow";
 import { runPluginHook } from "#hook";
 import { canPrompt, createInput, matchOptions, withoutOptions } from "#input";
@@ -87,6 +87,8 @@ export abstract class CommerceCommand<
   readonly #paint: ReturnType<typeof createPaint>;
   #exitAfterResult?: number;
   #afterPrompt = false;
+  /** Whether a prompt or a follow ran, which puts later messages on clack's rail. */
+  #rail = false;
   readonly #verbose: boolean;
 
   /** Writes a blank line on stderr when a prompt ended since the last output, and says whether it did. */
@@ -124,7 +126,7 @@ export abstract class CommerceCommand<
       json,
       interactive,
       verbose: this.#verbose,
-      rail: () => this.flow,
+      rail: () => this.#rail,
       paint: {
         stdout: createPaint(streams.stdout, this.config),
         stderr: this.#paint,
@@ -139,6 +141,7 @@ export abstract class CommerceCommand<
       positionals: Object.keys(this.ctor.args),
       prompted: () => {
         this.#afterPrompt = true;
+        this.#rail = true;
       },
     });
   }
@@ -203,13 +206,6 @@ export abstract class CommerceCommand<
       flags: this.flags,
       interactive: this.input.interactive,
     });
-  }
-
-  /** Whether the command runs steps or asks, as `isFlow` decides. A command whose runs differ overrides it. */
-  protected get flow() {
-    const { follow }: { follow?: boolean; verbose: boolean } = this.flags;
-
-    return isFlow(this.ctor.flags ?? {}, follow);
   }
 
   /**
@@ -345,6 +341,7 @@ export abstract class CommerceCommand<
           });
 
     this.#afterPrompt = true;
+    this.#rail = true;
 
     if (isCancel(answer) || answer === false) {
       throw new CommandError({
@@ -387,6 +384,8 @@ export abstract class CommerceCommand<
     const { stderr } = this.#streams;
 
     this.#separate();
+
+    this.#rail = true;
 
     const followed = await followOperation(operation, {
       stderr,
@@ -454,6 +453,7 @@ export abstract class CommerceCommand<
         this.logJson(document);
       },
       separate: this.#separate,
+      rail: this.#rail,
     });
 
     throw silentExit(EXIT_CODES[failure.exit]);

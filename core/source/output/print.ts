@@ -57,7 +57,7 @@ interface OutputSetup {
   interactive: boolean;
   /** Whether diagnostics print, with `--verbose` or `DEBUG`. */
   verbose: boolean;
-  /** Whether messages go on clack's rail, read when each prints: true for a command that runs steps or asks. */
+  /** Whether a message shows clack's guide line above it, read when it prints: true once a prompt or a follow ran. */
   rail: () => boolean;
   paint: { stdout: Paint; stderr: Paint };
   /** Writes a blank line on stderr when a prompt ended since the last output, and says whether it did. */
@@ -87,17 +87,17 @@ export const createOutput = ({
   ) => {
     const write = (message: string, spacing?: number) => {
       if (!json) {
-        const separated = separate();
-        const withGuide = rail();
+        const above = separate() ? 0 : (spacing ?? 1);
+        const guide = rail();
 
-        print(
-          formatText(
-            message,
-            paint.stderr,
-            widthOf(stderr) - (withGuide ? RAIL_WIDTH : 0)
-          ),
-          { output: stderr, spacing: separated ? 0 : spacing, withGuide }
-        );
+        if (!guide && above > 0) {
+          stderr.write("\n");
+        }
+
+        print(formatText(message, paint.stderr, widthOf(stderr) - RAIL_WIDTH), {
+          output: stderr,
+          spacing: guide ? above : 0,
+        });
       }
     };
 
@@ -133,8 +133,8 @@ export const createOutput = ({
 
   return {
     /**
-     * Messages for people on stderr. A command that runs steps or asks shows them with clack's
-     * symbols and guide line, and a read as plain lines. Silent under `--json`.
+     * Messages for people on stderr, with clack's symbols. Once a prompt or a follow ran, a message
+     * has clack's guide line above it, else a blank line. Silent under `--json`.
      */
     log,
     /**
