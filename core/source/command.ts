@@ -19,7 +19,7 @@ import { Command, Errors, Flags, ux } from "@oclif/core";
 import { readSelectedOrg, readToken } from "#auth";
 import { createDiagnostics } from "#diagnostics";
 import { classifyError, CommandError, EXIT_CODES, silentExit } from "#errors";
-import { DEFAULT_FOLLOW_TIMEOUT_MS } from "#flags";
+import { DEFAULT_FOLLOW_TIMEOUT_MS, isFlow } from "#flags";
 import { followOperation } from "#follow";
 import { runPluginHook } from "#hook";
 import { canPrompt, createInput, matchOptions, withoutOptions } from "#input";
@@ -124,6 +124,7 @@ export abstract class CommerceCommand<
       json,
       interactive,
       verbose: this.#verbose,
+      rail: () => this.flow,
       paint: {
         stdout: createPaint(streams.stdout, this.config),
         stderr: this.#paint,
@@ -202,6 +203,13 @@ export abstract class CommerceCommand<
       flags: this.flags,
       interactive: this.input.interactive,
     });
+  }
+
+  /** Whether the command runs steps or asks, as `isFlow` decides. A command whose runs differ overrides it. */
+  protected get flow() {
+    const { follow }: { follow?: boolean; verbose: boolean } = this.flags;
+
+    return isFlow(this.ctor.flags ?? {}, follow);
   }
 
   /**

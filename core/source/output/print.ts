@@ -57,6 +57,8 @@ interface OutputSetup {
   interactive: boolean;
   /** Whether diagnostics print, with `--verbose` or `DEBUG`. */
   verbose: boolean;
+  /** Whether messages go on clack's rail, read when each prints: true for a command that runs steps or asks. */
+  rail: () => boolean;
   paint: { stdout: Paint; stderr: Paint };
   /** Writes a blank line on stderr when a prompt ended since the last output, and says whether it did. */
   separate: () => boolean;
@@ -74,6 +76,7 @@ export const createOutput = ({
   json,
   interactive,
   verbose,
+  rail,
   paint,
   separate,
 }: OutputSetup) => {
@@ -85,11 +88,16 @@ export const createOutput = ({
     const write = (message: string, spacing?: number) => {
       if (!json) {
         const separated = separate();
+        const withGuide = rail();
 
-        print(formatText(message, paint.stderr, widthOf(stderr) - RAIL_WIDTH), {
-          output: stderr,
-          spacing: separated ? 0 : spacing,
-        });
+        print(
+          formatText(
+            message,
+            paint.stderr,
+            widthOf(stderr) - (withGuide ? RAIL_WIDTH : 0)
+          ),
+          { output: stderr, spacing: separated ? 0 : spacing, withGuide }
+        );
       }
     };
 
@@ -124,7 +132,10 @@ export const createOutput = ({
   };
 
   return {
-    /** Messages for people on stderr, with clack's symbols and guide line. Silent under `--json`. */
+    /**
+     * Messages for people on stderr. A command that runs steps or asks shows them with clack's
+     * symbols and guide line, and a read as plain lines. Silent under `--json`.
+     */
     log,
     /**
      * Prints a step the user can take next on stderr: a blank line, then its label and its command
@@ -151,15 +162,19 @@ export const createOutput = ({
      */
     print,
     /**
-     * Prints rows of data as the command's result on stdout, every cell in full. On a terminal: a
-     * header and columns padded to the widest cell, measured in terminal columns, with two spaces
-     * between them; the terminal wraps a line wider than itself. Elsewhere: no header, one line per
-     * row with its cells separated by tabs, for `cut` and `awk`.
+     * Prints rows of data as the command's result on stdout, every cell in full, and nothing when
+     * there are no rows. On a terminal: a header and columns padded to the widest cell, measured in
+     * terminal columns, with two spaces between them; the terminal wraps a line wider than itself.
+     * Elsewhere: no header, one line per row with its cells separated by tabs, for `cut` and `awk`.
      *
      * @param columns - The header of each column.
      * @param rows - The cells of each row, in column order. A cell with a token shows in its color.
      */
     table: (columns: readonly string[], rows: readonly (readonly Cell[])[]) => {
+      if (rows.length === 0) {
+        return;
+      }
+
       const cells = rows.map((row) =>
         row.map((cell) => {
           const { text, token, href } =

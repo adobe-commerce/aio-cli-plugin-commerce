@@ -25,6 +25,7 @@ export class Report extends CommerceCommand<typeof Report> {
     view: Flags.string({
       options: [
         "table",
+        "empty-table",
         "rows",
         "checks",
         "passed-checks",
@@ -63,6 +64,12 @@ export class Report extends CommerceCommand<typeof Report> {
             ],
           ]
         );
+
+        break;
+      }
+
+      case "empty-table": {
+        output.table(["NAME", "STATE"], []);
 
         break;
       }
