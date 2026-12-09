@@ -24,6 +24,34 @@ const interrupted = () => {
   process.exitCode = EXIT_CODES.interrupted;
 };
 
+// Runs the work under clack's spinner, then clears it with the `above` lines written over it.
+const spin = async <T>(
+  stderr: OutputStream,
+  message: string,
+  task: (phase: (message: string) => void) => Promise<T>,
+  above: number
+) => {
+  const spinner = clackSpinner({ output: stderr, withGuide: false });
+
+  process.once("exit", interrupted);
+
+  spinner.start(message);
+
+  try {
+    return await task((next) => {
+      spinner.message(next);
+    });
+  } finally {
+    spinner.clear();
+
+    moveCursor(stderr, 0, -above);
+
+    clearScreenDown(stderr);
+
+    process.removeListener("exit", interrupted);
+  }
+};
+
 /**
  * Creates the spinner of a command's output. It shows on stderr while slow work runs, such as
  * calls to a service before a report, and clears when the work ends. It shows only where a
@@ -33,7 +61,8 @@ const interrupted = () => {
  *
  * @param stderr - The stream it draws on.
  * @param options - `interactive`, whether a prompt can run, `verbose`, whether diagnostics print,
- * and `separate`, which writes the line above the spinner and says how many lines it wrote.
+ * `separate`, which writes the line above the spinner and says how many lines it wrote, and
+ * `done`, which runs when the work ends.
  */
 export const createSpinner =
   (
@@ -42,7 +71,13 @@ export const createSpinner =
       interactive,
       verbose,
       separate,
-    }: { interactive: boolean; verbose: boolean; separate: () => number }
+      done,
+    }: {
+      interactive: boolean;
+      verbose: boolean;
+      separate: () => number;
+      done: () => void;
+    }
   ) =>
   async <T>(
     message: string,
@@ -56,34 +91,20 @@ export const createSpinner =
 
     const above = separate();
 
-    // Diagnostics lines would interleave with the spinner's frames.
-    if (verbose) {
-      const say = (line: string) => {
-        stderr.write(`${line}\n`);
-      };
-
-      say(message);
-
-      return await task(say);
-    }
-
-    const spin = clackSpinner({ output: stderr, withGuide: false });
-
-    process.once("exit", interrupted);
-
-    spin.start(message);
-
     try {
-      return await task((next) => {
-        spin.message(next);
-      });
+      // Diagnostics lines would interleave with the spinner's frames.
+      if (verbose) {
+        const say = (line: string) => {
+          stderr.write(`${line}\n`);
+        };
+
+        say(message);
+
+        return await task(say);
+      }
+
+      return await spin(stderr, message, task, above);
     } finally {
-      spin.clear();
-
-      moveCursor(stderr, 0, -above);
-
-      clearScreenDown(stderr);
-
-      process.removeListener("exit", interrupted);
+      done();
     }
   };

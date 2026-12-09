@@ -93,10 +93,14 @@ export const createOutput = ({
 }: OutputSetup) => {
   const { stdout, stderr } = streams;
 
+  // Whether a spinner ran since the last block, which then no longer joins a tight message.
+  let spun = false;
+
   // Writes the line above a block and records the block.
   const open = (block: Block) => {
     writeSeparator(stderr, separatorAbove(block, layout));
     Object.assign(layout, layoutAfter(block, layout));
+    spun = false;
   };
 
   const level = (
@@ -110,7 +114,7 @@ export const createOutput = ({
       if (!json) {
         const text = [message, ...possibleCauses.map(cleanText)].join("\n");
 
-        if (tight) {
+        if (tight && !spun) {
           Object.assign(layout, layoutAfter("message", layout));
         } else {
           open("message");
@@ -156,7 +160,9 @@ export const createOutput = ({
   return {
     /**
      * Messages for people on stderr, with clack's symbols. Under a block on clack's rail, such as an
-     * answered prompt, a message has clack's guide line above it, else a blank line. A message takes `possibleCauses`, such as
+     * answered prompt, a message has clack's guide line above it, else a blank line. Each level's
+     * `tight` prints a message right under the block before it, with no line between them, unless
+     * a spinner ran since that block. A message takes `possibleCauses`, such as
      * `log.info("Not associated.", { possibleCauses: ["Is w-1 the workspace's id?"] })`. Silent
      * under `--json`.
      */
@@ -170,6 +176,7 @@ export const createOutput = ({
     next: ({ label, command }: NextCommand) => {
       if (!json) {
         stderr.write("\n");
+        spun = false;
         log.info.tight(
           `${label}\n\`${formatCommand(command.map(cleanText))}\``
         );
@@ -386,6 +393,9 @@ export const createOutput = ({
       interactive,
       verbose,
       separate: () => writeSeparator(stderr, separatorAbove("message", layout)),
+      done: () => {
+        spun = true;
+      },
     }),
     /**
      * Whether a process the command runs keeps its output to itself: under `--json`, where nothing
