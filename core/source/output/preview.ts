@@ -51,7 +51,10 @@ export const instanceContext = ({
   return rows;
 };
 
-/** What a `--dry-run` acts on. A command that only changes local files sets `file` too. */
+/**
+ * What a `--dry-run` acts on. A command that changes local files sets `file` for one file, or
+ * `folder` for the folder of a project whose files it changes.
+ */
 interface PreviewTarget {
   /** The organization, or `null` for a change that acts on none, such as one to local files only. */
   org: string | null;
@@ -60,7 +63,10 @@ interface PreviewTarget {
    * plugin has one. A plugin may add fields for scripts, such as the instance's id.
    */
   instance: (Pick<Instance, "baseUrl" | "type"> & { name?: string }) | null;
+  /** The one local file the change writes. */
   file?: string;
+  /** The folder whose files the change writes, such as an app project's. */
+  folder?: string;
 }
 
 /** A change a `--dry-run` would make. A command may add fields for scripts, such as the request. */
@@ -85,15 +91,15 @@ export interface PreviewInput {
 }
 
 /**
- * Prints a `--dry-run` for people on stdout: the organization, the instance and the file the target
- * names, as rows, then each change, then the note. The instance shows by its name when it has one,
+ * Prints a `--dry-run` for people on stdout: the organization, the instance, the file and the folder
+ * the target names, as rows, then each change, then the note. The instance shows by its name when it has one,
  * else by its base URL.
  *
  * @param preview - The preview.
  * @param output - The command's output.
  */
 export const renderPreview = (preview: PreviewInput, output: Output) => {
-  const { org, instance, file } = preview.target;
+  const { org, instance, file, folder } = preview.target;
   const rows: Row[] = [];
 
   if (org !== null) {
@@ -114,6 +120,10 @@ export const renderPreview = (preview: PreviewInput, output: Output) => {
 
   if (file !== undefined) {
     rows.push(["File", file]);
+  }
+
+  if (folder !== undefined) {
+    rows.push(["Folder", folder]);
   }
 
   // A blank line separates each block from the one before it.

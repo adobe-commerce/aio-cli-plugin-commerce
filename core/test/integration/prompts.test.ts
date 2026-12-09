@@ -162,6 +162,20 @@ describe("prompts", () => {
 
       expect(run.stdout).toContain("/tmp/things.yaml");
     });
+
+    it("names the folder of a change to a project's files, as folder under --json", async () => {
+      const run = await runCommand(Remove, ["--dry-run", "--folder=/tmp/app"]);
+
+      expect(run.stdout).toMatch(/^Folder\s+\/tmp\/app$/mu);
+
+      const json = await runCommand(Remove, [
+        "--dry-run",
+        "--folder=/tmp/app",
+        "--json",
+      ]);
+
+      expect(json.json).toMatchObject({ target: { folder: "/tmp/app" } });
+    });
   });
 
   describe("inputs", () => {
