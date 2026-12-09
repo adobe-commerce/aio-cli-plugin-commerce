@@ -139,7 +139,13 @@ export const reportFailure = (failure: CommandError, output: FailureOutput) => {
       stderr.write("\n");
     }
 
-    clackLog.error(text, { output: stderr, spacing: output.rail ? 1 : 0 });
+    // Off the rail, spaces take the place of clack's guide before each line after the first.
+    clackLog.error(
+      text,
+      output.rail
+        ? { output: stderr, spacing: 1 }
+        : { output: stderr, spacing: 0, secondarySymbol: " " }
+    );
   }
 };
 

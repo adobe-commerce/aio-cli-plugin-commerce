@@ -100,6 +100,9 @@ export const createOutput = ({
 }: OutputSetup) => {
   const { stdout, stderr } = streams;
 
+  // Context rows after a message get a blank line off the rail, so they don't read as part of it.
+  let afterMessage = false;
+
   const level = (
     print: (message: string, options: LogMessageOptions) => void
   ) => {
@@ -117,10 +120,15 @@ export const createOutput = ({
           stderr.write("\n");
         }
 
-        print(formatText(text, paint.stderr, widthOf(stderr) - RAIL_WIDTH), {
-          output: stderr,
-          spacing: guide ? above : 0,
-        });
+        // Off the rail, spaces take the place of clack's guide before each line after the first.
+        print(
+          formatText(text, paint.stderr, widthOf(stderr) - RAIL_WIDTH),
+          guide
+            ? { output: stderr, spacing: above }
+            : { output: stderr, spacing: 0, secondarySymbol: " " }
+        );
+
+        afterMessage = true;
       }
     };
 
@@ -144,6 +152,7 @@ export const createOutput = ({
 
   const print = (text: string, href?: string) => {
     if (!json) {
+      afterMessage = false;
       separate();
       stdout.write(
         `${href === undefined ? text : paint.stdout.link(text, cleanText(href))}\n`
@@ -314,8 +323,12 @@ export const createOutput = ({
       if (rail()) {
         clackLog.message(formatRows(rows, paint.stderr), { output: stderr });
       } else {
-        stderr.write(`${formatRows(rows, paint.stderr)}\n\n`);
+        stderr.write(
+          `${afterMessage ? "\n" : ""}${formatRows(rows, paint.stderr)}\n\n`
+        );
       }
+
+      afterMessage = false;
     },
     /**
      * Shows a spinner on stderr that names the phase of slow work, and clears it when the work
