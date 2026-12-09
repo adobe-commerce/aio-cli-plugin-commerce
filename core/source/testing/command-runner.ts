@@ -46,6 +46,8 @@ interface RunOptions {
   terminal?: boolean;
   /** stdout is a terminal. */
   stdoutTerminal?: boolean;
+  /** stdin is a terminal, when it differs from `terminal`, as with `< /dev/null` on a terminal. */
+  stdinTerminal?: boolean;
   /** Keys typed into stdin, such as `"\r"` to accept a prompt's default. */
   keys?: string;
   /** Text piped into stdin, which then ends, for a command that reads stdin to its end. */
@@ -183,7 +185,7 @@ export const createCommandRunner = ({ root, hooks = {} }: RunnerOptions) => {
     const stderr = collect(terminal);
 
     const stdin = Object.assign(new PassThrough(), {
-      isTTY: terminal,
+      isTTY: options.stdinTerminal ?? terminal,
       setRawMode: () => stdin,
     });
 

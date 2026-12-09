@@ -59,6 +59,18 @@ describe("prompts", () => {
       }
     );
 
+    it("refuses with exit 2 on a terminal whose stdin is not one", async () => {
+      const run = await runCommand(Remove, [], {
+        terminal: true,
+        stdoutTerminal: true,
+        stdinTerminal: false,
+        keys: `y${ENTER}`,
+      });
+
+      expect(run.exitCode).toBe(2);
+      expect(run.stderr).toContain("aio remove --yes");
+    });
+
     it("asks nothing in CI", async () => {
       vi.stubEnv("CI", "true");
 
