@@ -11,6 +11,7 @@
  */
 
 import { CommandError } from "@adobe/aio-cli-lib-commerce";
+import { formatInstance } from "@adobe/aio-cli-lib-commerce/output";
 import config from "@adobe/aio-lib-core-config";
 import * as v from "valibot";
 
@@ -57,6 +58,22 @@ export const readAliases = async (readOrg: () => Promise<string>) => {
 };
 
 /**
+ * Reads the aliases once, for a command that names many instances.
+ *
+ * @param readOrg - Reads the organization aio has selected, as the command's `readSelectedOrg` does.
+ *
+ * @returns A function that gives the aliases naming the instance at a base URL, or none for `null`.
+ *
+ * @throws {CommandError} As {@link readAliases} does.
+ */
+export const readAliasNames = async (readOrg: () => Promise<string>) => {
+  const aliases = [...(await readAliases(readOrg))];
+
+  return (baseUrl: string | null) =>
+    aliases.flatMap(([name, aliased]) => (aliased === baseUrl ? [name] : []));
+};
+
+/**
  * The aliases that name the instance at `baseUrl` in the organization aio is logged in to.
  *
  * @param baseUrl - The instance's base URL, or `null` for an instance without one.
@@ -67,10 +84,28 @@ export const readAliases = async (readOrg: () => Promise<string>) => {
 export const aliasesOf = async (
   baseUrl: string | null,
   readOrg: () => Promise<string>
+) => (await readAliasNames(readOrg))(baseUrl);
+
+/**
+ * How a message names an instance: its alias in the organization aio is logged in to, else its
+ * name, with its tenant id, else its base URL, as core's `formatInstance` does.
+ *
+ * @param instance - The instance's base URL, `null` before Commerce Cloud Manager gives it one, and
+ * its tenant id and name when they are known.
+ * @param readOrg - Reads the organization aio has selected, as the command's `readSelectedOrg` does.
+ *
+ * @throws {CommandError} As {@link readAliases} does.
+ */
+export const nameInstance = async (
+  instance: { baseUrl: string | null; tenantId?: string; name?: string },
+  readOrg: () => Promise<string>
 ) =>
-  [...(await readAliases(readOrg))].flatMap(([name, aliased]) =>
-    aliased === baseUrl ? [name] : []
-  );
+  formatInstance({
+    ...instance,
+    // Only a record without a base URL yet lacks one, and its tenant id shows in its place.
+    baseUrl: instance.baseUrl ?? instance.tenantId ?? "",
+    aliases: await aliasesOf(instance.baseUrl, readOrg),
+  });
 
 /**
  * The word a next step names the instance at `baseUrl` by: the alias the user gave, else its first

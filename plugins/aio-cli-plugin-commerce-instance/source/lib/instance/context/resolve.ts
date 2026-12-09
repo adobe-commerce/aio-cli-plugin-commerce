@@ -18,9 +18,10 @@ import {
 import { autocomplete } from "@clack/prompts";
 
 import {
-  aliasesOf,
   aliasUrl,
   instanceWord,
+  nameInstance,
+  readAliasNames,
 } from "#lib/instance/context/aliases";
 import { getInstance } from "#lib/instance/context/store";
 import {
@@ -29,7 +30,7 @@ import {
   isTenantId,
   parseInstanceUrl,
 } from "#lib/instance/context/url";
-import { nameTenant } from "#lib/instance/rows";
+import { toInstance } from "#lib/instance/rows";
 
 import type { Diagnostics, Input } from "@adobe/aio-cli-lib-commerce";
 import type { Output } from "@adobe/aio-cli-lib-commerce/output";
@@ -92,7 +93,7 @@ const findTenant = async (
   if (tenant.userCanAccess === false) {
     throw new CommandError({
       code: "instance-forbidden",
-      message: `You don't have access to ${await nameTenant(tenant, readOrg)}.`,
+      message: `You don't have access to ${await nameInstance(toInstance(tenant), readOrg)}.`,
       hint: "Ask an organization administrator to give you access.",
     });
   }
@@ -132,17 +133,17 @@ const pickTenant = async ({
     });
   }
 
-  const options = await Promise.all(
-    choices.map(async (choice) => ({
-      label: formatInstance({
-        baseUrl: choice.baseUrl,
-        tenantId: choice.tenant.code,
-        name: choice.tenant.name,
-        aliases: await aliasesOf(choice.baseUrl, readOrg),
-      }),
-      value: choice,
-    }))
-  );
+  const namesOf = await readAliasNames(readOrg);
+
+  const options = choices.map((choice) => ({
+    label: formatInstance({
+      baseUrl: choice.baseUrl,
+      tenantId: choice.tenant.code,
+      name: choice.tenant.name,
+      aliases: namesOf(choice.baseUrl),
+    }),
+    value: choice,
+  }));
 
   const picked = await input.ask(
     "instance",

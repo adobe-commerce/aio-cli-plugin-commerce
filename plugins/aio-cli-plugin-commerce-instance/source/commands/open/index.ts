@@ -11,11 +11,11 @@
  */
 
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
-import { instanceWord } from "#lib/instance/context/aliases";
+import { instanceWord, nameInstance } from "#lib/instance/context/aliases";
 import { resolveTenant } from "#lib/instance/context/resolve";
 import { adminDestination } from "#lib/instance/context/url";
 import { requireReady } from "#lib/instance/lifecycle/wait";
-import { nameTenant } from "#lib/instance/rows";
+import { toInstance } from "#lib/instance/rows";
 
 /** Open the Admin of an instance in the browser, and print its URL. */
 export default class Open extends InstanceCommand<typeof Open> {
@@ -48,7 +48,7 @@ export default class Open extends InstanceCommand<typeof Open> {
 
     await this.openInBrowser(
       adminDestination(tenant),
-      `the Admin of ${await nameTenant(tenant, this.readOrg)}`
+      `the Admin of ${await nameInstance(toInstance(tenant), this.readOrg)}`
     );
   }
 }

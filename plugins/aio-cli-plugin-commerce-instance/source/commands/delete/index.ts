@@ -15,7 +15,7 @@ import { instanceContext } from "@adobe/aio-cli-lib-commerce/output";
 
 import { toProductName } from "#lib/ccm/words";
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
-import { instanceWord } from "#lib/instance/context/aliases";
+import { instanceWord, nameInstance } from "#lib/instance/context/aliases";
 import { resolveTenant, SOURCES } from "#lib/instance/context/resolve";
 import { clearInstance, readSavedInstance } from "#lib/instance/context/store";
 import {
@@ -24,7 +24,7 @@ import {
   readDeletedTenant,
 } from "#lib/instance/lifecycle/wait";
 import { previewTarget, REMOTE_NOTE } from "#lib/instance/preview";
-import { instanceRows, nameTenant, toInstance } from "#lib/instance/rows";
+import { instanceRows, toInstance } from "#lib/instance/rows";
 
 /** Delete one checked managed instance, and clear the selection that names it. */
 export default class Delete extends InstanceCommand<typeof Delete> {
@@ -64,7 +64,7 @@ export default class Delete extends InstanceCommand<typeof Delete> {
       command: this.input.command,
     });
 
-    const named = await nameTenant(instance, this.readOrg);
+    const named = await nameInstance(toInstance(instance), this.readOrg);
 
     if ((instance.projectCode ?? "") !== "") {
       throw new CommandError({

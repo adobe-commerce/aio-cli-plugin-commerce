@@ -22,7 +22,7 @@ import {
   toWord,
 } from "#lib/ccm/words";
 import { InstanceCommand } from "#lib/instance/command";
-import { aliasesOf } from "#lib/instance/context/aliases";
+import { readAliasNames } from "#lib/instance/context/aliases";
 import { readSavedInstance } from "#lib/instance/context/store";
 import { adminDestination } from "#lib/instance/context/url";
 import { linkUrl, toInstance } from "#lib/instance/rows";
@@ -73,28 +73,28 @@ export default class List extends InstanceCommand<typeof List> {
 
     const { tenants } = await this.ccm.listTenants({ ownerId: orgId });
 
-    const listed = await Promise.all(
-      tenants
-        .filter(
-          (tenant) =>
-            (flags.product?.includes(toProductWord(tenant.product)) ?? true) &&
-            (flags.state?.includes(toWord(tenant.state)) ?? true)
-        )
-        .toSorted((a, b) => a.name.localeCompare(b.name))
-        .map(async (tenant) => {
-          const instance = toInstance(tenant);
+    const namesOf = await readAliasNames(this.readOrg);
 
-          return {
-            instance: {
-              ...instance,
-              aliases: await aliasesOf(instance.baseUrl, this.readOrg),
-              selected:
-                saved?.orgId === orgId && saved.baseUrl === instance.baseUrl,
-            },
-            ui: tenant.state === "READY" ? adminDestination(tenant) : null,
-          };
-        })
-    );
+    const listed = tenants
+      .filter(
+        (tenant) =>
+          (flags.product?.includes(toProductWord(tenant.product)) ?? true) &&
+          (flags.state?.includes(toWord(tenant.state)) ?? true)
+      )
+      .toSorted((a, b) => a.name.localeCompare(b.name))
+      .map((tenant) => {
+        const instance = toInstance(tenant);
+
+        return {
+          instance: {
+            ...instance,
+            aliases: namesOf(instance.baseUrl),
+            selected:
+              saved?.orgId === orgId && saved.baseUrl === instance.baseUrl,
+          },
+          ui: tenant.state === "READY" ? adminDestination(tenant) : null,
+        };
+      });
 
     const instances = listed.map(({ instance }) => instance);
 

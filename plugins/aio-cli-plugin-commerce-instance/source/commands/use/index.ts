@@ -13,14 +13,13 @@
 import path from "node:path";
 
 import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
-import { formatInstance } from "@adobe/aio-cli-lib-commerce/output";
 import { Flags } from "@oclif/core";
 
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import {
-  aliasesOf,
   instanceWord,
   isAliasName,
+  nameInstance,
   saveAlias,
 } from "#lib/instance/context/aliases";
 import {
@@ -151,10 +150,7 @@ export default class Use extends InstanceCommand<typeof Use> {
     const overridden = local !== null && local.baseUrl !== instance.baseUrl;
 
     if (overridden) {
-      const named = formatInstance({
-        ...local,
-        aliases: await aliasesOf(local.baseUrl, this.readOrg),
-      });
+      const named = await nameInstance(local, this.readOrg);
 
       output.log.warn(
         `Commands run in this folder keep using ${named}, which ${path.join(process.cwd(), ".aio")} selects.`
@@ -189,9 +185,6 @@ export default class Use extends InstanceCommand<typeof Use> {
 
     return previous === null
       ? "none"
-      : formatInstance({
-          ...previous,
-          aliases: await aliasesOf(previous.baseUrl, this.readOrg),
-        });
+      : await nameInstance(previous, this.readOrg);
   }
 }

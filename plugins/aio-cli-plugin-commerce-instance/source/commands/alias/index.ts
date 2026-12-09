@@ -11,14 +11,13 @@
  */
 
 import { CommandError, commerceFlags } from "@adobe/aio-cli-lib-commerce";
-import { formatInstance } from "@adobe/aio-cli-lib-commerce/output";
 import { text } from "@clack/prompts";
 import { Args, Flags } from "@oclif/core";
 
 import { InstanceCommand } from "#lib/instance/command";
 import {
-  aliasesOf,
   isAliasName,
+  nameInstance,
   readAliases,
   removeAlias,
   saveAlias,
@@ -90,11 +89,10 @@ export default class Alias extends InstanceCommand<typeof Alias> {
     const instance = parseInstanceUrl(selected.baseUrl);
     const { baseUrl } = instance;
 
-    const named = formatInstance({
-      ...instance,
-      name: selected.name,
-      aliases: await aliasesOf(baseUrl, this.readOrg),
-    });
+    const named = await nameInstance(
+      { ...instance, name: selected.name },
+      this.readOrg
+    );
 
     const name =
       args.name ??
