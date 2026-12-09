@@ -27,6 +27,7 @@ export class Report extends CommerceCommand<typeof Report> {
         "table",
         "empty-table",
         "url-table",
+        "state-table",
         "rows",
         "checks",
         "passed-checks",
@@ -78,6 +79,21 @@ export class Report extends CommerceCommand<typeof Report> {
               "alpha",
               "https://na1.api.commerce.adobe.com/tenant-code-0123456789abc",
               "word ".repeat(8).trim(),
+            ],
+          ]
+        );
+
+        break;
+      }
+
+      case "state-table": {
+        output.table(
+          ["NAME", "STATE", "BASE URL"],
+          [
+            [
+              "alpha",
+              "IN_PROGRESS",
+              "https://na1.api.commerce.adobe.com/tenant-code-0123456789abcdefghijklm",
             ],
           ]
         );

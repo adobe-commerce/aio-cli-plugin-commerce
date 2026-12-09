@@ -76,6 +76,20 @@ describe("the output", () => {
     );
   });
 
+  it("keeps a word of a narrowed table whole, and leaves a table that can't narrow enough to the terminal", async () => {
+    const run = await runCommand(Report, ["--view=state-table"], {
+      stdoutTerminal: true,
+    });
+
+    expect(run.stdout).toBe(
+      [
+        "NAME   STATE        BASE URL",
+        "alpha  IN_PROGRESS  https://na1.api.commerce.adobe.com/tenant-code-0123456789abcdefghijklm",
+        "",
+      ].join("\n")
+    );
+  });
+
   it("prints nothing for a table with no rows, on a terminal and elsewhere", async () => {
     const terminal = await runCommand(Report, ["--view=empty-table"], {
       stdoutTerminal: true,

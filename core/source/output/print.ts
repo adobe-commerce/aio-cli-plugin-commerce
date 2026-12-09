@@ -213,9 +213,9 @@ export const createOutput = ({
      * Prints rows of data as the command's result on stdout, every cell in full, and nothing when
      * there are no rows. On a terminal: a header and columns padded to the widest cell, measured in
      * terminal columns, with two spaces between them. When that is wider than the terminal, the
-     * widest columns narrow, down to their header's width and never below a URL or a link in them,
-     * and their cells wrap between words, or inside a word longer than the column, onto more lines
-     * of the row. When the table still doesn't fit, the terminal wraps it. Elsewhere: no header, one
+     * widest columns narrow, never below their header, a URL or a link, or a word up to a third of
+     * the terminal wide, and their cells wrap between words, or inside a longer word, onto more
+     * lines of the row. When the table still doesn't fit, the terminal wraps it. Elsewhere: no header, one
      * line per row with its cells separated by tabs, for `cut` and `awk`.
      *
      * @param columns - The header of each column.
@@ -258,17 +258,30 @@ export const createOutput = ({
         return;
       }
 
-      // A URL or a link is never broken, so its column stays at least as wide as it.
+      // A column never narrows below its header, a URL or a link, or a word up to a third of the
+      // terminal wide; a longer word may break.
+      const longest = widthOf(stdout) / 3;
+
       const minimums = columns.map((column, index) =>
         Math.max(
           stringWidth(column),
           ...cells.map((row) => {
             const cell = row[index];
 
-            return cell !== undefined &&
-              (cell.href !== undefined || URL_TEXT.test(cell.text))
-              ? stringWidth(cell.text)
-              : 0;
+            if (cell === undefined) {
+              return 0;
+            }
+
+            if (cell.href !== undefined || URL_TEXT.test(cell.text)) {
+              return stringWidth(cell.text);
+            }
+
+            const words = cell.text
+              .split(" ")
+              .map((word) => stringWidth(word))
+              .filter((width) => width <= longest);
+
+            return Math.max(0, ...words);
           })
         )
       );
