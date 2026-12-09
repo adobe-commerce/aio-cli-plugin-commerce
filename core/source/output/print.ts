@@ -46,6 +46,8 @@ export interface CommandStreams {
  */
 export type Cell = string | { text: string; token?: Token; href?: string };
 
+const URL_TEXT = /^[a-z][\d+.a-z-]*:\/\/\S+$/iu;
+
 // The columns of clack's symbol or guide and the two spaces before each line.
 const RAIL_WIDTH = 3;
 
@@ -211,8 +213,9 @@ export const createOutput = ({
      * Prints rows of data as the command's result on stdout, every cell in full, and nothing when
      * there are no rows. On a terminal: a header and columns padded to the widest cell, measured in
      * terminal columns, with two spaces between them. When that is wider than the terminal, the
-     * widest columns narrow, down to their header's width, and their cells wrap between words, or
-     * inside a word longer than the column, onto more lines of the row. Elsewhere: no header, one
+     * widest columns narrow, down to their header's width and never below a URL or a link in them,
+     * and their cells wrap between words, or inside a word longer than the column, onto more lines
+     * of the row. When the table still doesn't fit, the terminal wraps it. Elsewhere: no header, one
      * line per row with its cells separated by tabs, for `cut` and `awk`.
      *
      * @param columns - The header of each column.
@@ -255,7 +258,20 @@ export const createOutput = ({
         return;
       }
 
-      const minimums = columns.map((column) => stringWidth(column));
+      // A URL or a link is never broken, so its column stays at least as wide as it.
+      const minimums = columns.map((column, index) =>
+        Math.max(
+          stringWidth(column),
+          ...cells.map((row) => {
+            const cell = row[index];
+
+            return cell !== undefined &&
+              (cell.href !== undefined || URL_TEXT.test(cell.text))
+              ? stringWidth(cell.text)
+              : 0;
+          })
+        )
+      );
 
       const widths = columns.map((column, index) =>
         Math.max(

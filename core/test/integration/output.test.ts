@@ -59,6 +59,23 @@ describe("the output", () => {
     );
   });
 
+  it("keeps a URL cell whole when the table narrows to the terminal, and wraps the other cells", async () => {
+    const run = await runCommand(Report, ["--view=url-table"], {
+      stdoutTerminal: true,
+    });
+
+    expect(run.stdout).toBe(
+      [
+        `NAME   BASE URL${" ".repeat(54)}NOTES`,
+        "alpha  https://na1.api.commerce.adobe.com/tenant-code-0123456789abc  word word",
+        `${" ".repeat(69)}word word`,
+        `${" ".repeat(69)}word word`,
+        `${" ".repeat(69)}word word`,
+        "",
+      ].join("\n")
+    );
+  });
+
   it("prints nothing for a table with no rows, on a terminal and elsewhere", async () => {
     const terminal = await runCommand(Report, ["--view=empty-table"], {
       stdoutTerminal: true,

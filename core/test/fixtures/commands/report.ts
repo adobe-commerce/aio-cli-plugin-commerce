@@ -26,6 +26,7 @@ export class Report extends CommerceCommand<typeof Report> {
       options: [
         "table",
         "empty-table",
+        "url-table",
         "rows",
         "checks",
         "passed-checks",
@@ -62,6 +63,21 @@ export class Report extends CommerceCommand<typeof Report> {
               { text: "帝国ホテル", href: "https://hotel.example.jp" },
               "READY",
               "Tokyo",
+            ],
+          ]
+        );
+
+        break;
+      }
+
+      case "url-table": {
+        output.table(
+          ["NAME", "BASE URL", "NOTES"],
+          [
+            [
+              "alpha",
+              "https://na1.api.commerce.adobe.com/tenant-code-0123456789abc",
+              "word ".repeat(8).trim(),
             ],
           ]
         );
