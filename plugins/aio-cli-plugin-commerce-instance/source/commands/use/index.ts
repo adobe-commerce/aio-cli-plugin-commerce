@@ -28,6 +28,7 @@ import { linkUrl } from "#lib/instance/rows";
 
 /** Save a URL-only global default, or preview the exact configuration change. */
 export default class Use extends InstanceCommand<typeof Use> {
+  static override aliases = ["commerce:instance:select"];
   static override enableJsonFlag = true;
   static override summary =
     "Select the Commerce instance that commands use when you don't name one";

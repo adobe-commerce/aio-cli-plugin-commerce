@@ -6,7 +6,7 @@ Add the `aio commerce instance` commands, which select, inspect, create and dele
 
 - `list` lists the organization's instances by name, with their state, product, base URL and aliases. `--product` and `--state` filter them. On a terminal, the instance that commands use in the current folder shows in green.
 - `info [<instance>]` shows every fact about one instance: its state, product, environment, region, base, Admin, GraphQL and API URLs, its aliases and whether it is selected. A ready Adobe Commerce as a Cloud Service instance also has the Experience URL, the Admin in Experience Cloud.
-- `use [<instance>]` selects the instance that commands use when you don't name one, and `--alias <name>` also saves an alias for it.
+- `use [<instance>]`, also `select`, selects the instance that commands use when you don't name one, and `--alias <name>` also saves an alias for it.
 - `alias <instance> <name>` names an instance on this computer without selecting it, `alias <name> --remove` removes the name, and `alias` alone lists the aliases without connecting.
 - `where` shows the selected instance without connecting.
 - `open [<instance>]` opens the Commerce Admin in Experience Cloud, or the Optimizer Studio of an Adobe Commerce Optimizer instance, and prints its URL.
