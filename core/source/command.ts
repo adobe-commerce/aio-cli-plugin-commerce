@@ -14,6 +14,7 @@ import { stripVTControlCharacters } from "node:util";
 
 import { stringifyError } from "@adobe/aio-commerce-lib-core/error";
 import { Command, Errors, Flags, ux } from "@oclif/core";
+import open from "open";
 
 import { readSelectedOrg, readToken } from "#auth";
 import { createDiagnostics } from "#diagnostics";
@@ -278,6 +279,29 @@ export abstract class CommerceCommand<
     await this.input.confirm(step, {
       dryRun: Object.hasOwn(this.ctor.flags ?? {}, "dry-run"),
     });
+  }
+
+  /**
+   * Opens a page in the browser where a prompt could run, saying so on stderr, and prints its URL
+   * on stdout everywhere, linked where stdout shows hyperlinks. Elsewhere, diagnostics say the
+   * browser was skipped.
+   *
+   * @param url - The page.
+   * @param what - What the page is, for "Opening <what> in your browser.", such as "the Admin of
+   * test-instance (tenant-code)".
+   */
+  protected async openInBrowser(url: string, what: string) {
+    if (this.input.interactive) {
+      this.output.log.step(`Opening ${what} in your browser.`);
+
+      await open(url, { wait: false });
+    } else {
+      this.diagnostics.debug("Skipped the browser, no terminal to open it", {
+        url,
+      });
+    }
+
+    this.output.print(url, url);
   }
 
   /**

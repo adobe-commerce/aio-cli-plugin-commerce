@@ -134,6 +134,9 @@ importers:
       fast-wrap-ansi:
         specifier: 'catalog:'
         version: 0.2.2
+      open:
+        specifier: ^11.0.4
+        version: 11.0.4
       package-manager-detector:
         specifier: ^1.10.0
         version: 1.10.0
@@ -185,7 +188,7 @@ importers:
         version: 0.1.0-alpha-20261209012056(typescript@5.9.3)
       '@adobe/aio-cli-plugin-commerce-app':
         specifier: ^0.1.0-alpha-20261209012056
-        version: 0.1.0-alpha-20261209012056(bare-buffer@3.7.4)(postcss@8.5.34)(typescript@5.9.3)
+        version: 0.1.0-alpha-20261209012056(bare-buffer@3.7.4)(postcss@8.5.34)(supports-color@8.1.1)(typescript@5.9.3)
       '@adobe/aio-cli-plugin-commerce-extensibility':
         specifier: workspace:^
         version: link:../legacy/aio-cli-plugin-commerce-extensibility
@@ -223,9 +226,6 @@ importers:
       ky:
         specifier: 'catalog:'
         version: 2.2.0
-      open:
-        specifier: ^11.0.4
-        version: 11.0.4
       valibot:
         specifier: 'catalog:'
         version: 1.5.0(typescript@7.0.2)
@@ -5075,14 +5075,14 @@ snapshots:
       - supports-color
       - typescript
 
-  '@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261209012056(bare-buffer@3.7.4)(postcss@8.5.34)(typescript@5.9.3)':
+  '@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261209012056(bare-buffer@3.7.4)(postcss@8.5.34)(supports-color@8.1.1)(typescript@5.9.3)':
     dependencies:
       '@adobe/aio-cli-lib-app-config': 4.2.0
       '@adobe/aio-cli-lib-commerce': 1.0.0-alpha-20261209011232(typescript@5.9.3)
       '@adobe/aio-commerce-lib-core': 1.5.0-alpha-20261204160819(typescript@5.9.3)
       '@adobe/aio-lib-core-config': 5.0.1
       '@adobe/aio-lib-ims': 8.1.2
-      '@adobe/aio-lib-runtime': 7.5.0(bare-buffer@3.7.4)(esbuild@0.28.2)(postcss@8.5.34)
+      '@adobe/aio-lib-runtime': 7.5.0(bare-buffer@3.7.4)(esbuild@0.28.2)(postcss@8.5.34)(supports-color@8.1.1)
       '@clack/prompts': 1.9.0
       '@oclif/core': 4.14.0
       esbuild: 0.28.2
@@ -5315,7 +5315,7 @@ snapshots:
       - encoding
       - supports-color
 
-  '@adobe/aio-lib-runtime@7.5.0(bare-buffer@3.7.4)(esbuild@0.28.2)(postcss@8.5.34)':
+  '@adobe/aio-lib-runtime@7.5.0(bare-buffer@3.7.4)(esbuild@0.28.2)(postcss@8.5.34)(supports-color@8.1.1)':
     dependencies:
       '@adobe/aio-lib-core-errors': 4.0.1
       '@adobe/aio-lib-core-logging': 3.0.2
@@ -5324,7 +5324,7 @@ snapshots:
       archiver: 8.0.0(bare-buffer@3.7.4)
       dependency-tree: 11.5.0
       execa: 4.1.0
-      folder-hash: 4.1.4
+      folder-hash: 4.1.4(supports-color@8.1.1)
       fs-extra: 11.4.1
       globby: 11.1.0
       http-proxy-agent: 7.0.2
@@ -8083,7 +8083,7 @@ snapshots:
 
   fn.name@1.1.0: {}
 
-  folder-hash@4.1.4:
+  folder-hash@4.1.4(supports-color@8.1.1):
     dependencies:
       debug: 4.4.3(supports-color@8.1.1)
       minimatch: 7.4.9

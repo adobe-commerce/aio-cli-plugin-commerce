@@ -10,8 +10,6 @@
  * governing permissions and limitations under the License.
  */
 
-import open from "open";
-
 import { instanceArgs, InstanceCommand } from "#lib/instance/command";
 import { resolveTenant } from "#lib/instance/context/resolve";
 import { adminDestination } from "#lib/instance/context/url";
@@ -44,20 +42,9 @@ export default class Open extends InstanceCommand<typeof Open> {
 
     requireReady(tenant);
 
-    const url = adminDestination(tenant);
-
-    if (input.interactive) {
-      output.log.step(
-        `Opening the Admin of ${await nameTenant(tenant, this.readOrg)} in your browser.`
-      );
-
-      await open(url, { wait: false });
-    } else {
-      this.diagnostics.debug("Skipped the browser, no terminal to open it", {
-        url,
-      });
-    }
-
-    output.print(url, url);
+    await this.openInBrowser(
+      adminDestination(tenant),
+      `the Admin of ${await nameTenant(tenant, this.readOrg)}`
+    );
   }
 }

@@ -71,6 +71,7 @@
     "@oclif/core": "catalog:",
     "fast-string-width": "catalog:",
     "fast-wrap-ansi": "catalog:",
+    "open": "^11.0.4",
     "package-manager-detector": "^1.10.0",
     "semver": "^7.8.6",
     "tslog": "catalog:",

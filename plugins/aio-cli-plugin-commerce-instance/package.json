@@ -43,7 +43,6 @@
     "@clack/prompts": "catalog:",
     "@oclif/core": "catalog:",
     "ky": "catalog:",
-    "open": "^11.0.4",
     "valibot": "catalog:"
   },
   "devDependencies": {
