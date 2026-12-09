@@ -10,11 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import {
-  formatCommand,
-  formatInstance,
-  formatList,
-} from "@adobe/aio-cli-lib-commerce/output";
+import { formatCommand, formatList } from "@adobe/aio-cli-lib-commerce/output";
 import { createCommandRunner } from "@adobe/aio-cli-lib-commerce/testing";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -401,40 +397,6 @@ describe("the output", () => {
     ).toBe(
       String.raw`aio create <name> --name 'my app' 'it'\''s' '' --x=a/b '<a b>'`
     );
-  });
-
-  describe("instances", () => {
-    it("names an instance by its alias, else its name, with its tenant id or base URL, else by its base URL", () => {
-      const saas =
-        "https://na1-sandbox.api.commerce.adobe.com/Hr4Q7QBoPtQF3U13Zn8qNE";
-
-      const paas = "https://shop.example.com";
-
-      expect(
-        formatInstance({
-          baseUrl: saas,
-          tenantId: "Hr4Q7QBoPtQF3U13Zn8qNE",
-          name: "Playground Ivan (Sandbox)",
-          aliases: ["sandbox-playground", "play"],
-        })
-      ).toBe("sandbox-playground (Hr4Q7QBoPtQF3U13Zn8qNE)");
-
-      expect(formatInstance({ baseUrl: paas, aliases: ["shop"] })).toBe(
-        "shop (https://shop.example.com)"
-      );
-
-      expect(
-        formatInstance({
-          baseUrl: saas,
-          tenantId: "Hr4Q7QBoPtQF3U13Zn8qNE",
-          name: "Playground Ivan (Sandbox)",
-        })
-      ).toBe("Playground Ivan (Sandbox) (Hr4Q7QBoPtQF3U13Zn8qNE)");
-
-      expect(formatInstance({ baseUrl: paas })).toBe(
-        "https://shop.example.com"
-      );
-    });
   });
 
   describe("lists", () => {

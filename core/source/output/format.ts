@@ -208,8 +208,8 @@ export const formatList = (
  * and its aliases in the organization aio is logged in to.
  *
  * @example
- * formatInstance({ baseUrl, tenantId: "Hr4Q7QBoPtQF3U13Zn8qNE", aliases: ["sandbox-playground"] });
- * // "sandbox-playground (Hr4Q7QBoPtQF3U13Zn8qNE)"
+ * formatInstance({ baseUrl, tenantId: "T3n4ntCode", aliases: ["staging"] });
+ * // "staging (T3n4ntCode)"
  */
 export const formatInstance = ({
   baseUrl,
