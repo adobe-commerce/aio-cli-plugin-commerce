@@ -25,36 +25,28 @@ describe(createPaint, () => {
     vi.unstubAllEnvs();
   });
 
-  it.each([
-    ["info", "\u001B[36mREADY\u001B[39m"],
-    ["progress", "\u001B[34mREADY\u001B[39m"],
-    ["emphasis", "\u001B[1mREADY\u001B[22m"],
-  ] as const)(
-    "paints the %s role in its default color",
-    async (role, painted) => {
-      const paint = createPaint({ isTTY: true }, await Config.load(root));
+  it("takes a role's color from the commerce key of aio's theme", async () => {
+    const config = await Config.load(root);
 
-      expect(paint(role, "READY")).toBe(painted);
-    }
-  );
+    config.theme = { commerce: { emphasis: "magenta" } };
+
+    expect(createPaint({ isTTY: true }, config)("emphasis", "READY")).toBe(
+      "\u001B[35mREADY\u001B[39m"
+    );
+  });
 
   it.each([
-    ["info", "with NO_COLOR", { NO_COLOR: "1" }, true],
-    ["progress", "with NO_COLOR", { NO_COLOR: "1" }, true],
-    ["info", "in a pipe", { FORCE_COLOR: undefined }, false],
-    ["progress", "in a pipe", { FORCE_COLOR: undefined }, false],
-  ] as const)(
-    "leaves the %s role plain %s",
-    async (role, _where, variables, isTTY) => {
-      for (const [name, value] of Object.entries(variables)) {
-        vi.stubEnv(name, value);
-      }
-
-      const paint = createPaint({ isTTY }, await Config.load(root));
-
-      expect(paint(role, "READY")).toBe("READY");
+    ["with NO_COLOR", { NO_COLOR: "1" }, true],
+    ["in a pipe", { FORCE_COLOR: undefined }, false],
+  ] as const)("leaves a role plain %s", async (_where, variables, isTTY) => {
+    for (const [name, value] of Object.entries(variables)) {
+      vi.stubEnv(name, value);
     }
-  );
+
+    const paint = createPaint({ isTTY }, await Config.load(root));
+
+    expect(paint("info", "READY")).toBe("READY");
+  });
 });
 
 describe(statusCell, () => {

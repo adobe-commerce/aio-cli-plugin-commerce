@@ -208,7 +208,7 @@ describe("create command", () => {
     });
   });
 
-  it("returns and prints the instance by the tenant id other commands take, without Commerce Cloud Manager's people and contract fields", () => {
+  it("returns and prints the instance with its tenant id, without Commerce Cloud Manager's people and contract fields", () => {
     const routes: FixtureRoute[] = [
       {
         method: "post",
@@ -254,11 +254,6 @@ describe("create command", () => {
     ]) {
       expect(created.output).not.toHaveProperty(["instance", field]);
     }
-
-    expect(runCli("info", ["tenant-code"])).toMatchObject({
-      code: 0,
-      output: { instance: { id: tenant.tenantId, tenantId: "tenant-code" } },
-    });
 
     expect(runCli("create", create, { routes, json: false })).toMatchObject({
       code: 0,

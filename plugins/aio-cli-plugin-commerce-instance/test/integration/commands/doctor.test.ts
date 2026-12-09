@@ -20,7 +20,9 @@ import type { Scenario } from "#test/utils/cli";
 
 const paas = ["https://shop.example.com"];
 
-const saas = [tenant.serviceURLs.rest];
+const saasUrl = tenant.serviceURLs.rest;
+
+const saas = [saasUrl];
 
 const listing = "https://ccm.api.commerce.adobe.com/api/v1/tenants/owner/:org";
 
@@ -186,24 +188,24 @@ describe("doctor command", () => {
     {
       by: "its tenant id",
       aliases: {},
-      selector: saas[0],
+      selector: saasUrl,
       word: "tenant-code",
     },
     {
       by: "its alias",
-      aliases: { live: saas[0] },
-      selector: saas[0],
+      aliases: { live: saasUrl },
+      selector: saasUrl,
       word: "live",
     },
     {
       by: "the alias given",
-      aliases: { live: saas[0], prod: saas[0] },
+      aliases: { live: saasUrl, prod: saasUrl },
       selector: "prod",
       word: "prod",
     },
   ])(
     "fails on an instance that is not ready, with the step that follows it by $by, before any probe",
-    ({ aliases, selector = "", word }) => {
+    ({ aliases, selector, word }) => {
       config.set("commerce.aliases", { "org@AdobeOrg": aliases });
 
       const result = runCli("doctor", [selector], {
