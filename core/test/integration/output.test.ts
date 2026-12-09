@@ -31,7 +31,7 @@ describe("the output", () => {
     vi.unstubAllEnvs();
   });
 
-  it("prints a table with a header, every cell in full and columns aligned by display width on a terminal, and tab-separated rows without one elsewhere", async () => {
+  it("prints a table with a header, columns aligned by display width and a cell too wide for the terminal wrapped inside its column, and tab-separated full rows without one elsewhere", async () => {
     const terminal = await runCommand(Report, ["--view=table"], {
       stdoutTerminal: true,
     });
@@ -41,7 +41,8 @@ describe("the output", () => {
     expect(terminal.stdout).toBe(
       [
         "NAME        STATE        NOTES",
-        "alpha       READY        word word word word word word word word word word word word word word word word word word word word",
+        "alpha       READY        word word word word word word word word word word word",
+        "                         word word word word word word word word word",
         "beta        IN_PROGRESS  short",
         "帝国ホテル  READY        Tokyo",
         "",

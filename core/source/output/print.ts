@@ -12,6 +12,7 @@
 
 import { log as clackLog } from "@clack/prompts";
 import stringWidth from "fast-string-width";
+import { wrapAnsi } from "fast-wrap-ansi";
 
 import { formatChecks } from "#output/checks";
 import {
@@ -209,8 +210,10 @@ export const createOutput = ({
     /**
      * Prints rows of data as the command's result on stdout, every cell in full, and nothing when
      * there are no rows. On a terminal: a header and columns padded to the widest cell, measured in
-     * terminal columns, with two spaces between them; the terminal wraps a line wider than itself.
-     * Elsewhere: no header, one line per row with its cells separated by tabs, for `cut` and `awk`.
+     * terminal columns, with two spaces between them. When that is wider than the terminal, the
+     * widest columns narrow, down to their header's width, and their cells wrap between words, or
+     * inside a word longer than the column, onto more lines of the row. Elsewhere: no header, one
+     * line per row with its cells separated by tabs, for `cut` and `awk`.
      *
      * @param columns - The header of each column.
      * @param rows - The cells of each row, in column order. A cell with a token shows in its color.
@@ -252,6 +255,8 @@ export const createOutput = ({
         return;
       }
 
+      const minimums = columns.map((column) => stringWidth(column));
+
       const widths = columns.map((column, index) =>
         Math.max(
           stringWidth(column),
@@ -259,19 +264,49 @@ export const createOutput = ({
         )
       );
 
+      const total = () =>
+        widths.reduce((sum, width) => sum + width, 2 * (widths.length - 1));
+
+      // Narrows the widest column that is still wider than its header until the table fits.
+      while (total() > widthOf(stdout)) {
+        const shrinkable = widths.map((width, index) =>
+          width > (minimums[index] ?? 0) ? width : 0
+        );
+
+        const widest = Math.max(...shrinkable);
+
+        if (widest === 0) {
+          break;
+        }
+
+        widths[shrinkable.indexOf(widest)] = widest - 1;
+      }
+
       const line = (
         row: readonly { text: string; token?: Token; href?: string }[]
-      ) =>
-        row
-          .map(({ text, token, href }, index) => {
-            const padding =
-              index === row.length - 1
-                ? 0
-                : (widths[index] ?? 0) - stringWidth(text);
+      ) => {
+        const wrapped = row.map(({ text }, index) =>
+          wrapAnsi(text, widths[index] ?? 0, { hard: true }).split("\n")
+        );
 
-            return `${painted(text, token, href)}${" ".repeat(padding)}`;
-          })
-          .join("  ");
+        const height = Math.max(...wrapped.map((lines) => lines.length));
+
+        return Array.from({ length: height }, (_, at) =>
+          row
+            .map(({ token, href }, index) => {
+              const text = wrapped[index]?.[at] ?? "";
+
+              const padding =
+                index === row.length - 1
+                  ? 0
+                  : (widths[index] ?? 0) - stringWidth(text);
+
+              return `${text === "" ? "" : painted(text, token, href)}${" ".repeat(padding)}`;
+            })
+            .join("  ")
+            .trimEnd()
+        ).join("\n");
+      };
 
       print(paint.stdout("muted", line(columns.map((text) => ({ text })))));
 

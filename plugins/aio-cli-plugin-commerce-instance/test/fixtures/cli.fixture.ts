@@ -142,8 +142,10 @@ if (
 
 server.use(...fixtureHandlers());
 
+// A terminal wide enough that no table cell wraps.
 if (process.env.TEST_STDOUT_TERMINAL === "true") {
   process.stdout.isTTY = true;
+  process.stdout.columns = 200;
 }
 
 const requestLog = process.env.TEST_REQUEST_LOG;
