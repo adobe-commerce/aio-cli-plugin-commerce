@@ -1,0 +1,56 @@
+{
+  "name": "@adobe/aio-cli-plugin-commerce",
+  "version": "0.9.0",
+  "description": "Extend the aio CLI with Adobe Commerce use cases",
+  "keywords": [
+    "adobe-commerce",
+    "adobe-io",
+    "aio",
+    "oclif-plugin"
+  ],
+  "license": "Apache-2.0",
+  "author": "Adobe Inc.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/adobe-commerce/aio-cli-plugin-commerce.git"
+  },
+  "files": [
+    "bin",
+    "README.md"
+  ],
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "publint": "publint --pack pnpm"
+  },
+  "dependencies": {
+    "@adobe/aio-cli-plugin-commerce-api": "^0.1.0-alpha-20261209163003",
+    "@adobe/aio-cli-plugin-commerce-app": "^0.1.0-alpha-20261209163003",
+    "@adobe/aio-cli-plugin-commerce-extensibility": "workspace:^",
+    "@adobe/aio-cli-plugin-commerce-instance": "workspace:^",
+    "@oclif/core": "catalog:"
+  },
+  "devDependencies": {
+    "publint": "^0.3.25"
+  },
+  "oclif": {
+    "bin": "aio",
+    "plugins": [
+      "@adobe/aio-cli-plugin-commerce-api",
+      "@adobe/aio-cli-plugin-commerce-app",
+      "@adobe/aio-cli-plugin-commerce-extensibility",
+      "@adobe/aio-cli-plugin-commerce-instance"
+    ],
+    "topicSeparator": " ",
+    "topics": {
+      "commerce": {
+        "description": "Manage Commerce instances and the apps that extend them"
+      }
+    }
+  },
+  "engines": {
+    "node": "^22.23.4 || ^24.22.1 || ^26.12.1"
+  }
+}

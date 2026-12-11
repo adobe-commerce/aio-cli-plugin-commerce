@@ -1,0 +1,141 @@
+/*
+ * Copyright 2026 Adobe. All rights reserved.
+ * This file is licensed to you under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License. You may obtain a copy
+ * of the License at http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTATIONS
+ * OF ANY KIND, either express or implied. See the License for the specific language
+ * governing permissions and limitations under the License.
+ */
+
+import { commerceFlags } from "@adobe/aio-cli-lib-commerce";
+import { Flags } from "@oclif/core";
+
+import { stateCell } from "#commands/list/states";
+import { nameOrg } from "#lib/auth/session";
+import {
+  PRODUCT_WORDS,
+  STATES,
+  toProductName,
+  toProductWord,
+  toWord,
+} from "#lib/ccm/words";
+import { InstanceCommand } from "#lib/instance/command";
+import { readAliasNames } from "#lib/instance/context/aliases";
+import { readSavedInstance } from "#lib/instance/context/store";
+import { adminDestination } from "#lib/instance/context/url";
+import { linkUrl, toInstance } from "#lib/instance/rows";
+
+/** Discover current-org instances without resolving or changing a default. */
+export default class List extends InstanceCommand<typeof List> {
+  static override enableJsonFlag = true;
+  static override summary =
+    "List the Commerce instances of the current organization";
+  static override description =
+    "Instances are sorted by name. On a terminal, the name of the instance that commands use here when you don't name one is green: the instance this project selects, else the saved default. On a terminal that shows hyperlinks, the name of a ready instance links to the page open opens.";
+  static override hiddenAliases = ["commerce:instance:ls"];
+  static override examples = [
+    "<%= config.bin %> <%= command.id %>",
+    "<%= config.bin %> <%= command.id %> --product accs --state ready,in-progress",
+  ];
+  static override flags = {
+    ...commerceFlags.json,
+    product: Flags.string({
+      description:
+        "Show only instances of these products, separated by commas.",
+      options: Object.values(PRODUCT_WORDS),
+      multiple: true,
+      delimiter: ",",
+    }),
+    state: Flags.string({
+      description: "Show only instances in these states, separated by commas.",
+      options: STATES,
+      multiple: true,
+      delimiter: ",",
+      // A state copied from the output, such as IN_PROGRESS, names its word.
+      parse: async (input) =>
+        STATES.find((state) => state === toWord(input)) ?? input,
+    }),
+  };
+
+  override async run() {
+    const { flags, output } = this;
+
+    const orgId = await this.readSelectedOrg();
+    const saved = readSavedInstance(process.cwd());
+
+    this.diagnostics.debug("Read the saved instance", {
+      baseUrl: saved?.baseUrl ?? null,
+      source: saved?.source ?? null,
+    });
+    this.diagnostics.debug("Listing the instances", { orgId });
+
+    const { tenants } = await this.ccm.listTenants({ ownerId: orgId });
+
+    const namesOf = await readAliasNames(this.readOrg);
+
+    const listed = tenants
+      .filter(
+        (tenant) =>
+          (flags.product?.includes(toProductWord(tenant.product)) ?? true) &&
+          (flags.state?.includes(toWord(tenant.state)) ?? true)
+      )
+      .toSorted((a, b) => a.name.localeCompare(b.name))
+      .map((tenant) => {
+        const instance = toInstance(tenant);
+
+        return {
+          instance: {
+            ...instance,
+            aliases: namesOf(instance.baseUrl),
+            selected:
+              saved?.orgId === orgId && saved.baseUrl === instance.baseUrl,
+          },
+          ui: tenant.state === "READY" ? adminDestination(tenant) : null,
+        };
+      });
+
+    const instances = listed.map(({ instance }) => instance);
+
+    this.diagnostics.debug("Filtered the instances", {
+      received: tenants.length,
+      listed: instances.length,
+      product: flags.product ?? null,
+      state: flags.state ?? null,
+    });
+
+    output.table(
+      ["NAME", "STATE", "PRODUCT", "BASE URL", "ALIASES"],
+      listed.map(({ instance, ui }) => [
+        {
+          text: instance.name,
+          token: instance.selected ? "success" : undefined,
+          href: ui ?? undefined,
+        },
+        stateCell(instance.state),
+        toProductName(instance.product),
+        linkUrl(instance.baseUrl),
+        instance.aliases.length === 0
+          ? { text: "none", token: "muted" }
+          : instance.aliases.join(","),
+      ])
+    );
+
+    if (instances.length === 0) {
+      output.log.info(`No instances found in ${nameOrg(orgId)}.`);
+      output.next({
+        label: "To create one, run",
+        command: ["aio", "commerce", "instance", "create"],
+      });
+    } else if (!instances.some((instance) => instance.selected)) {
+      output.next({
+        label: "To select the instance that commands use, run",
+        command: ["aio", "commerce", "instance", "use", "<instance>"],
+      });
+    }
+
+    return { instances };
+  }
+}

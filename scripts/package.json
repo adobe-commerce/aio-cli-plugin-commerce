@@ -1,0 +1,30 @@
+{
+  "name": "@aio-cli-plugin-commerce/scripts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Scripts the packages of this workspace run",
+  "license": "Apache-2.0",
+  "author": "Adobe Inc.",
+  "bin": {
+    "plugin-check-packs": "./source/check-packs.ts",
+    "plugin-postpack": "./source/postpack.ts",
+    "plugin-prepack": "./source/prepack.ts"
+  },
+  "type": "module",
+  "imports": {
+    "#*": "./source/*.ts",
+    "#test/*": "./test/*.ts"
+  },
+  "scripts": {
+    "test": "vp test run"
+  },
+  "dependencies": {
+    "@oclif/core": "catalog:"
+  },
+  "devDependencies": {
+    "@aio-cli-plugin-commerce/config-typescript": "workspace:*",
+    "@types/node": "catalog:",
+    "modern-tar": "^0.8.7",
+    "vite-plus": "catalog:"
+  }
+}

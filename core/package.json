@@ -1,0 +1,95 @@
+{
+  "name": "@adobe/aio-cli-lib-commerce",
+  "version": "0.0.0",
+  "description": "The base of every aio commerce plugin: the CLI conventions as code",
+  "keywords": [
+    "adobe-commerce",
+    "adobe-io",
+    "aio",
+    "oclif"
+  ],
+  "license": "Apache-2.0",
+  "author": "Adobe Inc.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/adobe-commerce/aio-cli-plugin-commerce.git",
+    "directory": "core"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "imports": {
+    "#*": "./source/*.ts",
+    "#test/*": "./test/*.ts"
+  },
+  "exports": {
+    ".": "./source/index.ts",
+    "./output": "./source/output/index.ts",
+    "./process": "./source/process/index.ts",
+    "./project": "./source/project/index.ts",
+    "./testing": "./source/testing/index.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "./output": {
+        "types": "./dist/output/index.d.mts",
+        "default": "./dist/output/index.mjs"
+      },
+      "./process": {
+        "types": "./dist/process/index.d.mts",
+        "default": "./dist/process/index.mjs"
+      },
+      "./project": {
+        "types": "./dist/project/index.d.mts",
+        "default": "./dist/project/index.mjs"
+      },
+      "./testing": {
+        "types": "./dist/testing/index.d.mts",
+        "default": "./dist/testing/index.mjs"
+      }
+    },
+    "access": "public"
+  },
+  "scripts": {
+    "build": "vp pack",
+    "publint": "publint --pack pnpm",
+    "test": "vp test run"
+  },
+  "dependencies": {
+    "@adobe/aio-commerce-lib-core": "^1.5.0-alpha-20261204160819",
+    "@adobe/aio-lib-core-config": "catalog:",
+    "@adobe/aio-lib-env": "catalog:",
+    "@adobe/aio-lib-ims": "catalog:",
+    "@clack/prompts": "catalog:",
+    "@dotenvx/primitives": "^4.4.0",
+    "@npmcli/package-json": "^8.0.1",
+    "@oclif/core": "catalog:",
+    "fast-string-width": "catalog:",
+    "fast-wrap-ansi": "catalog:",
+    "open": "^11.0.4",
+    "package-manager-detector": "^1.10.0",
+    "semver": "^7.8.6",
+    "tslog": "catalog:",
+    "type-fest": "catalog:",
+    "valibot": "catalog:",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@aio-cli-plugin-commerce/config-typescript": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/npmcli__package-json": "^4.0.4",
+    "@types/semver": "^7.8.0",
+    "ky": "catalog:",
+    "msw": "catalog:",
+    "publint": "^0.3.25",
+    "vite-plus": "catalog:"
+  },
+  "engines": {
+    "node": "^22.23.4 || ^24.22.1 || ^26.12.1"
+  }
+}

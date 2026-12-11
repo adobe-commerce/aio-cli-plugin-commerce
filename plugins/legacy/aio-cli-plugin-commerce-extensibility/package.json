@@ -1,0 +1,59 @@
+{
+  "name": "@adobe/aio-cli-plugin-commerce-extensibility",
+  "version": "0.0.0",
+  "description": "The extensibility commands from aio-cli-plugin-commerce 0.9, kept as they were",
+  "keywords": [
+    "adobe-commerce",
+    "adobe-io",
+    "aio",
+    "oclif-plugin"
+  ],
+  "license": "Apache-2.0",
+  "author": "Adobe Inc.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/adobe-commerce/aio-cli-plugin-commerce.git",
+    "directory": "plugins/legacy/aio-cli-plugin-commerce-extensibility"
+  },
+  "files": [
+    "oclif.manifest.json",
+    "src"
+  ],
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "postpack": "plugin-postpack",
+    "prepack": "plugin-prepack",
+    "publint": "publint --pack pnpm",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@adobe/aio-cli-lib-console": "^5.2.0",
+    "@adobe/aio-lib-core-config": "catalog:",
+    "@adobe/aio-lib-core-logging": "^3.0.2",
+    "@adobe/aio-lib-env": "catalog:",
+    "@adobe/aio-lib-ims": "^7.0.2",
+    "@inquirer/prompts": "^7.10.1",
+    "@oclif/core": "catalog:",
+    "ora": "^5.4.1"
+  },
+  "devDependencies": {
+    "@aio-cli-plugin-commerce/scripts": "workspace:*",
+    "publint": "^0.3.25",
+    "vitest": "5.1.1"
+  },
+  "oclif": {
+    "commands": "./src/commands",
+    "topicSeparator": " ",
+    "topics": {
+      "commerce:extensibility": {
+        "description": "Set up Commerce Extensibility apps and coding agent tools"
+      }
+    }
+  },
+  "engines": {
+    "node": "^22.23.4 || ^24.22.1 || ^26.12.1"
+  }
+}

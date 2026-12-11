@@ -1,0 +1,22 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    "plugins/aio-cli-plugin-commerce": {
+      "entry": ["bin/*.js"],
+    },
+    // oclif loads the commands and hooks by path, as package.json names them.
+    "plugins/aio-cli-plugin-commerce-instance": {
+      "entry": ["source/commands/**/index.ts", "source/hooks/*.ts"],
+    },
+    // The tests run these as child processes, by path.
+    "core": {
+      "entry": ["test/fixtures/process/*.fixture.ts"],
+    },
+  },
+  // Legacy packages, kept as they were before the rewrite.
+  "ignoreWorkspaces": ["plugins/legacy/*"],
+  "ignoreDependencies": [
+    // Loaded by Vite+ for type-aware linting.
+    "oxlint-tsgolint",
+  ],
+}

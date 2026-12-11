@@ -1,0 +1,34 @@
+#!/bin/sh
+# Copyright 2026 Adobe. All rights reserved.
+# This file is licensed to you under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License. You may obtain a copy
+# of the License at http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software distributed under
+# the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTATIONS
+# OF ANY KIND, either express or implied. See the License for the specific language
+# governing permissions and limitations under the License.
+
+# Stands in for npm, npx, pnpm, yarn and bun, linked under their names. It appends the name it ran
+# as, its folder, the two variables a package manager must not get, and its arguments, one per
+# line, to $PM_RECORD. It prints $PM_SAY with ` out` on stdout and with ` err` on stderr when it is
+# set, and $PM_VERSION when its argument is --version, then exits with $PM_EXIT.
+{
+  basename "$0"
+  pwd -P
+  echo "AIO_LOG_LEVEL=${AIO_LOG_LEVEL-unset} DEBUG=${DEBUG-unset}"
+  for arg in "$@"; do
+    echo "$arg"
+  done
+} >> "$PM_RECORD"
+
+if [ "${1-}" = "--version" ] && [ -n "${PM_VERSION-}" ]; then
+  echo "$PM_VERSION"
+fi
+
+if [ -n "${PM_SAY-}" ]; then
+  echo "$PM_SAY out"
+  echo "$PM_SAY err" >&2
+fi
+
+exit "${PM_EXIT:-0}"

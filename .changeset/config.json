@@ -7,5 +7,6 @@
     { "repo": "adobe-commerce/aio-cli-plugin-commerce" }
   ],
   "commit": false,
-  "format": false
+  "format": false,
+  "privatePackages": { "version": false, "tag": false }
 }

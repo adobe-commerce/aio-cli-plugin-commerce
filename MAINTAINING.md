@@ -1,16 +1,18 @@
 # Maintaining
 
-This guide is for maintainers who release `@adobe/aio-cli-plugin-commerce` to npm. Contributors only need to add changesets, as described in [CONTRIBUTING.md](CONTRIBUTING.md#changesets).
+This guide is for maintainers who release the packages of this repository to npm: `@adobe/aio-cli-plugin-commerce`, `@adobe/aio-cli-plugin-commerce-instance`, `@adobe/aio-cli-plugin-commerce-extensibility` and `@adobe/aio-cli-lib-commerce`. Contributors only need to add changesets, as described in [CONTRIBUTING.md](CONTRIBUTING.md#changesets).
 
 ## How releases work
 
-Versions and the changelog come from [Changesets](https://changesets.dev). Each pull request adds a file to `.changeset/` that describes its change and the bump it needs. The [Release workflow](.github/workflows/release.yml) runs on every push to `main` (and to `v<major>` maintenance branches), and can also be started by hand. It does one of three things depending on the branch state:
+Versions, tags and the changelog come from [Changesets](https://changesets.dev). The repository is a pnpm workspace, so Changesets tags each release as `<package name>@<version>`. When a package is released, Changesets also releases the packages that depend on it in this repository, with a patch bump, so the facade moves with its plugins. Each pull request adds a file to `.changeset/` that describes its change and the bump it needs. The [Release workflow](.github/workflows/release.yml) runs on every push to `main` (and to `v<major>` maintenance branches), and can also be started by hand. It does one of three things depending on the branch state:
 
-| Branch state                                                 | What the workflow does                                                                                                                                  |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pending changesets with a bump                               | Opens or updates the "[CI] Release package" pull request. It bumps `version`, updates `CHANGELOG.md` and deletes the consumed changesets. |
-| No pending changesets, and the version in `package.json` isn't on npm | Publishes to npm with provenance, pushes the `v<version>` git tag and creates a GitHub release from the changelog entry.                                 |
-| Anything else, including only empty changesets               | Nothing.                                                                                                                                                |
+| Branch state | What the workflow does |
+| --- | --- |
+| Pending changesets with a bump | Opens or updates the "[CI] Release package" pull request. It bumps `version`, updates `CHANGELOG.md` and deletes the consumed changesets. |
+| No pending changesets, and the version in `plugins/aio-cli-plugin-commerce/package.json` isn't on npm | Publishes to npm with provenance, pushes the `@adobe/aio-cli-plugin-commerce@<version>` git tag and creates a GitHub release from the changelog entry. |
+| Anything else, including only empty changesets | Nothing. |
+
+Before it publishes, the workflow runs `pnpm check:packs`. It packs the public packages into a temporary folder and stops the release when a plugin's tarball has no `oclif.manifest.json`, has one with no commands, or has one for a version other than its `package.json`. Without the manifest, aio imports every command of the plugin on each run.
 
 ## Releasing
 
@@ -24,7 +26,7 @@ If publishing fails, fix the cause and run the workflow on `main` from **Actions
 
 ### First release
 
-`0.9.0` is in `package.json` but has never been published. Merging the pull request that adds the Release workflow runs it on `main`, and that run publishes `0.9.0` directly, with no release pull request. If it fails, fix the cause and run the workflow by hand before merging any pull request that adds a changeset, including an empty one.
+`0.9.0` is in `plugins/aio-cli-plugin-commerce/package.json` but has never been published. Merging the pull request that adds the Release workflow runs it on `main`, and that run publishes `0.9.0` directly, with no release pull request. If it fails, fix the cause and run the workflow by hand before merging any pull request that adds a changeset, including an empty one.
 
 `1.0.0` comes with the first `major` changeset.
 
@@ -41,7 +43,7 @@ Do this once per major, when you need the first backport. For example, for `1.x`
 1. Create the branch from the last `1.x` tag:
 
    ```bash
-   git checkout -b v1 v1.4.0
+   git checkout -b v1 @adobe/aio-cli-plugin-commerce@1.4.0
    ```
 
 2. In `.changeset/config.json`, set `"baseBranch": "v1"`.
@@ -65,8 +67,8 @@ The workflow only runs on `main` and branches named `v<major>`; started by hand 
 ## Repository setup
 
 - **Settings > Actions > General**: enable "Allow GitHub Actions to create and approve pull requests". The release pull request needs it.
-- **`NPM_TOKEN` secret**: an npm token that can publish to the `@adobe` scope without a one-time password. Granular tokens expire after 90 days at most, so ask the npm organization admin to rotate it before it expires.
-- **Provenance**: npm links each published version to the workflow run that built it. It needs no npm setup, only the `repository` field in `package.json` and the `id-token: write` permission on the publish job.
+- **`NPM_TOKEN` secret**: an npm token that can publish the four packages to the `@adobe` scope without a one-time password. Granular tokens expire after 90 days at most, so ask the npm organization admin to rotate it before it expires.
+- **Provenance**: npm links each published version to the workflow run that built it. It needs no npm setup, only the `repository` field in the package's `package.json` and the `id-token: write` permission on the publish job.
 
 ### Planned: trusted publishing
 

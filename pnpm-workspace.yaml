@@ -1,0 +1,76 @@
+packages:
+  # plugins/aio-cli-plugin-commerce is the package users install; it depends on the other plugins.
+  # core is the shared code the plugins build on.
+  - configs/*
+  - core
+  - plugins/*
+  - plugins/legacy/*
+  - scripts
+  - tooling
+catalog:
+  "@adobe/aio-lib-core-config": ^5.0.1
+  "@adobe/aio-lib-env": ^3.0.1
+  "@adobe/aio-lib-ims": ^8.1.2
+  "@clack/prompts": ^1.9.0
+  "@oclif/core": ^4.14.0
+  "@types/node": 24.19.4
+  fast-string-width: ^3.0.2
+  fast-wrap-ansi: ^0.2.2
+  ky: ^2.2.0
+  msw: ^2.14.6
+  tslog: ^5.5.0
+  type-fest: ^6.0.3
+  valibot: ^1.5.0
+  vite-plus: 1.8.0
+strictPeerDependencies: true
+allowBuilds:
+  "@scarf/scarf": false
+  "@tree-sitter-grammars/tree-sitter-yaml": false
+  core-js-pure: false
+  esbuild: false
+  msw: true
+  tree-sitter: false
+  tree-sitter-json: false
+minimumReleaseAgeExclude:
+  - "@adobe/aio-cli-lib-commerce@1.0.0-alpha-20261207122450"
+  - "@adobe/aio-cli-lib-commerce@1.0.0-alpha-20261208011938"
+  - "@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261207125505"
+  - "@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261208012815"
+  - "@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261208213143"
+  - "@adobe/aio-cli-lib-commerce@1.0.0-alpha-20261208213143"
+  - "@adobe/aio-cli-lib-commerce@1.0.0-alpha-20261208233916"
+  - "@adobe/aio-cli-plugin-commerce-api@0.1.0-alpha-20261209000259"
+  - "@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261209000259"
+  - "@adobe/aio-cli-lib-commerce@1.0.0-alpha-20261209011232"
+  - "@adobe/aio-cli-plugin-commerce-api@0.1.0-alpha-20261209012056"
+  - "@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261209012056"
+  - "@adobe/aio-cli-lib-commerce@1.0.0-alpha-20261209015308"
+  - "@adobe/aio-cli-plugin-commerce-api@0.1.0-alpha-20261209020517"
+  - "@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261209020517"
+  - "@adobe/aio-cli-lib-commerce@1.0.0-alpha-20261209092327"
+  - "@adobe/aio-cli-plugin-commerce-api@0.1.0-alpha-20261209092538"
+  - "@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261209092538"
+  - "@adobe/aio-cli-lib-commerce@1.0.0-alpha-20261209095615"
+  - "@adobe/aio-cli-plugin-commerce-api@0.1.0-alpha-20261209095913"
+  - "@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261209095913"
+  - "@adobe/aio-cli-lib-commerce@1.0.0-alpha-20261209104654"
+  - "@adobe/aio-cli-plugin-commerce-api@0.1.0-alpha-20261209104654"
+  - "@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261209104654"
+  - "@adobe/aio-cli-lib-commerce@1.0.0-alpha-20261209105753"
+  - "@adobe/aio-cli-plugin-commerce-api@0.1.0-alpha-20261209105753"
+  - "@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261209105753"
+  - "@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261209110607"
+  - "@adobe/aio-cli-lib-commerce@1.0.0-alpha-20261209115756"
+  - "@adobe/aio-cli-plugin-commerce-api@0.1.0-alpha-20261209115756"
+  - "@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261209115756"
+  - "@adobe/aio-cli-lib-commerce@1.0.0-alpha-20261209133512"
+  - "@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261209133512"
+  - "@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261209134907"
+  - "@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261209144512"
+  - "@adobe/aio-cli-lib-commerce@1.0.0-alpha-20261209154244"
+  - "@adobe/aio-cli-plugin-commerce-api@0.1.0-alpha-20261209154244"
+  - "@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261209154244"
+  - "@adobe/aio-cli-lib-commerce@1.0.0-alpha-20261209163003"
+  - "@adobe/aio-cli-plugin-commerce-api@0.1.0-alpha-20261209163003"
+  - "@adobe/aio-cli-plugin-commerce-app@0.1.0-alpha-20261209163003"
+  - "@adobe/aio-commerce-lib-core@1.5.0-alpha-20261204160819"
